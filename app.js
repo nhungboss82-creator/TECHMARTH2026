@@ -2011,6 +2011,23 @@ function xlsx(name, rows, opt = {}) {
   const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = String(name).replace(/\.(csv|xlsx)$/i, '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/đ/g, 'd').replace(/Đ/g, 'D').replace(/[^\w.\-]+/g, '_').replace(/_+/g, '_') + '.xlsx'; document.body.appendChild(a); a.click();
   setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 1500);
 }
+/* Xuất điểm theo lớp (29/11): nhiều lớp → hỏi chọn lớp; "Tất cả lớp" → mỗi lớp một file riêng */
+function exportByClass(lops, run) {
+  lops = [...new Set(lops.map(x => String(x || '').trim() || '(Chưa rõ lớp)'))].sort((a, b) => a.localeCompare(b, 'vi', { numeric: true }));
+  if (lops.length <= 1) { run(lops[0] || ''); return; }
+  const ov = document.createElement('div'); ov.className = 'modal-ov';
+  ov.innerHTML = `<div class="modal-box" style="max-width:420px"><div class="row" style="align-items:center"><h2 class="grow" style="margin:0">⬇ Xuất điểm theo lớp</h2><button class="btn ghost sm" data-x>✕</button></div>
+    <p class="hint" style="margin:6px 0 10px">Chọn lớp cần xuất. Mỗi lớp là một file Excel riêng, xếp theo vần A–B.</p>
+    <div class="row" style="flex-wrap:wrap;gap:8px">${lops.map((l, i) => `<button class="btn sm" data-l="${i}">Lớp ${esc(l)}</button>`).join('')}</div>
+    <button class="btn ghost block" data-all style="margin-top:12px">⬇ Tất cả ${lops.length} lớp (mỗi lớp 1 file)</button></div>`;
+  const close = () => { ov.remove(); document.removeEventListener('keydown', k); }; const k = e => { if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); close(); } };
+  document.body.appendChild(ov); document.addEventListener('keydown', k);
+  ov.onclick = e => {
+    if (e.target === ov || e.target.closest('[data-x]')) { close(); return; }
+    const b = e.target.closest('[data-l]'); if (b) { run(lops[+b.dataset.l]); close(); return; }
+    if (e.target.closest('[data-all]')) { lops.forEach((l, i) => setTimeout(() => run(l), i * 700)); close(); toast('Đang tải ' + lops.length + ' file – nếu trình duyệt hỏi, chọn “Cho phép tải nhiều tệp”'); }
+  };
+}
 /* các nút "Xuất Excel" cũ gọi csv(): nay đều ra file .xlsx */
 function csv(name, rows) { xlsx(name, rows); }
 const joinLink = code => location.origin + location.pathname + '#/dangky?lop=' + code;
@@ -3188,7 +3205,12 @@ route(/^\/gv\/bai\/(\w+)$/, async (params, maBai) => {
       catch (err) { errBox($('#aiout'), err); }
     });
     if ($('#pub')) $('#pub').onclick = e => busy(e.currentTarget, async () => { try { await api('publish_scores', { maBai, on: !a.CongBo }); toast(a.CongBo ? 'Đã ẩn điểm' : 'Đã công bố điểm cho HS'); window.dispatchEvent(new HashChangeEvent('hashchange')); } catch (err) { toast(err.message); } });
-    $('#ex').onclick = () => csv('KetQua_' + a.TieuDe.replace(/[^\wÀ-ỹ]+/g, '_') + '.csv', [['Họ tên', 'Lớp', 'Lần', 'Điểm', 'Hạng khối', 'Số câu đúng', 'Tổng câu', 'Thời gian (giây)', 'Nộp lúc'], ...all.map(r => { const c = my.find(x => x.MaLop === r.maLop); return [r.hoTen, c ? c.TenLop : '', r.lan, r.diem, first[r.maHS] === r && hangK[r.maHS] ? hangK[r.maHS] + '/' + lb.total : '', r.dung, r.tong, r.giay, dt(r.t)]; })]);
+    const lopOf = r => { const c = my.find(x => x.MaLop === r.maLop); return c ? c.TenLop : ''; };
+    $('#ex').onclick = () => exportByClass(all.map(lopOf), lop => {
+      const L = all.filter(r => (String(lopOf(r)).trim() || '(Chưa rõ lớp)') === lop).sort((x, y) => viNameCmp(x.hoTen, y.hoTen) || (x.lan - y.lan));
+      xlsx('KetQua_' + a.TieuDe.replace(/[^\wÀ-ỹ]+/g, '_') + '_Lop_' + lop, [['STT', 'Họ tên', 'Lớp', 'Lần', 'Điểm', 'Hạng khối', 'Số câu đúng', 'Tổng câu', 'Thời gian (giây)', 'Nộp lúc'], ...L.map((r, i) => [i + 1, r.hoTen, lopOf(r), r.lan, r.diem, first[r.maHS] === r && hangK[r.maHS] ? hangK[r.maHS] + '/' + lb.total : '', r.dung, r.tong, r.giay, dt(r.t)])],
+        { title: ['KẾT QUẢ BÀI GIAO – LỚP ' + String(lop).toUpperCase(), a.TieuDe + ' · ' + new Set(L.map(r => r.maHS)).size + ' học sinh đã nộp · ' + L.length + ' lượt'], nameCol: 1, sheet: 'Lớp ' + lop });
+    });
     if ($('#del')) $('#del').onclick = async () => { if (!confirm('Xóa bài này? HS sẽ không thấy bài nữa (kết quả cũ vẫn giữ trong Sheets).')) return; try { await api('delete_assignment', { maBai }); location.hash = '#/gv/baigiao'; } catch (e) { toast(e.message); } };
   } catch (e) { errBox(V, e); }
 });
@@ -4395,8 +4417,12 @@ route(/^\/gv\/baive\/(V\w+)$/, async (params, maBV) => {
         });
       });
     }
-    $('#ex').onclick = () => csv('BaiVe_' + t.TieuDe.replace(/[^\wÀ-ỹ]+/g, '_') + '_DiemCaoNhat.csv', [['STT', 'Họ và tên', 'Lớp', 'Số lần nộp', 'Điểm lần 1', 'Điểm lần 2', 'Điểm lần 3', 'Điểm cao nhất', 'Thang điểm', 'Nộp lần cuối'],
-      ...stats.map((h, i) => [i + 1, h.HoTen, h.TenLop || '', h.lan.length, ...[0, 1, 2].map(k => { const s = h.lan[k]; const v = s ? drwScore(s) : null; return v == null ? '' : v; }), h.diem == null ? '' : h.diem, max, dt(h.lan[h.lan.length - 1].ThoiDiem)])]);
+    $('#ex').onclick = () => exportByClass(stats.map(h => h.TenLop), lop => {
+      const L = stats.filter(h => (String(h.TenLop || '').trim() || '(Chưa rõ lớp)') === lop).sort((a, b) => viNameCmp(a.HoTen, b.HoTen));
+      xlsx('BaiVe_' + t.TieuDe.replace(/[^\wÀ-ỹ]+/g, '_') + '_Lop_' + lop, [['STT', 'Họ và tên', 'Lớp', 'Số lần nộp', 'Điểm lần 1', 'Điểm lần 2', 'Điểm lần 3', 'Điểm cao nhất', 'Thang điểm', 'Nộp lần cuối'],
+        ...L.map((h, i) => [i + 1, h.HoTen, h.TenLop || '', h.lan.length, ...[0, 1, 2].map(k => { const s = h.lan[k]; const v = s ? drwScore(s) : null; return v == null ? '' : v; }), h.diem == null ? '' : h.diem, max, dt(h.lan[h.lan.length - 1].ThoiDiem)])],
+        { title: ['BẢNG ĐIỂM BÀI VẼ (AI CHẤM) – LỚP ' + String(lop).toUpperCase(), t.TieuDe + ' · thang ' + max + ' điểm · ' + L.length + ' học sinh đã nộp · điểm cao nhất lấy điểm GV đã xác nhận, chưa xác nhận thì lấy điểm AI'], nameCol: 1, sheet: 'Lớp ' + lop });
+    });
     $('#del').onclick = async () => { if (!confirm('Xóa bài vẽ này? Ảnh HS đã nộp vẫn giữ trong Drive.')) return; try { await api('delete_drawing_task', { maBV }); location.hash = '#/gv/baive'; } catch (e) { toast(e.message); } };
   };
   draw(); pumpGV();
