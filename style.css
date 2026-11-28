@@ -1449,3 +1449,5 @@ body.modal-open{overflow:hidden}
 .loi-ve li b{color:#e11d48}
 .ess-need{background:#fff7ed;border:1px solid #fdba74;border-radius:10px;padding:8px 10px;margin-bottom:8px;font-size:14px}
 .redo-box{background:#fff1f2;border:1px solid #fda4af;color:#9f1239;border-radius:10px;padding:8px 10px;margin:6px 0;font-size:14px}
+.ess-ve{border:2px dashed #fdba74;border-radius:12px;padding:12px;min-height:90px;justify-content:center;background:#fffbf5}
+.ess-ve .ess-up{font-size:15px;padding:10px 16px}

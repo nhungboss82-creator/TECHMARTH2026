@@ -1628,8 +1628,10 @@ function qHtml(q, a, i, review) {
   if (q.t === 'L') {
     const et = essText(r), ei = essImgs(r);
     body = review ? (review.mine ? `<div class="essay-ans"><div class="lbl">Bài làm của em</div>${et || ei.length ? esc(et) + essImgHtml(ei, false, review.marks, true) : '<i class="hint">(Bỏ trống)</i>'}</div>` : '')
-      : (needVe(q) ? `<div class="ess-need">✏️ Đề yêu cầu <b>vẽ</b>: em vẽ ra giấy rồi bấm <b>📷 Chụp / tải ảnh bài làm</b>. ${ei.length ? '✅ Đã có ' + ei.length + ' ảnh bài vẽ.' : '<b>Phải có ảnh bài vẽ mới nộp bài được và AI mới chấm.</b>'}</div>` : '')
-        + `<textarea class="essay" id="essay" maxlength="2800" placeholder="Nhập câu trả lời của em… (bài vẽ / viết tay: bấm “Chụp / tải ảnh bài làm” bên dưới)">${esc(et)}</textarea>
+      : needVe(q) ? `<div class="ess-need">✏️ Câu này nộp <b>bài vẽ</b>, không trả lời bằng chữ: em vẽ ra giấy (dùng thước, bút chì), chụp thẳng, rõ nét rồi bấm <b>📷 Chụp / tải ảnh bài vẽ</b>. AI chấm trực tiếp trên hình vẽ. ${ei.length ? '✅ Đã có ' + ei.length + ' ảnh bài vẽ.' : '<b>Phải có ảnh bài vẽ mới nộp bài được.</b>'}</div>
+        <div class="ess-img ess-ve">${essImgHtml(ei, true)}${ei.length < 3 ? '<label class="btn ess-up">📷 Chụp / tải ảnh bài vẽ<input type="file" id="essf" accept="' + FILE_ACCEPT + '" hidden></label>' : ''}</div>
+        <div class="hint" id="ecount">${ei.length ? ei.length + ' ảnh bài vẽ · ' : ''}tối đa 3 ảnh · bài được AI chấm sau khi nộp</div>`
+      : `<textarea class="essay" id="essay" maxlength="2800" placeholder="Nhập câu trả lời của em… (bài vẽ / viết tay: bấm “Chụp / tải ảnh bài làm” bên dưới)">${esc(et)}</textarea>
         <div class="ess-img">${essImgHtml(ei, true)}${ei.length < 3 ? '<label class="btn ghost sm ess-up">📷 Chụp / tải ảnh bài làm<input type="file" id="essf" accept="' + FILE_ACCEPT + '" hidden></label>' : ''}</div>
         <div class="hint" id="ecount">${et.length}/2800 ký tự${ei.length ? ' · ' + ei.length + ' ảnh' : ''} · bài được AI chấm sau khi nộp</div>`;
   } else if (q.t === 'M') {
@@ -1662,7 +1664,7 @@ route(/^\/lambai$/, () => {
   let tick = null;
   const deadline = a.minutes ? a.start + a.minutes * 60000 : 0;
   const save = () => store.set(K, a);
-  const answered = id => { const q = bank.byId[id], r = a.resp[id]; return q.t === 'M' ? !!r : q.t === 'L' ? !!String(r || '').trim() : (r || []).filter(Boolean).length === 4; };
+  const answered = id => { const q = bank.byId[id], r = a.resp[id]; return q.t === 'M' ? !!r : q.t === 'L' ? (needVe(q) ? essImgs(r).length > 0 : !!String(r || '').trim()) : (r || []).filter(Boolean).length === 4; };
   const parts = ['M', 'T', 'L'].filter(t => a.ids.some(x => bank.byId[x].t === t));
   const draw = () => {
     const id = a.ids[a.cur], q = bank.byId[id];
@@ -1695,6 +1697,7 @@ route(/^\/lambai$/, () => {
     $('#sub').onclick = () => {
       const noVe = a.ids.findIndex(x => needVe(bank.byId[x]) && !essImgs(a.resp[x]).length);
       if (noVe >= 0) { a.cur = noVe; save(); draw(); alert(`Câu ${noVe + 1} yêu cầu vẽ: em vẽ ra giấy, bấm "📷 Chụp / tải ảnh bài làm" để nộp ảnh bài vẽ rồi mới nộp bài nhé.`); return; }
+      a.ids.forEach(x => { if (needVe(bank.byId[x]) && essText(a.resp[x])) a.resp[x] = essJoin('', essImgs(a.resp[x])); }); save();
       const left = a.ids.length - a.ids.filter(answered).length;
       if (confirm(left ? `Em còn ${left} câu chưa làm xong. Vẫn nộp bài?` : 'Nộp bài ngay?')) finish();
     };

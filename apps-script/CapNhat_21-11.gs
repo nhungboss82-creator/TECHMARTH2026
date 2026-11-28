@@ -1614,3 +1614,32 @@ function cn2811LamLaiVe_() {
   };
 }
 try { cn2811LamLaiVe_(); } catch (e) { console.error('CapNhat_28_11 LamLaiVe: ' + e); }
+
+/* ===== Cập nhật 29/11 (10): CÂU YÊU CẦU VẼ CHỈ CHẤM BÀI VẼ =====
+ * Câu tự luận đề yêu cầu vẽ (vẽ / tìm / xác định hình chiếu, vẽ hình cắt…): bài làm là ẢNH BÀI VẼ, không phải lời văn.
+ * Khi nộp, bỏ phần chữ HS gõ ở các câu này → AI chỉ chấm trên hình vẽ; không có ảnh thì 0 điểm (khối 28/11 (5)).
+ */
+function cn2911ChiVe_() {
+  if (typeof API === 'undefined') return;
+  const RE = /\[\[ANH:[\w-]{10,}\]\]/g;
+  const canVe_ = s => /(^|[\s.:;(])(hãy\s+)?vẽ\s+(lại\s+)?(các\s+|ba\s+|3\s+|đủ\s+)?(hình|bản vẽ|sơ đồ)|(^|[\s.:;(])(vẽ|tìm|tình|xác định|biểu diễn)\s+(các\s+|ba\s+|3\s+|đủ\s+)?hình\s+chiếu/i.test(String(s || ''));
+  const sb = API.submit;
+  if (sb) API.submit = req => {
+    try {
+      const ans = req && req.result && req.result.answers;
+      if (ans && typeof ans === 'object') {
+        const ids = Object.keys(ans).filter(id => typeof ans[id] === 'string' && String(ans[id]).replace(RE, '').trim());
+        if (ids.length) {
+          const want = {}; ids.forEach(id => { want[id] = 1; });
+          bankRows_().forEach(q => {
+            const id = String(q.MaCau).trim();
+            if (want[id] && /tự\s*luận|tu\s*luan|essay/i.test(String(q.DangThuc || '')) && canVe_(plainText_(q.NoiDungCau)))
+              ans[id] = (String(ans[id]).match(RE) || []).join('\n');
+          });
+        }
+      }
+    } catch (e) { console.error('chiVe: ' + e); }
+    return sb(req);
+  };
+}
+try { cn2911ChiVe_(); } catch (e) { console.error('CapNhat_29_11 ChiVe: ' + e); }
