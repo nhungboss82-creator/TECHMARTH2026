@@ -1478,8 +1478,11 @@ function cn2811LamLai_() {
     if (!att.length) return null;
     const last = att.reduce((a, r) => (Number(r.LanThu) || 0) >= (Number(a.LanThu) || 0) ? r : a, att[0]);
     let ans = {}; try { ans = JSON.parse(String(sh.getRange(last._r, ci).getValue() || '{}')); } catch (e) { return null; }
-    const thieu = []; ids.forEach((id, i) => { if (ve[id] && !RE.test(String(ans[id] || ''))) thieu.push(i + 1); });
-    return thieu.length ? { n: att.length, cau: thieu, ly_do: 'Câu ' + thieu.join(', ') + ' yêu cầu vẽ nhưng em chưa nộp ảnh bài vẽ. Em vẽ ra giấy, chụp ảnh nộp lại nhé.' } : null;
+    const thieu = [], chu = []; ids.forEach((id, i) => { if (ve[id] && !RE.test(String(ans[id] || ''))) { thieu.push(i + 1); if (String(ans[id] || '').trim()) chu.push(i + 1); } });
+    if (!thieu.length) return null;
+    return { n: att.length, cau: thieu, chu: chu.length > 0, ly_do: chu.length
+      ? 'Câu ' + thieu.join(', ') + ' là bài tập VẼ nhưng em đã trả lời bằng chữ – bài tập vẽ chưa đúng yêu cầu. Em hãy vẽ ra giấy (dùng thước, bút chì), chụp ảnh bài vẽ rồi làm lại nhé.'
+      : 'Câu ' + thieu.join(', ') + ' là bài tập VẼ nhưng em chưa nộp ảnh bài vẽ. Em hãy vẽ ra giấy (dùng thước, bút chì), chụp ảnh bài vẽ rồi làm lại nhé.' };
   };
   const ctx_ = () => { const sh = sheet_('KetQua'); const head = sh.getRange(1, 1, 1, sh.getLastColumn()).getValues()[0].map(String); return { sh: sh, ci: head.indexOf('ChiTiet') + 1 }; };
 

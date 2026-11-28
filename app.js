@@ -833,6 +833,24 @@ route(/^\/$/, params => {
   if (session) homeTodo($('#todo'));
 });
 
+/* 29/11: mở app thấy ngay bài chưa đạt yêu cầu cần làm lại (mỗi phiên hiện 1 lần, đổi danh sách thì hiện lại) */
+function redoPopup(quiz, drw) {
+  if (!session || session.role !== 'hs') return;
+  const late = h => h && new Date(h).getTime() < Date.now();
+  const L = [...(quiz || []).filter(a => a.lamLai && !late(a.HanNop)).map(a => ({ t: a.TieuDe, l: a.lamLai.ly_do, href: '#/baigiao?mo=' + a.MaBai })),
+    ...(drw || []).filter(t => t.lamLai && t.lamLai.con && !late(t.HanNop)).map(t => ({ t: t.TieuDe, l: t.lamLai.ly_do, href: '#/baive/' + t.MaBV }))];
+  if (!L.length) return;
+  const sig = L.map(x => x.href).join('|');
+  try { if (sessionStorage.getItem('stc_redo') === sig) return; sessionStorage.setItem('stc_redo', sig); } catch (e) {}
+  const ov = document.createElement('div'); ov.className = 'modal-ov';
+  ov.innerHTML = `<div class="modal-box" style="max-width:520px"><h2 style="margin:0 0 6px">⚠️ Bài chưa đạt yêu cầu – em làm lại nhé</h2>
+    <p class="hint" style="margin:0 0 10px">Thầy/cô báo: ${L.length} bài dưới đây chưa đúng yêu cầu. Em được làm lại.</p>
+    ${L.map((x, i) => `<div class="redo-box" style="margin:8px 0"><b>${esc(x.t)}</b><br>${esc(x.l)}<div style="margin-top:6px"><a class="btn sm warnbtn" data-go="${i}" href="${x.href}">Làm lại ngay</a></div></div>`).join('')}
+    <button class="btn ghost block" data-x style="margin-top:8px">Để sau</button></div>`;
+  const close = () => { ov.remove(); document.removeEventListener('keydown', k); }; const k = e => { if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); close(); } };
+  document.body.appendChild(ov); document.addEventListener('keydown', k);
+  ov.onclick = e => { if (e.target === ov || e.target.closest('[data-x]') || e.target.closest('[data-go]')) close(); };
+}
 /** Việc cần làm ở trang chủ: tối đa 3 bài chưa làm, còn hạn */
 async function homeTodo(box) {
   const lateOf = h => h && new Date(h).getTime() < Date.now();
@@ -851,6 +869,7 @@ async function homeTodo(box) {
   const [q, d] = await Promise.allSettled([api('my_assignments'), api('my_drawing_tasks')]);
   if (q.status === 'fulfilled') { store.set('asg_' + uid(), q.value); fillQs([].concat(...q.value.filter(a => !a.chuaMo).map(a => a.DanhSachCau || [])), 1); }
   if (d.status === 'fulfilled') store.set('drw_' + uid(), d.value);
+  redoPopup(q.status === 'fulfilled' ? q.value : null, d.status === 'fulfilled' ? d.value : null);
   draw(store.get('asg_' + uid(), null), store.get('drw_' + uid(), null), q.status === 'rejected' && !store.get('asg_' + uid(), null) ? (q.reason.network ? 'Đang ngoại tuyến – bài giao sẽ hiện khi có mạng.' : q.reason.message) : '');
 }
 
