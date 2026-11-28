@@ -1696,7 +1696,7 @@ route(/^\/lambai$/, () => {
     $$('.pal button').forEach(b => b.onclick = () => { a.cur = +b.dataset.j; save(); draw(); });
     $('#sub').onclick = () => {
       const noVe = a.ids.findIndex(x => needVe(bank.byId[x]) && !essImgs(a.resp[x]).length);
-      if (noVe >= 0) { a.cur = noVe; save(); draw(); alert(`Câu ${noVe + 1} yêu cầu vẽ: em vẽ ra giấy, bấm "📷 Chụp / tải ảnh bài làm" để nộp ảnh bài vẽ rồi mới nộp bài nhé.`); return; }
+      if (noVe >= 0) { a.cur = noVe; save(); draw(); alert(`Câu ${noVe + 1} phải nộp bài vẽ (không trả lời bằng chữ): em vẽ ra giấy, bấm "📷 Chụp / tải ảnh bài vẽ" rồi mới nộp bài nhé.`); return; }
       a.ids.forEach(x => { if (needVe(bank.byId[x]) && essText(a.resp[x])) a.resp[x] = essJoin('', essImgs(a.resp[x])); }); save();
       const left = a.ids.length - a.ids.filter(answered).length;
       if (confirm(left ? `Em còn ${left} câu chưa làm xong. Vẫn nộp bài?` : 'Nộp bài ngay?')) finish();
