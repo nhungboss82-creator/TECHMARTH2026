@@ -4098,6 +4098,7 @@ const VE_PP = {
   phoicanh: [['p1', 'Hình chiếu phối cảnh 1 điểm tụ', 'Có đường chân trời và MỘT điểm tụ trên đó; mặt trước giữ hình dạng thật (cạnh ngang nằm ngang, cạnh đứng thẳng đứng); mọi cạnh lùi hội tụ về điểm tụ.'],
     ['p2', 'Hình chiếu phối cảnh 2 điểm tụ', 'Có đường chân trời và HAI điểm tụ trên đó; cạnh thẳng đứng vẽ thẳng đứng; hai nhóm cạnh nằm ngang lần lượt hội tụ về hai điểm tụ.']]
 };
+const VE_NEED_DE = ['hinhchieu', 'trucdo', 'hinhcat'];   /* cần ảnh vật thể để kiểm tra đúng đề */
 const VE_IC = { hinhchieu: '📐', trucdo: '🧊', hinhcat: '✂️', phoicanh: '🏙️' };
 const VE_SHORT = { goc1: 'Góc chiếu thứ nhất', goc3: 'Góc chiếu thứ ba', vgd: 'Vuông góc đều', xgc: 'Xiên góc cân', toanbo: 'Cắt toàn bộ', motnua: 'Cắt một nửa', cucbo: 'Cắt cục bộ', matroi: 'Mặt cắt rời', matchap: 'Mặt cắt chập', p1: '1 điểm tụ', p2: '2 điểm tụ' };
 const veOne = (loai, pp) => { const L = VE_PP[loai] || VE_PP.hinhchieu; return L.find(x => x[0] === pp) || L[0]; };
@@ -4125,7 +4126,7 @@ function veTC(loai, pp) {
 const veCrit = (loai, pp) => veTC(loai, pp).map(([t, d, g]) => `${t} (${g}) – ${String(d).replace('.', ',')} điểm`).join('\n');
 /* ghi rõ phương pháp vào đề để AI chấm đúng phương pháp HS chọn và nhận xét bố cục, nét vẽ */
 const veDeNote = (loai, pp) => { const [, ten, rule] = veOne(loai, pp);
-  return `PHƯƠNG PHÁP VẼ HỌC SINH ĐÃ CHỌN: ${ten}. Quy tắc của phương pháp: ${rule} Hãy chấm theo ĐÚNG phương pháp này (mục tự kiểm tra về vị trí, loại hình biểu diễn cũng xét theo phương pháp này). Nếu bài vẽ theo phương pháp khác thì nêu rõ trong nhận xét chung. BẮT BUỘC tự kiểm tra và ghi vào "kiem_tra" từng mục sau, nêu bằng chứng nhìn thấy trên ảnh: (a) BỐ TRÍ CÁC HÌNH: mỗi hình nằm đúng vị trí theo phương pháp đã chọn, các hình dóng thẳng hàng (cùng chiều cao / cùng chiều dài / cùng chiều rộng), khoảng cách giữa các hình đều, cả bản vẽ cân đối trên khổ giấy; (b) NÉT VẼ – chấm theo 2 mức: (b1) LOẠI NÉT dễ phân biệt – BẮT BUỘC đúng, sai là lỗi: cạnh khuất là nét đứt; đường tâm, trục đối xứng là nét gạch chấm mảnh (đường tròn có 2 đường tâm vuông góc); vết mặt phẳng cắt là nét gạch chấm, hai đầu đậm; không thiếu, không thừa nét; (b2) ĐỘ ĐẬM – MẢNH giữa nét liền đậm (cạnh thấy) và nét liền mảnh (đường gióng, đường kích thước, đường gạch gạch): khó thấy qua ảnh chụp nên CHẤM NHẸ – chỉ nhắc nhở em trong "y_tuong" (vd: tô đậm hơn cạnh thấy), KHÔNG trừ điểm, KHÔNG đưa vào "loi"; (c) NÉT BIỂU DIỄN RIÊNG của phương pháp (đường gạch gạch, vết mặt phẳng cắt, nét lượn sóng, trục đo, đường chân trời, điểm tụ… nếu có). Nhận xét RIÊNG, cụ thể về bố trí các hình và nét vẽ trong bảng điểm; chỗ nào sai đều phải thành một lỗi trong "loi". Mỗi lỗi khoanh "vi_tri" sát đúng chỗ có nét vẽ sai trên ảnh (không khoanh vùng giấy trống).`; };
+  return `KIỂM TRA ĐẦU TIÊN – BÀI VẼ CÓ ĐÚNG ĐỀ KHÔNG: đối chiếu vật thể trên bài vẽ với vật thể / yêu cầu trong ẢNH ĐỀ và lời đề (hình dạng tổng thể, số khối, bậc, vát, lỗ, rãnh, tỉ lệ các kích thước, số hình phải vẽ). Ghi vào "dung_de": true/false và thêm một mục "kiem_tra" tên "Đúng đề" nêu bằng chứng. Nếu bài vẽ là vật thể khác, bài khác hoặc thiếu hẳn phần đề yêu cầu → "dung_de": false, mọi "dat" = 0, "diem" = 0, "dat_yeu_cau": false, "nhan_xet_chung" nói rõ khác đề ở điểm nào. Chỉ sai vài chi tiết (thiếu một lỗ, sai một kích thước) vẫn là đúng đề – chấm trừ điểm bình thường. PHƯƠNG PHÁP VẼ HỌC SINH ĐÃ CHỌN: ${ten}. Quy tắc của phương pháp: ${rule} Hãy chấm theo ĐÚNG phương pháp này (mục tự kiểm tra về vị trí, loại hình biểu diễn cũng xét theo phương pháp này). Nếu bài vẽ theo phương pháp khác thì nêu rõ trong nhận xét chung. BẮT BUỘC tự kiểm tra và ghi vào "kiem_tra" từng mục sau, nêu bằng chứng nhìn thấy trên ảnh: (a) BỐ TRÍ CÁC HÌNH: mỗi hình nằm đúng vị trí theo phương pháp đã chọn, các hình dóng thẳng hàng (cùng chiều cao / cùng chiều dài / cùng chiều rộng), khoảng cách giữa các hình đều, cả bản vẽ cân đối trên khổ giấy; (b) NÉT VẼ – chấm theo 2 mức: (b1) LOẠI NÉT dễ phân biệt – BẮT BUỘC đúng, sai là lỗi: cạnh khuất là nét đứt; đường tâm, trục đối xứng là nét gạch chấm mảnh (đường tròn có 2 đường tâm vuông góc); vết mặt phẳng cắt là nét gạch chấm, hai đầu đậm; không thiếu, không thừa nét; (b2) ĐỘ ĐẬM – MẢNH giữa nét liền đậm (cạnh thấy) và nét liền mảnh (đường gióng, đường kích thước, đường gạch gạch): khó thấy qua ảnh chụp nên CHẤM NHẸ – chỉ nhắc nhở em trong "y_tuong" (vd: tô đậm hơn cạnh thấy), KHÔNG trừ điểm, KHÔNG đưa vào "loi"; (c) NÉT BIỂU DIỄN RIÊNG của phương pháp (đường gạch gạch, vết mặt phẳng cắt, nét lượn sóng, trục đo, đường chân trời, điểm tụ… nếu có). Nhận xét RIÊNG, cụ thể về bố trí các hình và nét vẽ trong bảng điểm; chỗ nào sai đều phải thành một lỗi trong "loi". Mỗi lỗi khoanh "vi_tri" sát đúng chỗ có nét vẽ sai trên ảnh (không khoanh vùng giấy trống).`; };
 const VE_LOG = 'Bài vẽ AI chấm – ';
 /* gộp bảng điểm AI trả về với tiêu chí của loại bài (theo thứ tự) */
 function veScore(loai, ai, pp) {
@@ -4134,7 +4135,7 @@ function veScore(loai, ai, pp) {
     return { t, max, g, dat, nx: r.nhan_xet || '', hd: r.huong_dan || '' }; });
   const ok = rows.every(r => r.dat != null);
   const total = ok ? Math.round(rows.reduce((a, r) => a + r.dat, 0) * 4) / 4 : (ai && isFinite(+ai.diem) ? +ai.diem : null);
-  return { rows, total };
+  return { rows, total: ai && ai.dung_de === false ? 0 : total, sai_de: !!(ai && ai.dung_de === false) };
 }
 route(/^\/tuluyenve$/, async () => {
   /* Bài vẽ – AI chấm (chung GV/HS): ① loại bài · ② đề · ③ bài vẽ → điểm theo tiêu chí riêng từng loại, lỗi sai, hướng dẫn sửa; nhật ký lượt chấm */
@@ -4164,14 +4165,15 @@ route(/^\/tuluyenve$/, async () => {
   const draw = () => {
     const ai = result, nErr = ai && ai.doc_duoc !== false ? (ai.loi || []).filter(Boolean).length : -1;
     const sc = ai && ai.doc_duoc !== false ? veScore(rLoai, ai, rPp) : null;
-    const dung = sc && !nErr && ai.dat_yeu_cau !== false && (sc.total == null || sc.total >= 8);
+    const dung = sc && !sc.sai_de && !nErr && ai.dat_yeu_cau !== false && (sc.total == null || sc.total >= 8);
     const lyDo = ai ? esc(ai.nhan_xet_chung || '') : '';
     const goiY = ai ? (ai.goi_y_sua || []).filter(Boolean).slice(0, 3).map(x => `<p class="rv-p">• ${esc(x)}</p>`).join('') : '';
     const due = (tasks || []).filter(t => !t.HanNop || new Date(t.HanNop) > new Date());
     const L = logs(), shown = logAll ? L : L.slice(0, 8), best = L.filter(x => x.diem != null);
-    const tile = (id, img, n, ic, t) => `<div class="vk-tile${img ? ' has' : ''}"><div class="vk-th"><span class="vk-n${img ? ' ok' : ''}">${img ? '✓' : n}</span><b>${t}</b>
+    const tile = (id, img, n, ic, t, req) => `<div class="vk-tile${img ? ' has' : ''}"><div class="vk-th"><span class="vk-n${img ? ' ok' : ''}">${img ? '✓' : n}</span><b>${t}${req && !img ? ' <span class="vk-req">bắt buộc</span>' : ''}</b>
         <span class="vk-acts">${DEV.pc ? '' : `<label title="Chụp ảnh">📷<input data-cam="${id}" type="file" accept="image/*" capture="environment" hidden></label>`}<label title="${DEV.pc ? 'Chọn tệp' : 'Ảnh / tệp'}">${DEV.pc ? '📁' : '🖼️'}<input data-file="${id}" type="file" accept="${FILE_ACCEPT}" hidden></label></span></div>
       <div id="${id}" class="imgdrop vk-drop${DEV.pc ? ' pc' : ''}" tabindex="0">${img ? `<img src="${img}" alt="${t}"><button type="button" class="imgdrop-x" data-clr="${id}" title="Bỏ ảnh">✕</button>` : `<span class="vk-ph">${ic}</span>${DEV.pc ? `<span class="vk-kb">Kéo thả · ${kbPaste()}</span>` : ''}`}</div></div>`;
+    const needDe = VE_NEED_DE.includes(loai);
     const lan = rounds.length + 1, prog = rounds.length > 1 ? rounds.map((r, i) => `<span class="vk-rd ${scoreCls(r.total)}">L${i + 1} · ${r.total == null ? '–' : fmt(r.total)}</span>`).join('<i>→</i>') : '';
     setView(`<a href="${isGV() && !isHS ? '#/gv?khoi=10' : '#/onluyen'}">← Quay lại</a><h1 class="bv-h1">📷 Bài vẽ – AI chấm</h1>
       <div class="card vk vk2">
@@ -4180,10 +4182,10 @@ route(/^\/tuluyenve$/, async () => {
         <div class="vk-step vk-sub${pp ? '' : ' need'}"><span class="vk-n${pp ? ' ok' : ''}">2</span>${pp ? '' : '<span class="vk-ask">👉 Chọn phương pháp vẽ</span>'}<div class="vk-seg vk-pp">${(VE_PP[loai] || []).map(([k]) => `<button type="button" class="${k === pp ? 'on' : ''}" data-pp="${k}">${VE_SHORT[k]}</button>`).join('')}</div>
           ${pp ? `<button type="button" class="vk-tcbtn${showTc ? ' on' : ''}" id="tcb">📋 Tiêu chí</button>` : ''}</div>
         ${showTc && pp ? `<div class="vk-tc2">${veTC(loai, pp).map(([t, d]) => `<span>${esc(t)} <b>${fmt(d)}đ</b></span>`).join('')}</div>` : ''}
-        <div class="vk-up">${tile('vde', deImg, 3, '📄', 'Đề bài')}${tile('vbai', baiImg, 4, '✏️', 'Bài vẽ của em')}</div>
+        <div class="vk-up">${tile('vde', deImg, 3, '📄', 'Đề bài', needDe)}${tile('vbai', baiImg, 4, '✏️', 'Bài vẽ của em')}</div>
         <input id="vdt" class="vk-dt" type="text" maxlength="1500" value="${esc(deTxt)}" placeholder="✍️ Yêu cầu của đề (nếu có)">
         ${inAppNote()}<div id="msg">${err ? `<div class="err">${esc(err)}</div>` : ''}</div>
-        <button class="btn block vk-go" id="go" ${busyNow || !pp ? 'disabled' : ''}>${busyNow ? '<span class="tl-spin"></span> AI đang chấm lần ' + lan + '…' : pp ? `🤖 Nộp lần ${lan} · AI chấm` : '🔒 Chọn phương pháp vẽ ở bước 2'}</button>
+        <button class="btn block vk-go" id="go" ${busyNow || !pp || (needDe && !deImg) ? 'disabled' : ''}>${busyNow ? '<span class="tl-spin"></span> AI đang chấm lần ' + lan + '…' : !pp ? '🔒 Chọn phương pháp vẽ ở bước 2' : needDe && !deImg ? '🔒 Gửi ảnh đề bài ở ô 3' : `🤖 Nộp lần ${lan} · AI chấm`}</button>
       </div>
       ${ai ? `<div class="card vk-kq${nErr > 0 ? '' : ' noerr'}" id="vkq">
         <div class="vk-kqh"><b>Kết quả lần ${rounds.length || 1} · ${esc(VE_SHORT[rPp] || '')}</b>${prog ? `<span class="vk-prog">${prog}</span>` : ''}</div>
@@ -4191,7 +4193,7 @@ route(/^\/tuluyenve$/, async () => {
         : `<div class="vk-res">
           <aside class="vk-left">
             <div class="vk-score ${scoreCls(sc.total)}" style="--p:${sc.total == null ? 0 : sc.total * 10}"><div><b>${sc.total == null ? '–' : fmt(sc.total)}</b><span>/10</span></div></div>
-            <div class="vk-ban ${dung ? 'ok' : 'bad'}">${dung ? '🎉 Bài vẽ đúng!' : nErr > 0 ? `✘ ${nErr} lỗi cần sửa` : '✘ Chưa đạt yêu cầu'}</div>
+            <div class="vk-ban ${dung ? 'ok' : 'bad'}">${sc.sai_de ? '✘ Bài vẽ không đúng đề' : dung ? '🎉 Bài vẽ đúng!' : nErr > 0 ? `✘ ${nErr} lỗi cần sửa` : '✘ Chưa đạt yêu cầu'}</div>
             ${lyDo ? `<p class="vk-nx">${lyDo}</p>` : ''}
             <div class="vk-crit">${sc.rows.map((r, i) => { const pc = r.dat == null ? 0 : Math.round(r.dat / r.max * 100), c = r.dat == null ? '' : pc >= 100 ? 'ok' : pc >= 50 ? 'mid' : 'bad';
               return `<div class="vk-c ${c}"><div class="vk-ch"><span class="vk-ci">${i + 1}</span><b>${esc(r.t)}</b><span class="vk-cs">${r.dat == null ? '–' : fmt(r.dat)}<small>/${fmt(r.max)}</small></span></div>
@@ -4226,6 +4228,7 @@ route(/^\/tuluyenve$/, async () => {
     });
     $('#go').onclick = async () => {
       if (!pp) { err = 'Chọn phương pháp vẽ phù hợp với đề ở bước 2'; draw(); return; }
+      if (VE_NEED_DE.includes(loai) && !deImg) { err = 'Gửi ảnh đề bài (vật thể) ở ô 3 để AI kiểm tra bài vẽ có đúng đề không'; draw(); return; }
       if (!isHS && !String(ten).trim()) { err = 'Nhập họ tên học sinh ở ô trên cùng để lưu vào nhật ký'; draw(); return; }
       if (!deImg && !deTxt.trim()) { err = 'Gửi ảnh đề bài hoặc ghi yêu cầu của bài ở mục 2'; draw(); return; }
       if (!baiImg) { err = 'Gửi ảnh bài vẽ (đáp án) của em ở mục 3'; draw(); return; }
@@ -4325,7 +4328,7 @@ route(/^\/gv\/baive\/moi$/, async params => {
     if (diff) { const j = pts.indexOf(Math.max(...pts)); pts[j] = Math.round((pts[j] + diff) * 100) / 100; }
     return L.map((x, i) => pts[i] > 0 ? `${keep.cau.length > 1 ? 'Câu ' + (k + 1) + ' · ' : ''}${x[0]} – ${String(pts[i]).replace('.', ',')} điểm` : '').filter(Boolean).join('\n');
   }).join('\n');
-  const genDe = () => keep.cau.map((c, k) => `Câu ${k + 1} (${String(c.d).replace('.', ',')} điểm) – ${veOne(loaiOf(c.pp), c.pp)[1]}${c.yc.trim() ? ': ' + c.yc.trim() : ''}`).join('\n') + '\nLưu ý nét vẽ: nét đứt (cạnh khuất), nét gạch chấm mảnh (đường tâm), nét gạch chấm hai đầu đậm (vết cắt) phải vẽ đúng loại; nét liền đậm – liền mảnh chỉ nhắc nhở, không trừ điểm.';
+  const genDe = () => keep.cau.map((c, k) => `Câu ${k + 1} (${String(c.d).replace('.', ',')} điểm) – ${veOne(loaiOf(c.pp), c.pp)[1]}${c.yc.trim() ? ': ' + c.yc.trim() : ''}`).join('\n') + '\nBài vẽ phải đúng vật thể và đúng yêu cầu của đề – vẽ khác đề được 0 điểm.\nLưu ý nét vẽ: nét đứt (cạnh khuất), nét gạch chấm mảnh (đường tâm), nét gạch chấm hai đầu đậm (vết cắt) phải vẽ đúng loại; nét liền đậm – liền mảnh chỉ nhắc nhở, không trừ điểm.';
   const DOPT = Array.from({ length: 40 }, (_, i) => (i + 1) / 4);
   const cauHtml = () => { const sm = sumD();
     return `<div class="bv-sh"><span class="lt-n">↳</span><b>Các câu và điểm</b><span class="pill ${sm === 10 ? 'ok' : 'bad'}">Tổng ${fmt(sm)}/10 điểm</span></div>
