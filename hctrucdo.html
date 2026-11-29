@@ -665,7 +665,7 @@ const C = (x, y, r, n = 32) => circ(x, y, r, n);
 const raw = pcs => pcs.flatMap(p => extrude(p.ax, p.out, p.holes, p.c0, p.c1));
 const mirRaw = (fs, W) => fs.map(f => ({ ...f, pts: f.pts.map(p => [W - p[0], p[1], p[2]]).reverse(), holes: f.holes.map(h => h.map(p => [W - p[0], p[1], p[2]]).reverse()), n: [-f.n[0], f.n[1], f.n[2]] }));
 
-/* Toạ độ: x – dài (sang phải), y – rộng (y = 0 là mặt trước), z – cao. Gốc O đặt ở góc sau – trái – dưới. */
+/* Toạ độ: x – dài (sang phải), y – rộng (y = 0 là mặt trước), z – cao. Gốc O đặt ở góc trước – trái – dưới. */
 const DEMO = [
   { id: 'd1', ten: 'Khối hộp vát góc có lỗ', sgk: 'SGK H.11.14', W: 5, D: 2.4, H: 3.2, base: 'front',
     cont: [[0, 0], [5, 0], [5, 3.2], [1.4, 3.2], [0, 2]],
@@ -677,8 +677,8 @@ const DEMO = [
     body: [Yp([[0, 0], [3.2, 0], [3.2, 1.8], [2.2, 1.8], [2.2, 3.4], [0, 3.4]], [], 0, 1.6)],
     full: [Yp([[0, 0], [3.2, 0], [3.2, 1.8], [2.2, 1.8], [2.2, 3.4], [0, 3.4]], [C(1.2, 1.4, 0.75)], 0, 1.6)],
     axes: [{ c: [1.2, 0, 1.4], ax: 'y', r: 0.75, a: [0, 1.6] }] },
-  { id: 'd3', ten: 'Khối bậc có vát', W: 4, D: 3, H: 3, base: 'front',
-    cont: [[0, 0], [4, 0], [4, 1], [2.4, 1], [2.4, 3], [0, 3]],
+  { id: 'd3', ten: 'Khối bậc có vát', W: 4, D: 3, H: 3, base: 'top',
+    cont: R(0, 0, 4, 3),
     body: [Xp([[0, 0], [3, 0], [3, 3], [0.8, 3], [0, 2.2]], [], 0, 2.4), Zp(R(2.4, 0, 4, 3), [], 0, 1)],
     full: [Xp([[0, 0], [3, 0], [3, 3], [0.8, 3], [0, 2.2]], [], 0, 2.4), Zp(R(2.4, 0, 4, 3), [], 0, 1)], axes: [] },
   { id: 'd4', ten: 'Khối chữ L có hai lỗ', sgk: 'SGK H.9.1', W: 5, D: 4, H: 6, base: 'front',
@@ -686,8 +686,8 @@ const DEMO = [
     body: [Xp(R(0, 0, 4, 6), [], 0, 1.5), Zp(R(1.5, 0, 5, 4), [], 0, 2)],
     full: [Xp(R(0, 0, 4, 6), [C(2, 4, 0.75)], 0, 1.5), Zp(R(1.5, 0, 5, 4), [C(3.25, 2, 1)], 0, 2)],
     axes: [{ c: [0, 2, 4], ax: 'x', r: 0.75, a: [0, 1.5] }, { c: [3.25, 2, 0], ax: 'z', r: 1, a: [0, 2] }] },
-  { id: 'd5', ten: 'Khối hộp chồng', W: 4, D: 3, H: 2.6, base: 'front',
-    cont: [[0, 0], [4, 0], [4, 1], [2.6, 1], [2.6, 2.6], [1, 2.6], [1, 1], [0, 1]],
+  { id: 'd5', ten: 'Khối hộp chồng', W: 4, D: 3, H: 2.6, base: 'top',
+    cont: R(0, 0, 4, 3),
     body: [Zp(R(0, 0, 4, 3), [], 0, 1), Zp(R(1, 1.2, 2.6, 3), [], 1, 2.6)],
     full: [Zp(R(0, 0, 4, 3), [], 0, 1), Zp(R(1, 1.2, 2.6, 3), [], 1, 2.6)], axes: [] },
   { id: 'd6', ten: 'Gối đỡ có rãnh và hai lỗ', W: 4.4, D: 2.6, H: 2.4, base: 'front',
@@ -712,13 +712,13 @@ const PRACT = [
   { id: 'p3', ten: 'Khối có rãnh chữ U', lv: 2, W: 4, D: 2.4, H: 2.4, base: 'front', cont: R(0, 0, 4, 2.4), body: [Yp(R(0, 0, 4, 2.4), [], 0, 2.4)], full: [Yp(UP, [], 0, 2.4)], axes: [],
     alts: [{ pcs: [Xp([[0, 0], [2.4, 0], [2.4, 2.4], [1.6, 2.4], [1.6, 1.2], [0.8, 1.2], [0.8, 2.4], [0, 2.4]], [], 0, 4)], why: 'Rãnh của hình này chạy theo chiều dài – không khớp với hình chiếu đứng.' },
       { pcs: [Yp(R(0, 0, 4, 2.4), [R(1.3, 1.0, 2.7, 1.8)], 0, 2.4)], why: 'Đây là lỗ vuông kín, còn bản vẽ là rãnh hở phía trên.' }] },
-  { id: 'p4', ten: 'Giá chữ L có lỗ', lv: 3, W: 4.4, D: 3, H: 3.4, base: 'front', cont: R(0, 0, 4.4, 3.4),
+  { id: 'p4', ten: 'Giá chữ L có lỗ', lv: 3, W: 4.4, D: 3, H: 3.4, base: 'top', cont: R(0, 0, 4.4, 3),
     body: [Zp(R(0, 0, 4.4, 3), [], 0, 1), Yp(R(0, 1, 4.4, 3.4), [], 2, 3)],
     full: [Zp(R(0, 0, 4.4, 3), [h4], 0, 1), Yp(R(0, 1, 4.4, 3.4), [C(2.2, 2.3, 0.6)], 2, 3)],
     axes: [{ c: [2.2, 0.95, 0], ax: 'z', r: 0.5, a: [0, 1] }, { c: [2.2, 0, 2.3], ax: 'y', r: 0.6, a: [2, 3] }],
     alts: [{ pcs: [Zp(R(0, 0, 4.4, 3), [C(2.2, 2.05, 0.5, 28)], 0, 1), Yp(R(0, 1, 4.4, 3.4), [C(2.2, 2.3, 0.6)], 0, 1)], why: 'Tấm đứng của hình này nằm phía trước – bản vẽ cho thấy tấm đứng ở phía sau.' },
       { pcs: [Zp(R(0, 0, 4.4, 3), [], 0, 1), Yp(R(0, 1, 4.4, 3.4), [C(2.2, 2.3, 0.6)], 2, 3)], why: 'Hình này thiếu lỗ tròn trên tấm đế.' }] },
-  { id: 'p5', ten: 'Gối đỡ có rãnh và ba lỗ', lv: 3, W: 5, D: 3, H: 3.6, base: 'front', cont: [[0, 0], [5, 0], [5, 1], [3.8, 1], [3.8, 3.6], [1.2, 3.6], [1.2, 1], [0, 1]],
+  { id: 'p5', ten: 'Gối đỡ có rãnh và ba lỗ', lv: 3, W: 5, D: 3, H: 3.6, base: 'top', cont: R(0, 0, 5, 3),
     body: [Zp(R(0, 0, 5, 3), [], 0, 1), Yp(R(1.2, 1, 3.8, 3.6), [], 2, 3)],
     full: [Zp(R(0, 0, 2, 3), [h5a], 0, 0.4), Zp(R(3, 0, 5, 3), [h5b], 0, 0.4), Zp(R(0, 0, 5, 3), [h5a, h5b], 0.4, 1), Yp(R(1.2, 1, 3.8, 3.6), [C(2.5, 2.4, 0.6)], 2, 3)],
     axes: [{ c: [0.8, 1.5, 0], ax: 'z', r: 0.4, a: [0, 1] }, { c: [4.2, 1.5, 0], ax: 'z', r: 0.4, a: [0, 1] }, { c: [2.5, 0, 2.4], ax: 'y', r: 0.6, a: [2, 3] }],
@@ -775,15 +775,15 @@ function drawingSvg(o, opt = {}) {
       return `<g stroke="${COL.dim}" stroke-width="2"><line x1="${X(A[0])}" y1="${Y(A[1])}" x2="${X(B[0])}" y2="${Y(B[1])}" marker-start="url(#da)" marker-end="url(#da)"/></g><rect x="${mx - 22 + side}" y="${my - 12}" width="44" height="24" rx="12" fill="${COL.dim}"/><text x="${mx + side}" y="${my + 5.5}" text-anchor="middle" font-size="15" font-weight="800" fill="#fff">${t}</text>`;
     };
     if (o.base === 'front') g += dm('top', [W + 0.55, 0], [W + 0.55, D], Math.round(D * 10), 26) + dm('side', [0, -0.55], [D, -0.55], Math.round(D * 10), 0);
-    else g += dm('front', [W + 0.55, 0], [W + 0.55, H], Math.round(H * 10), 26) + dm('side', [D + 0.55, 0], [D + 0.55, H], Math.round(H * 10), 26);
+    else g += dm('front', [W + 0.55, 0], [W + 0.55, H], Math.round(H * 10), 26);
   }
   if (opt.axes) {
     const ar = (k, a, b, lb, lo) => { const A = tf[k](...a), B = tf[k](...b); return `<line x1="${X(A[0])}" y1="${Y(A[1])}" x2="${X(B[0])}" y2="${Y(B[1])}" stroke="${COL.ax}" stroke-width="3" marker-end="url(#ra)"/><text x="${(+X(B[0]) + lo[0]).toFixed(1)}" y="${(+Y(B[1]) + lo[1]).toFixed(1)}" class="axl">${lb}</text>`; };
     const O = (k, p, lo) => { const A = tf[k](...p); return `<circle cx="${X(A[0])}" cy="${Y(A[1])}" r="5" fill="${COL.ax}"/><text x="${(+X(A[0]) + lo[0]).toFixed(1)}" y="${(+Y(A[1]) + lo[1]).toFixed(1)}" class="axl">O</text>`; };
     const e = 0.8;
     g += `<g class="axes">${ar('front', [0, 0], [W + e, 0], 'x', [6, 6]) + ar('front', [0, 0], [0, H + e], 'z', [-6, -8]) + O('front', [0, 0], [-22, 20])
-      + ar('top', [0, D], [W + e, D], 'x', [6, 6]) + ar('top', [0, D], [0, -e], 'y', [-20, 14]) + O('top', [0, D], [-22, -6])
-      + ar('side', [0, 0], [D + e, 0], 'y', [6, 6]) + ar('side', [0, 0], [0, H + e], 'z', [-6, -8]) + O('side', [0, 0], [6, 22])}</g>`;
+      + ar('top', [0, 0], [W + e, 0], 'x', [6, 6]) + ar('top', [0, 0], [0, -e], 'y', [-20, 14]) + O('top', [0, 0], [-24, 6])
+      + ar('side', [D, 0], [D + e, 0], 'y', [6, 6]) + ar('side', [D, 0], [D, H + e], 'z', [8, -8]) + O('side', [D, 0], [-8, 22])}</g>`;
   }
   return `<svg viewBox="0 0 ${(TW * c).toFixed(0)} ${(TH * c).toFixed(0)}" class="drw" role="img" aria-label="Bản vẽ ba hình chiếu vuông góc">
     <defs><marker id="ra" markerWidth="12" markerHeight="12" refX="9" refY="6" orient="auto" markerUnits="userSpaceOnUse"><path d="M0,1 L11,6 L0,11 z" fill="${COL.ax}"/></marker>
@@ -794,15 +794,15 @@ function drawingSvg(o, opt = {}) {
 const Q = 0.5, C30 = Math.cos(Math.PI / 6), C45 = Math.SQRT1_2;
 function proj(o, type, Wc, Hc, dp, withAxes, pad = 30) {
   const S = type === 'xien' ? A => [A[0] - Q * C45 * A[1], A[2] - Q * C45 * A[1]] : A => [(A[0] - A[1]) * C30, A[2] - (A[0] + A[1]) / 2];
-  const toA = p => [p[0], o.D - p[1], p[2]];
+  const toA = p => [p[0], -p[1], p[2]];
   let V = type === 'xien' ? [-Q * C45, 1, -Q * C45] : [-1, 1, -1]; const vl = Math.hypot(...V); V = V.map(v => v / vl);
-  const ax = [[o.W + 1.5, 0, 0], [0, o.D + (type === 'xien' ? 2.8 : 1.5), 0], [0, 0, o.H + 1.4]];
-  const pts = [0, 1].flatMap(i => [0, 1].flatMap(j => [0, 1].map(l => [i * o.W, j * o.D, l * o.H]))).concat(withAxes ? [...ax, [-0.6, -0.6, -0.6]] : []);
+  const ax = [[o.W + 1.5, 0, 0], [0, type === 'xien' ? 3 : 1.8, 0], [0, 0, o.H + 1.4]], stub = [0, -(o.D + (type === 'xien' ? 2.4 : 0.9)), 0];
+  const pts = [0, 1].flatMap(i => [0, 1].flatMap(j => [0, 1].map(l => [i * o.W, -j * o.D, l * o.H]))).concat(withAxes ? [...ax, stub, [-0.6, -0.6, -0.6]] : []);
   const ss = pts.map(S), x0 = Math.min(...ss.map(s => s[0])), x1 = Math.max(...ss.map(s => s[0])), y0 = Math.min(...ss.map(s => s[1])), y1 = Math.max(...ss.map(s => s[1]));
   const k = Math.min((Wc - 2 * pad * dp) / (x1 - x0), (Hc - 2 * pad * dp) / (y1 - y0)), ox = Wc / 2 - (x0 + x1) / 2 * k, oy = Hc / 2 + (y0 + y1) / 2 * k;
   const PA = A => { const s = S(A); return [ox + s[0] * k, oy - s[1] * k]; };
   const P = p => { const s = PA(toA(p)); return [s[0], s[1], V[0] * p[0] + V[1] * p[1] + V[2] * p[2]]; };
-  return { PA, P, V, k, toA, ax, dp };
+  return { PA, P, V, k, toA, ax, stub, dp };
 }
 function sizeCv(cv) { const r = cv.getBoundingClientRect(), d = window.devicePixelRatio || 1; cv.width = Math.max(240, Math.round(r.width * d)); cv.height = Math.max(200, Math.round(r.height * d)); return d; }
 
@@ -829,19 +829,22 @@ function measuredDots(o) {
   const seen = new Set(), out = [], eq = (a, b) => Math.abs(a - b) < 1e-6;
   bodyEdges(o).forEach(e => e.forEach(v => {
     const kk = v.map(x => x.toFixed(4)).join(','); if (seen.has(kk)) return; seen.add(kk);
-    const on = o.base === 'front' ? o.cont.some(c => eq(c[0], v[0]) && eq(c[1], v[2])) && !eq(v[1], o.D) : o.cont.some(c => eq(c[0], v[0]) && eq(c[1], v[1])) && v[2] > 1e-6;
+    const on = o.base === 'front' ? o.cont.some(c => eq(c[0], v[0]) && eq(c[1], v[2])) && !eq(v[1], 0) : o.cont.some(c => eq(c[0], v[0]) && eq(c[1], v[1])) && v[2] > 1e-6;
     if (on) out.push(v);
   }));
   return out;
 }
-const cont3 = o => o.base === 'front' ? o.cont.map(([x, z]) => [x, 0, z]) : o.cont.map(([x, y]) => [x, o.D - y, 0]);
+/* độ dài đặt trên đường song song đi qua điểm đầu của đường bao (chiều rộng nếu cơ sở là hình chiếu đứng, chiều cao nếu là hình chiếu bằng) */
+const extAt = o => { const c = o.cont[0], eq = (a, b) => Math.abs(a - b) < 1e-6; let m = 0; bodyEdges(o).forEach(e => e.forEach(v => { if (o.base === 'front' ? eq(v[0], c[0]) && eq(v[2], c[1]) : eq(v[0], c[0]) && eq(v[1], c[1])) m = Math.max(m, o.base === 'front' ? v[1] : v[2]); })); return m; };
+const cont3 = o => o.base === 'front' ? o.cont.map(([x, z]) => [x, 0, z]) : o.cont.map(([x, y]) => [x, -y, 0]);
 
 /* ---------- vẽ một khung theo bước ---------- */
 function line(ctx, A, B, col, lw, dash, al = 1, dp = 1) { ctx.globalAlpha = al; ctx.strokeStyle = col; ctx.lineWidth = lw * dp; ctx.setLineDash(dash ? dash.map(v => v * dp) : []); ctx.lineCap = 'round'; ctx.beginPath(); ctx.moveTo(A[0], A[1]); ctx.lineTo(B[0], B[1]); ctx.stroke(); ctx.setLineDash([]); ctx.globalAlpha = 1; }
 function pill(ctx, x, y, t, bg, dp, fg = '#fff', sz = 13) { ctx.font = `800 ${Math.round(sz * dp)}px "Be Vietnam Pro",system-ui,sans-serif`; const w = ctx.measureText(t).width + 16 * dp, h = (sz + 9) * dp; x = Math.max(w / 2 + 3, Math.min(ctx.canvas.width - w / 2 - 3, x)); ctx.fillStyle = bg; ctx.beginPath(); (ctx.roundRect ? ctx.roundRect(x - w / 2, y - h / 2, w, h, h / 2) : ctx.rect(x - w / 2, y - h / 2, w, h)); ctx.fill(); ctx.fillStyle = fg; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText(t, x, y + 0.5 * dp); ctx.textAlign = 'left'; ctx.textBaseline = 'alphabetic'; }
 function dot(ctx, p, col, dp, r = 5) { ctx.fillStyle = col; ctx.beginPath(); ctx.arc(p[0], p[1], r * dp, 0, 7); ctx.fill(); ctx.strokeStyle = '#fff'; ctx.lineWidth = 2 * dp; ctx.stroke(); }
 function drawAxes(ctx, pr, type, al, angles, g = 1) {
-  const dp = pr.dp, O = pr.PA([0, 0, 0]), names = ['X′', 'Y′', 'Z′'], ends = pr.ax.map(pr.PA);
+  const dp = pr.dp, O = pr.PA([0, 0, 0]), names = ['X′', 'Y′', 'Z′'], ends = pr.ax.map(pr.PA), SB = pr.PA(pr.stub || [0, 1, 0]);
+  line(ctx, O, [O[0] + (SB[0] - O[0]) * g, O[1] + (SB[1] - O[1]) * g], COL.ax, 1.3, null, al * 0.85, dp);   // phần kéo dài của trục O′Y′ lùi về sau (nét liền mảnh)
   ends.forEach((E, i) => {
     const F = [O[0] + (E[0] - O[0]) * g, O[1] + (E[1] - O[1]) * g];
     line(ctx, O, F, COL.ax, 2.6, null, al, dp);
@@ -850,7 +853,7 @@ function drawAxes(ctx, pr, type, al, angles, g = 1) {
       ctx.font = `italic 800 ${Math.round(18 * dp)}px Georgia,serif`; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText(names[i], E[0] + 18 * dp * Math.cos(an), E[1] + 18 * dp * Math.sin(an)); }
     ctx.globalAlpha = 1;
   });
-  ctx.globalAlpha = al; ctx.fillStyle = COL.ax; ctx.font = `italic 800 ${Math.round(17 * dp)}px Georgia,serif`; ctx.textAlign = 'center'; ctx.fillText('O′', O[0] - 16 * dp, O[1] + 16 * dp); ctx.textAlign = 'left'; ctx.textBaseline = 'alphabetic'; ctx.globalAlpha = 1;
+  ctx.globalAlpha = al; ctx.fillStyle = COL.ax; ctx.font = `italic 800 ${Math.round(17 * dp)}px Georgia,serif`; ctx.textAlign = 'center'; ctx.fillText('O′', O[0] - 22 * dp, O[1] - 12 * dp); ctx.textAlign = 'left'; ctx.textBaseline = 'alphabetic'; ctx.globalAlpha = 1;
   if (angles && g > 0.5) {
     const dirs = ends.map(E => Math.atan2(E[1] - O[1], E[0] - O[0]));
     const lab = type === 'xien' ? [[0, 2, '90°'], [0, 1, '135°'], [1, 2, '135°']] : [[0, 2, '120°'], [0, 1, '120°'], [1, 2, '120°']];
@@ -889,19 +892,19 @@ function renderStep(cv, o, type, step, g = 1) {
   ctx.clearRect(0, 0, Wc, Hc);
   const pr = proj(o, type, Wc, Hc, dp, true, 40), gs = n => step > n ? 1 : step === n ? g : 0;
   if (step === 0) return;
-  drawAxes(ctx, pr, type, step >= 6 ? 0.35 : 1, step === 1, gs(1));
+  drawAxes(ctx, pr, type, 1, step === 1, gs(1));   // giữ trục toạ độ màu đỏ ở mọi bước
   if (step < 2) return;
   const base = cont3(o).map(pr.PA), front = o.base === 'front';
-  const ext = front ? [0, o.D + 0.7, 0] : [0, 0, o.H + 0.7], far = A => [A[0] + ext[0], A[1] + ext[1], A[2] + ext[2]];
+  const ext = front ? [0, -(o.D + 0.7), 0] : [0, 0, o.H + 0.7], far = A => [A[0] + ext[0], A[1] + ext[1], A[2] + ext[2]];
   const fade = step >= 6 ? 1 - g : 1;
   // bước 3: đường song song với trục còn lại
   if (step >= 3 && fade > 0.01) cont3(o).forEach(A => {
     const a = pr.PA(A), b = pr.PA(far(A)), gg = gs(3);
-    line(ctx, a, [a[0] + (b[0] - a[0]) * gg, a[1] + (b[1] - a[1]) * gg], '#64748b', 1.3, [6, 5], (step > 3 ? 0.55 : 0.95) * fade, dp);
+    line(ctx, a, [a[0] + (b[0] - a[0]) * gg, a[1] + (b[1] - a[1]) * gg], '#475569', 1.1, null, (step > 3 ? 0.55 : 0.95) * fade, dp);   // nét liền mảnh
   });
   // bước 2: đường bao của hình chiếu cơ sở
-  if (fade > 0.01) { ctx.globalAlpha = fade; polyPart(ctx, base, gs(2), COL.base, step === 2 ? 3.6 : 2.4, dp); ctx.globalAlpha = 1; }
-  if (step === 2) { const O = pr.PA([0, 0, 0]); dot(ctx, O, COL.ax, dp, 6); }
+  if (fade > 0.01) { ctx.globalAlpha = fade * (step >= 4 ? 0.6 : 1); polyPart(ctx, base, gs(2), COL.base, step === 2 ? 3.6 : step === 3 ? 2.4 : 1.4, dp); ctx.globalAlpha = 1; }
+  if (step === 2) dot(ctx, pr.PA([0, 0, 0]), COL.ax, dp, 6);
   // bước 3: điểm gấp khúc
   if (step >= 3 && step <= 5) base.forEach((p, i) => { if (gs(3) * base.length > i) dot(ctx, p, COL.base, dp, 5); });
   // bước 4: đặt độ dài, nối
@@ -910,9 +913,9 @@ function renderStep(cv, o, type, step, g = 1) {
     E.slice(0, show).forEach(([a, b]) => line(ctx, pr.P(a), pr.P(b), '#334155', 1.7, null, (step > 4 ? 0.75 : 1) * fade, dp));
     if (step <= 5 && gs(4) > 0.3) measuredDots(o).forEach(v => dot(ctx, pr.P(v), COL.dim, dp, 5));
     if (step === 4 && g > 0.6) {
-      const A0 = cont3(o)[0], A1 = front ? [A0[0], o.D, A0[2]] : [A0[0], A0[1], o.H], a = pr.PA(A0), b = pr.PA(A1);
+      const A0 = cont3(o)[0], ln = extAt(o), A1 = front ? [A0[0], -ln, A0[2]] : [A0[0], A0[1], ln], a = pr.PA(A0), b = pr.PA(A1);
       line(ctx, a, b, COL.dim, 4.5, null, 0.9, dp);
-      const t = front ? (type === 'xien' ? `${Math.round(o.D * 10)} × 0,5 = ${Math.round(o.D * 5)}` : `${Math.round(o.D * 10)}`) : `${Math.round(o.H * 10)}`;
+      const t = front && type === 'xien' ? `${Math.round(ln * 10)} × 0,5 = ${Math.round(ln * 5)}` : `${Math.round(ln * 10)}`;
       const an = Math.atan2(b[1] - a[1], b[0] - a[0]) + Math.PI / 2;
       pill(ctx, (a[0] + b[0]) / 2 + 30 * dp * Math.cos(an), (a[1] + b[1]) / 2 + 30 * dp * Math.sin(an), t, COL.dim, dp);
     }
@@ -934,12 +937,12 @@ function renderStep(cv, o, type, step, g = 1) {
     });
     // phần khuất: nét đứt mảnh; phần thấy: nét liền đậm
     ctx.globalAlpha = fade; ctx.strokeStyle = COL.feat; ctx.lineCap = 'round';
-    ctx.lineWidth = 1.4 * dp; ctx.setLineDash([6 * dp, 4 * dp]); ctx.beginPath(); hid.forEach(L => { ctx.moveTo(L[0][0], L[0][1]); L.slice(1).forEach(q => ctx.lineTo(q[0], q[1])); }); ctx.stroke();
+    // phần bị che khuất: không vẽ
     ctx.setLineDash([]); ctx.lineWidth = 2.6 * dp; ctx.beginPath(); vis.forEach(L => { ctx.moveTo(L[0][0], L[0][1]); L.slice(1).forEach(q => ctx.lineTo(q[0], q[1])); }); ctx.stroke();
     ctx.globalAlpha = 1;
   }
   // bước 6: kiểm tra, tô đậm
-  if (step >= 6) hcPaint(ctx, Wc, Hc, getF(o, 'full'), pr.P, pr.V, dp, { k: pr.k, lw: 3, alpha: g, color: [0.9, 0.95, 1], edge: '#0f172a' });
+  if (step >= 6) hcPaint(ctx, Wc, Hc, getF(o, 'full'), pr.P, pr.V, dp, { k: pr.k, lw: 3.2, alpha: g, draft: true, edge: '#000' });
 }
 function axisIcon(ctx, type, cx, cy, L, dp) {
   const D = type === 'xien' ? [[1, 0], [-C45, C45], [0, -1]] : [[C30, 0.5], [-C30, 0.5], [0, -1]], lab = type === 'xien' ? ['90°', '135°', '135°'] : ['120°', '120°', '120°'];
@@ -954,7 +957,7 @@ function renderFinal(cv, F, o, type, axes) {
   const dp = sizeCv(cv), ctx = cv.getContext('2d'); ctx.clearRect(0, 0, cv.width, cv.height);
   const pr = proj(o, type, cv.width, cv.height, dp, axes, axes ? 36 : 16);
   if (axes) { drawAxes(ctx, pr, type, 0.9, false, 1); axisIcon(ctx, type, 92 * dp, 92 * dp, 62 * dp, dp); }
-  hcPaint(ctx, cv.width, cv.height, F, pr.P, pr.V, dp, { k: pr.k, lw: 2.6, color: [0.9, 0.95, 1], edge: '#0f172a' });
+  hcPaint(ctx, cv.width, cv.height, F, pr.P, pr.V, dp, { k: pr.k, lw: 3, draft: true, edge: '#000' });
 }
 
 
@@ -977,8 +980,8 @@ function projMat(o, M, Wc, Hc, dp, k, type, sh = [0, 0]) {
   const pc = [o.W / 2, o.D / 2, o.H / 2], c = crs(M.x, M.y), l = Math.hypot(...c) || 1, V = c.map(v => -v / l);
   const dot3 = (a, d) => a[0] * d[0] + a[1] * d[1] + a[2] * d[2];
   const S = p => { const d = [p[0] - pc[0], p[1] - pc[1], p[2] - pc[2]]; return [Wc / 2 + k * (dot3(M.x, d) - sh[0]), Hc / 2 - k * (dot3(M.y, d) - sh[1])]; };
-  return { S, V, k, dp, P: p => { const s = S(p); return [s[0], s[1], dot3(V, p)]; }, PA: A => S([A[0], o.D - A[1], A[2]]),
-    ax: [[o.W + 1.5, 0, 0], [0, o.D + (type === 'xien' ? 2.8 : 1.5), 0], [0, 0, o.H + 1.4]] };
+  return { S, V, k, dp, P: p => { const s = S(p); return [s[0], s[1], dot3(V, p)]; }, PA: A => S([A[0], -A[1], A[2]]),
+    ax: [[o.W + 1.5, 0, 0], [0, type === 'xien' ? 3 : 1.8, 0], [0, 0, o.H + 1.4]], stub: [0, -(o.D + (type === 'xien' ? 2.4 : 0.9)), 0] };
 }
 function fitK(o, Wc, Hc, dp) {
   const kv = proj(o, 'vgd', Wc, Hc, dp, false, 44).k, kx = proj(o, 'xien', Wc, Hc, dp, false, 44).k;
@@ -997,12 +1000,12 @@ function draw3D(cv, o, Rm, k, dp, mix, type) {
   const rowR = r => [0, 1, 2].map(j => r[0] * Rm[0][j] + r[1] * Rm[1][j] + r[2] * Rm[2][j]);
   drawAxes(ctx, projMat(o, H, cv.width, cv.height, dp, k, type, sh), type, 1, false, 1);       // trục cố định, vẽ trước → nằm sau vật thể
   const pr = projMat(o, { x: rowR(H.x), y: rowR(H.y) }, cv.width, cv.height, dp, k, type, sh);
-  hcPaint(ctx, cv.width, cv.height, getF(o, 'full'), pr.P, pr.V, dp, { k, lw: 2.6, edge: '#0f172a', faceColor: f => faceCol(f, 'white', mix) });
+  hcPaint(ctx, cv.width, cv.height, getF(o, 'full'), pr.P, pr.V, dp, { k, lw: 3, edge: '#000', draft: true });
 }
 /* độ lệch để khối + trục nằm giữa khung ở vị trí trục đo */
 function shiftOf(o, type) {
   const M = MAT[type](), pc = [o.W / 2, o.D / 2, o.H / 2], d3 = (a, p) => a[0] * (p[0] - pc[0]) + a[1] * (p[1] - pc[1]) + a[2] * (p[2] - pc[2]);
-  const pts = [[0, 0, 0], [o.W, 0, 0], [0, o.D, 0], [0, 0, o.H], [o.W, o.D, o.H], [o.W + 1.9, o.D, 0], [0, o.D - (type === 'xien' ? 3.2 : 1.9), 0], [0, o.D, o.H + 1.9]];
+  const pts = [[0, 0, 0], [o.W, 0, 0], [0, o.D, 0], [0, 0, o.H], [o.W, o.D, o.H], [o.W + 1.9, 0, 0], [0, -(type === 'xien' ? 3.2 : 2.1), 0], [0, o.D + (type === 'xien' ? 2.6 : 1.2), 0], [0, 0, o.H + 1.9]];
   const xs = pts.map(p => d3(M.x, p)), ys = pts.map(p => d3(M.y, p));
   return [(Math.min(...xs) + Math.max(...xs)) / 2, (Math.min(...ys) + Math.max(...ys)) / 2];
 }
@@ -1074,7 +1077,7 @@ function renderCmp(cv, o, type) {
   const dp = sizeCv(cv), ctx = cv.getContext('2d'); ctx.clearRect(0, 0, cv.width, cv.height);
   const pr = proj(o, type, cv.width, cv.height, dp, st.ss.axes, st.ss.dim ? 52 : 36);
   if (st.ss.axes) { drawAxes(ctx, pr, type, 0.55, false, 1); }
-  hcPaint(ctx, cv.width, cv.height, getF(o, 'full'), pr.P, pr.V, dp, { k: pr.k, lw: 2.6, edge: '#0f172a', faceColor: f => faceCol(f, st.ss.col) });
+  hcPaint(ctx, cv.width, cv.height, getF(o, 'full'), pr.P, pr.V, dp, { k: pr.k, lw: 3, edge: '#000', draft: st.ss.col !== 'face', faceColor: f => faceCol(f, st.ss.col) });
   if (st.ss.dim) drawDims(ctx, pr, o, type, dp);
   if (st.ss.axes) axisIcon(ctx, type, 64 * dp, 62 * dp, 40 * dp, dp);
 }
@@ -1088,16 +1091,17 @@ let raf = 0;
 
 function stepText(o, type, s) {
   const front = o.base === 'front', bn = front ? 'hình chiếu đứng' : 'hình chiếu bằng', pl = front ? 'X′O′Z′' : 'X′O′Y′', other = front ? 'O′Y′' : 'O′Z′';
-  const L = Math.round((front ? o.D : o.H) * 10), xi = type === 'xien';
+  const L = Math.round(extAt(o) * 10), xi = type === 'xien';
+  const why = front ? 'Toàn bộ đường bao của hình chiếu đứng nằm trọn trên <b>mặt trước</b> của vật thể, nên chọn hình chiếu đứng làm cơ sở; sau đó vẽ <b>lùi về phía sau</b>.' : 'Mặt trước của vật thể không chứa trọn đường bao hình chiếu đứng (có phần lùi vào trong), còn <b>mặt đáy</b> chứa trọn đường bao hình chiếu bằng – nên chọn <b>hình chiếu bằng</b> làm cơ sở, rồi dựng <b>lên trên</b>.';
   const undist = xi && front;
   switch (s) {
     case 0: return ['Đọc bản vẽ', 'Quan sát ba hình chiếu vuông góc (vẽ theo phương pháp chiếu góc thứ nhất) để hình dung hình dạng vật thể. Bấm <b>Bước 1</b> để bắt đầu vẽ hình chiếu trục đo.'];
-    case 1: return ['Bước 1. Gắn trục toạ độ', `Đặt các trục <b class="cr">Ox, Oy, Oz</b> lên các hình chiếu vuông góc: gốc <b class="cr">O</b> ở góc sau – trái – dưới của vật thể. Đồng thời vẽ hệ trục đo <b class="cr">O′X′Y′Z′</b>: ${xi ? 'trục O′Z′ thẳng đứng, O′X′ nằm ngang; <b>X′O′Z′ = 90°</b>, X′O′Y′ = Y′O′Z′ = 135°; hệ số biến dạng <b>p = r = 1, q = 0,5</b>.' : 'trục O′Z′ thẳng đứng, ba góc trục đo bằng nhau <b>120°</b>; hệ số biến dạng <b>p = q = r = 1</b>.'}`];
-    case 2: return ['Bước 2. Vẽ hình chiếu cơ sở', `Chọn <b class="cb">${bn}</b> làm cơ sở. Chỉ vẽ <b class="cb">đường bao quanh</b> của nó trên mặt phẳng <b>${pl}</b>, bắt đầu <b>từ gốc O′ đi ra</b>, các đoạn song song với trục nào thì vẽ song song với trục đo đó. ${undist ? '<span class="note">Hình chiếu trục đo xiên góc cân: mặt phẳng X′O′Z′ có góc 90° nên mặt này <b>không bị biến dạng</b> – vẽ đúng hình dạng và kích thước thật.</span>' : xi ? 'Theo phương O′Y′ phải nhân kích thước với q = 0,5.' : 'Kích thước theo các trục giữ nguyên (p = q = r = 1).'}`];
-    case 3: return ['Bước 3. Kẻ đường song song', `Xác định <b class="cb">các điểm tại những chỗ gấp khúc</b> (đỉnh) của đường bao vừa vẽ. Từ mỗi điểm, kẻ các đường thẳng <b>song song với trục ${other}</b> – trục còn lại chưa dùng.`];
-    case 4: return ['Bước 4. Đặt độ dài, nối các điểm', `Lấy kích thước tương ứng trên ${front ? 'hình chiếu bằng / hình chiếu cạnh' : 'hình chiếu đứng / hình chiếu cạnh'} (<b class="cd">${L}</b>${xi && front ? ` × 0,5 = <b class="cd">${L / 2}</b>` : ''}) và đặt lên từng đường song song – có đoạn dài, đoạn ngắn tuỳ từng phần của vật thể. Được các điểm <b class="cd">●</b>, nối chúng lại theo hình chiếu.`];
-    case 5: return ['Bước 5. Vẽ phần rãnh, lỗ', hasFeat(o) ? `Vẽ hình chiếu trục đo của <b class="cf">phần rãnh, lỗ</b>: đặt tâm, kích thước theo các trục rồi vẽ. ${xi ? 'Lỗ tròn trên mặt song song với X′O′Z′ <b>vẫn là đường tròn</b>; lỗ tròn trên các mặt còn lại biến thành elip.' : 'Lỗ tròn trên mọi mặt đều biến thành <b>elip</b>.'} Phần rãnh, lỗ <b>bị che khuất</b> (không nhìn thấy) được thể hiện bằng <b>nét đứt mảnh</b> để dễ nhận biết; ở Bước 6 các nét khuất này được xoá đi.` : 'Vật thể này <b>không có rãnh, lỗ</b> – chuyển sang Bước 6.'];
-    case 6: return ['Bước 6. Kiểm tra, tô đậm', 'Đối chiếu lại với ba hình chiếu vuông góc, <b>xoá các nét dựng hình</b> và <b>tô đậm các cạnh thấy</b>. Hình chiếu trục đo không vẽ nét khuất. Bấm <b>⚖️ So sánh 3D</b> để xem vật thể thành khối theo cả hai kiểu.'];
+    case 1: return ['Bước 1. Gắn trục toạ độ', `Đặt các trục <b class="cr">Ox, Oy, Oz</b> lên các hình chiếu vuông góc: gốc <b class="cr">O</b> ở góc <b>trước – trái – dưới</b> của vật thể (trên hình chiếu bằng là góc trái phía dưới). Đồng thời vẽ hệ trục đo <b class="cr">O′X′Y′Z′</b>: ${xi ? 'trục O′Z′ thẳng đứng, O′X′ nằm ngang; <b>X′O′Z′ = 90°</b>, X′O′Y′ = Y′O′Z′ = 135°; hệ số biến dạng <b>p = r = 1, q = 0,5</b>.' : 'trục O′Z′ thẳng đứng, ba góc trục đo bằng nhau <b>120°</b>; hệ số biến dạng <b>p = q = r = 1</b>.'}`];
+    case 2: return ['Bước 2. Vẽ hình chiếu cơ sở', `Chọn <b class="cb">${bn}</b> làm cơ sở. ${why} Chỉ vẽ <b class="cb">đường bao quanh</b> của nó trên mặt phẳng <b>${pl}</b>${front ? ' (chính là mặt trước của vật thể)' : ''}, bắt đầu <b>từ gốc O′ đi ra</b>, các đoạn song song với trục nào thì vẽ song song với trục đo đó. ${undist ? '<span class="note">Hình chiếu trục đo xiên góc cân: mặt phẳng X′O′Z′ có góc 90° nên mặt này <b>không bị biến dạng</b> – vẽ đúng hình dạng và kích thước thật.</span>' : xi ? 'Theo phương O′Y′ phải nhân kích thước với q = 0,5.' : 'Kích thước theo các trục giữ nguyên (p = q = r = 1).'}`];
+    case 3: return ['Bước 3. Kẻ đường song song', `Xác định <b class="cb">các điểm tại những chỗ gấp khúc</b> (đỉnh) của đường bao vừa vẽ. Từ mỗi điểm, kẻ các đường thẳng <b>song song với trục ${other}</b> – trục còn lại chưa dùng${front ? ', <b>vẽ lùi về phía sau</b>' : ', <b>dựng lên trên</b>'}. Các đường này là <b>nét liền mảnh</b> (nét dựng hình), không dùng nét đứt.`];
+    case 4: return ['Bước 4. Đặt độ dài, nối các điểm', `Lấy kích thước tương ứng trên ${front ? 'hình chiếu bằng / hình chiếu cạnh' : 'hình chiếu đứng / hình chiếu cạnh'} (ví dụ tại O′: <b class="cd">${L}</b>${xi && front ? ` × 0,5 = <b class="cd">${L / 2}</b>` : ''}) và đặt lên từng đường song song – có đoạn dài, đoạn ngắn tuỳ từng phần của vật thể. Được các điểm <b class="cd">●</b>, nối chúng lại theo hình chiếu.`];
+    case 5: return ['Bước 5. Vẽ phần rãnh, lỗ', hasFeat(o) ? `Vẽ hình chiếu trục đo của <b class="cf">phần rãnh, lỗ</b>: đặt tâm, kích thước theo các trục rồi vẽ. ${xi ? 'Lỗ tròn trên mặt song song với X′O′Z′ <b>vẫn là đường tròn</b>; lỗ tròn trên các mặt còn lại biến thành elip.' : 'Lỗ tròn trên mọi mặt đều biến thành <b>elip</b>.'} Chỉ vẽ phần <b>nhìn thấy</b>; phần rãnh, lỗ <b>bị che khuất</b> (không nhìn thấy) thì <b>không vẽ</b> – hình chiếu trục đo không dùng nét đứt.` : 'Vật thể này <b>không có rãnh, lỗ</b> – chuyển sang Bước 6.'];
+    case 6: return ['Bước 6. Kiểm tra, tô đậm', 'Đối chiếu lại với ba hình chiếu vuông góc. <b>Tẩy bỏ các nét dựng hình</b> (đường song song, đường bao cơ sở – giữ lại trục toạ độ), <b>xoá phần khuất</b> (không nhìn thấy) và <b>tô đậm các cạnh thấy bằng nét liền đậm</b>. Hình chiếu trục đo không vẽ nét đứt. Bấm <b>⚖️ So sánh 3D</b> để xem vật thể thành khối theo cả hai kiểu.'];
     case 7: return ['So sánh khối 3D: vuông góc đều – xiên góc cân', `Cùng một vật thể dựng thành <b>khối 3D màu trắng</b> theo hai kiểu. Bên trái <b>vuông góc đều</b>: ba mặt biến dạng như nhau, lỗ tròn thành elip. Bên phải <b>xiên góc cân</b>: mặt trước giữ <b>đúng hình dạng thật</b>, chiều rộng chỉ vẽ một nửa. <b>Kéo một khối</b> để xoay cả hai cùng lúc; bấm <b>↻ Vẽ lại</b> để trở về đúng vị trí trục đo.`];
   }
 }
@@ -1200,7 +1204,7 @@ function pageNho() {
       <tr><td><b>Hệ số biến dạng</b></td><td>p = q = r = 1</td><td>p = r = 1; q = 0,5</td></tr>
       <tr><td><b>Đặc điểm</b></td><td>Ba mặt biến dạng như nhau; đường tròn trên mọi mặt đều thành elip</td><td>Mặt song song với X′O′Z′ (góc 90°) <b>không bị biến dạng</b>: đúng hình dạng, kích thước thật, đường tròn vẫn là đường tròn</td></tr>
       <tr><td><b>Giống nhau</b></td><td colspan="2">Cùng là hình biểu diễn ba chiều trên một mặt phẳng; cạnh song song trên vật thể vẫn song song trên hình chiếu trục đo; vẽ theo cùng 6 bước.</td></tr></tbody></table></div></div>
-    <div class="panel"><div class="ph"><b>Quy trình 6 bước vẽ hình chiếu trục đo</b></div><ol class="six">${STEPS.map((t, i) => `<li><span class="num">${i + 1}</span><div><b>${t}</b><p>${['Đặt các trục Ox, Oy, Oz lên các hình chiếu vuông góc; vẽ hệ trục đo O′X′Y′Z′.', 'Chọn hình chiếu đứng (hoặc hình chiếu bằng), vẽ đường bao của nó từ gốc O′ đi ra.', 'Xác định các điểm tại chỗ gấp khúc, kẻ các đường song song với trục còn lại.', 'Đặt độ dài từng đoạn tương ứng lên các đường song song, nối các điểm lại.', 'Vẽ hình chiếu trục đo của phần rãnh, lỗ.', 'Kiểm tra, xoá nét dựng hình, tô đậm các cạnh thấy.'][i]}</p></div></li>`).join('')}</ol></div></section>`;
+    <div class="panel"><div class="ph"><b>Quy trình 6 bước vẽ hình chiếu trục đo</b></div><ol class="six">${STEPS.map((t, i) => `<li><span class="num">${i + 1}</span><div><b>${t}</b><p>${['Đặt các trục Ox, Oy, Oz lên các hình chiếu vuông góc (gốc O ở góc trước – trái – dưới); vẽ hệ trục đo O′X′Y′Z′.', 'Chọn hình chiếu đứng hoặc hình chiếu bằng – hình nào có đường bao nằm trọn trên một mặt của vật thể (mặt trước / mặt đáy); vẽ đường bao từ gốc O′ đi ra.', 'Xác định các điểm tại chỗ gấp khúc, kẻ các đường song song với trục còn lại (lùi về sau hoặc dựng lên trên) bằng nét liền mảnh.', 'Đặt độ dài từng đoạn tương ứng lên các đường song song, nối các điểm lại.', 'Vẽ hình chiếu trục đo của phần rãnh, lỗ.', 'Kiểm tra, tẩy nét dựng hình, xoá phần khuất; tô đậm cạnh thấy bằng nét liền đậm.'][i]}</p></div></li>`).join('')}</ol></div></section>`;
 }
 function bindNho() { const o = objOf(st.obj); setTimeout(() => { renderFinal($('#c1'), getF(o, 'full'), o, 'vgd', true); renderFinal($('#c2'), getF(o, 'full'), o, 'xien', true); }, 0); }
 
