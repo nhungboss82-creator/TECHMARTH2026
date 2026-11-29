@@ -4093,6 +4093,8 @@ const VE_PP = {
   phoicanh: [['p1', 'Hình chiếu phối cảnh 1 điểm tụ', 'Có đường chân trời và MỘT điểm tụ trên đó; mặt trước giữ hình dạng thật (cạnh ngang nằm ngang, cạnh đứng thẳng đứng); mọi cạnh lùi hội tụ về điểm tụ.'],
     ['p2', 'Hình chiếu phối cảnh 2 điểm tụ', 'Có đường chân trời và HAI điểm tụ trên đó; cạnh thẳng đứng vẽ thẳng đứng; hai nhóm cạnh nằm ngang lần lượt hội tụ về hai điểm tụ.']]
 };
+const VE_IC = { hinhchieu: '📐', trucdo: '🧊', hinhcat: '✂️', phoicanh: '🏙️' };
+const VE_SHORT = { goc1: 'Góc chiếu thứ nhất', goc3: 'Góc chiếu thứ ba', vgd: 'Vuông góc đều', xgc: 'Xiên góc cân', toanbo: 'Cắt toàn bộ', motnua: 'Cắt một nửa', cucbo: 'Cắt cục bộ', matroi: 'Mặt cắt rời', matchap: 'Mặt cắt chập', p1: '1 điểm tụ', p2: '2 điểm tụ' };
 const veOne = (loai, pp) => { const L = VE_PP[loai] || VE_PP.hinhchieu; return L.find(x => x[0] === pp) || L[0]; };
 const VE_TRINHBAY = ['Trình bày sạch sẽ, rõ ràng', 1, 'Bản vẽ sạch, không tẩy xoá lem nhem; chữ, số viết rõ ràng; có khung tên nếu đề yêu cầu.'];
 const VE_NET = 'nét liền đậm cho cạnh thấy và đường bao; nét liền mảnh cho đường gióng, đường kích thước, đường gạch gạch; nét đứt mảnh cho cạnh khuất; nét gạch chấm mảnh cho đường tâm, trục đối xứng. Nét đậm – mảnh phân biệt rõ, nét đều, thẳng (dùng thước), không chồng nét, không đứt quãng.';
@@ -4134,12 +4136,12 @@ route(/^\/tuluyenve$/, async () => {
   if (!session) { location.hash = '#/dangnhap'; return; }
   const isHS = session.role === 'hs';
   let loai = store.get('tlv_loai', 'hinhchieu'); if (!DRAW_MAIN[loai]) loai = 'hinhchieu';
-  const ppMap = store.get('tlv_pp', {}); let pp = veOne(loai, ppMap[loai])[0], rPp = pp;
+  const ppMap = store.get('tlv_pp', {}); let pp = veOne(loai, ppMap[loai])[0], rPp = pp, rounds = [];
   let deTxt = '', deImg = null, baiImg = null, sentImg = null, result = null, rLoai = loai, busyNow = false, err = '', lanNop = 0, tasks = [], showTc = false, logAll = false;
   let ten = isHS ? session.user.HoTen : store.get('tlv_ten', ''), lop = isHS ? (session.user.TenLop || '') : store.get('tlv_lop', '');
   let srvLog = null;
   const here = () => location.hash.split('?')[0] === '#/tuluyenve';
-  if (window._tlvLast) { ({ loai, pp, deTxt, deImg, baiImg, result, rLoai, rPp } = window._tlvLast); sentImg = baiImg; window._tlvLast = null; }
+  if (window._tlvLast) { ({ loai, pp, deTxt, deImg, baiImg, result, rLoai, rPp, rounds } = window._tlvLast); sentImg = baiImg; window._tlvLast = null; }
   const hashStr = x => { let h = 0; for (let i = 0; i < x.length; i += 97) h = (h * 31 + x.charCodeAt(i)) | 0; return (h >>> 0).toString(36).slice(0, 5); };
   document.body.classList.add('wide');
   const unpaste = pasteImgTo('vbai');
@@ -4162,51 +4164,47 @@ route(/^\/tuluyenve$/, async () => {
     const goiY = ai ? (ai.goi_y_sua || []).filter(Boolean).slice(0, 3).map(x => `<p class="rv-p">• ${esc(x)}</p>`).join('') : '';
     const due = (tasks || []).filter(t => !t.HanNop || new Date(t.HanNop) > new Date());
     const L = logs(), shown = logAll ? L : L.slice(0, 8), best = L.filter(x => x.diem != null);
+    const tile = (id, img, n, ic, t) => `<div class="vk-tile${img ? ' has' : ''}"><div class="vk-th"><span class="vk-n${img ? ' ok' : ''}">${img ? '✓' : n}</span><b>${t}</b>
+        <span class="vk-acts"><label title="Chụp ảnh">📷<input data-cam="${id}" type="file" accept="image/*" capture="environment" hidden></label><label title="Tải tệp">📁<input data-file="${id}" type="file" accept="${FILE_ACCEPT}" hidden></label></span></div>
+      <div id="${id}" class="imgdrop vk-drop" tabindex="0">${img ? `<img src="${img}" alt="${t}"><button type="button" class="imgdrop-x" data-clr="${id}" title="Bỏ ảnh">✕</button>` : `<span class="vk-ph">${ic}</span>`}</div></div>`;
+    const lan = rounds.length + 1, prog = rounds.length > 1 ? rounds.map((r, i) => `<span class="vk-rd ${scoreCls(r.total)}">L${i + 1} · ${r.total == null ? '–' : fmt(r.total)}</span>`).join('<i>→</i>') : '';
     setView(`<a href="${isGV() && !isHS ? '#/gv?khoi=10' : '#/onluyen'}">← Quay lại</a><h1 class="bv-h1">📷 Bài vẽ – AI chấm</h1>
-      <div class="card vk">
-        <div class="vk-who">${isHS ? `<span class="vk-me">👤 <b>${esc(ten)}</b>${lop ? ` · Lớp ${esc(lop)}` : ''}</span>`
-          : `<label>👤 Họ tên HS<input id="vten" type="text" maxlength="60" value="${esc(ten)}" placeholder="Nhập họ tên"></label><label>Lớp<input id="vlop" type="text" maxlength="20" value="${esc(lop)}" placeholder="vd 10/3"></label>`}</div>
-        <div class="bv-sh"><span class="lt-n done">1</span><b>Loại bài</b><button type="button" class="vk-tcbtn" id="tcb">${showTc ? '▴ Ẩn tiêu chí chấm' : '▾ Xem tiêu chí chấm'}</button></div>
-        <div class="tl-types">${Object.entries(DRAW_MAIN).map(([k, v]) => `<button type="button" class="${k === loai ? 'on' : ''}" data-lo="${k}">${v}</button>`).join('')}</div>
-        <div class="bv-sh" style="margin-top:10px"><span class="lt-n done">✓</span><b>Phương pháp vẽ</b><span class="hint">chọn đúng phương pháp đề yêu cầu – AI chấm theo phương pháp này</span></div>
-        <div class="tl-types vk-pp">${(VE_PP[loai] || []).map(([k, t]) => `<button type="button" class="${k === pp ? 'on' : ''}" data-pp="${k}">${t}</button>`).join('')}</div>
-        <p class="hint vk-pprule">📐 ${esc(veOne(loai, pp)[2])}</p>
-        ${showTc ? `<ol class="vk-tc">${veTC(loai, pp).map(([t, d, g]) => `<li><div><b>${t}</b><span class="vk-pt">${fmt(d)} đ</span></div><p>${g}</p></li>`).join('')}</ol>` : ''}
-        <div class="vk-2">
-          <div><div class="bv-sh"><span class="lt-n ${deImg || deTxt.trim() ? 'done' : ''}">2</span><b>Đề bài tự chọn</b><span class="hint">chụp đề trong sách, vở, đề thầy cô cho</span></div>
-            ${picker('vde', deImg, 'Ảnh đề bài')}
-            <textarea id="vdt" rows="2" maxlength="1500" placeholder="Ghi yêu cầu của đề (nếu có) – vd: Vẽ 3 hình chiếu vuông góc, ghi kích thước">${esc(deTxt)}</textarea></div>
-          <div><div class="bv-sh"><span class="lt-n ${baiImg ? 'done' : ''}">3</span><b>Đáp án – bài vẽ của em</b><span class="hint">vẽ tay trên lớp hoặc vẽ máy</span></div>
-            ${picker('vbai', baiImg, 'Ảnh bài vẽ')}</div></div>
+      <div class="card vk vk2">
+        ${isHS ? '' : `<div class="vk-who2"><input id="vten" type="text" maxlength="60" value="${esc(ten)}" placeholder="👤 Họ tên HS"><input id="vlop" type="text" maxlength="20" value="${esc(lop)}" placeholder="Lớp"></div>`}
+        <div class="vk-step"><span class="vk-n ok">1</span><div class="vk-seg">${Object.entries(DRAW_MAIN).map(([k, v]) => `<button type="button" class="${k === loai ? 'on' : ''}" data-lo="${k}">${VE_IC[k] || ''} ${v}</button>`).join('')}</div></div>
+        <div class="vk-step vk-sub"><span class="vk-n ok">2</span><div class="vk-seg vk-pp">${(VE_PP[loai] || []).map(([k]) => `<button type="button" class="${k === pp ? 'on' : ''}" data-pp="${k}">${VE_SHORT[k]}</button>`).join('')}</div>
+          <button type="button" class="vk-tcbtn${showTc ? ' on' : ''}" id="tcb">📋 Tiêu chí</button></div>
+        ${showTc ? `<div class="vk-tc2">${veTC(loai, pp).map(([t, d]) => `<span>${esc(t)} <b>${fmt(d)}đ</b></span>`).join('')}</div>` : ''}
+        <div class="vk-up">${tile('vde', deImg, 3, '📄', 'Đề bài')}${tile('vbai', baiImg, 4, '✏️', 'Bài vẽ của em')}</div>
+        <input id="vdt" class="vk-dt" type="text" maxlength="1500" value="${esc(deTxt)}" placeholder="✍️ Yêu cầu của đề (nếu có)">
         <div id="msg">${err ? `<div class="err">${esc(err)}</div>` : ''}</div>
-        <button class="btn block" id="go" ${busyNow ? 'disabled' : ''}>${busyNow ? '<span class="tl-spin"></span> AI đang chấm, chờ chút (khoảng 1–2 phút)…' : '🤖 Chấm bài vẽ'}</button>
+        <button class="btn block vk-go" id="go" ${busyNow ? 'disabled' : ''}>${busyNow ? '<span class="tl-spin"></span> AI đang chấm lần ' + lan + '…' : `🤖 Nộp lần ${lan} · AI chấm`}</button>
       </div>
-      ${ai ? `<div class="card vk-kq${nErr > 0 ? '' : ' noerr'}">
-        <div class="vk-kqh"><b>Kết quả chấm · ${esc(veOne(rLoai, rPp)[1])}</b><span class="hint">${esc(ten || '')}${lop ? ' · Lớp ' + esc(lop) : ''}${lanNop ? ' · Lần ' + lanNop : ''}</span></div>
-        ${ai.doc_duoc === false ? `<div class="vk-ban bad">📷 AI chưa đọc được bài vẽ</div>${lyDo ? `<p class="rv-p">${lyDo}</p>` : ''}${goiY || '<p class="rv-p hint">Chụp lại thẳng từ trên xuống, đủ sáng, thấy trọn bản vẽ; kiểm tra đã chọn đúng loại bài và đúng đề.</p>'}`
+      ${ai ? `<div class="card vk-kq${nErr > 0 ? '' : ' noerr'}" id="vkq">
+        <div class="vk-kqh"><b>Kết quả lần ${rounds.length || 1} · ${esc(VE_SHORT[rPp] || '')}</b>${prog ? `<span class="vk-prog">${prog}</span>` : ''}</div>
+        ${ai.doc_duoc === false ? `<div class="vk-ban bad">📷 AI chưa đọc được bài vẽ – chụp lại thẳng, rõ, đủ sáng</div>${lyDo ? `<p class="rv-p">${lyDo}</p>` : ''}`
         : `<div class="vk-res">
           <aside class="vk-left">
-            <div class="vk-score ${scoreCls(sc.total)}" style="--p:${sc.total == null ? 0 : sc.total * 10}"><div><b>${sc.total == null ? '–' : fmt(sc.total)}</b><span>/10 điểm</span></div></div>
-            <div class="vk-ban ${dung ? 'ok' : 'bad'}">${dung ? '🎉 Xin chúc mừng! Bài vẽ đúng.' : nErr > 0 ? `✘ Có ${nErr} chỗ sai cần sửa` : '✘ Chưa đạt yêu cầu của đề'}</div>
+            <div class="vk-score ${scoreCls(sc.total)}" style="--p:${sc.total == null ? 0 : sc.total * 10}"><div><b>${sc.total == null ? '–' : fmt(sc.total)}</b><span>/10</span></div></div>
+            <div class="vk-ban ${dung ? 'ok' : 'bad'}">${dung ? '🎉 Bài vẽ đúng!' : nErr > 0 ? `✘ ${nErr} lỗi cần sửa` : '✘ Chưa đạt yêu cầu'}</div>
             ${lyDo ? `<p class="vk-nx">${lyDo}</p>` : ''}
-            <div class="vk-sec">Đánh giá theo tiêu chí</div>
             <div class="vk-crit">${sc.rows.map((r, i) => { const pc = r.dat == null ? 0 : Math.round(r.dat / r.max * 100), c = r.dat == null ? '' : pc >= 100 ? 'ok' : pc >= 50 ? 'mid' : 'bad';
               return `<div class="vk-c ${c}"><div class="vk-ch"><span class="vk-ci">${i + 1}</span><b>${esc(r.t)}</b><span class="vk-cs">${r.dat == null ? '–' : fmt(r.dat)}<small>/${fmt(r.max)}</small></span></div>
                 <div class="vk-bar"><i style="width:${pc}%"></i></div>
                 ${r.nx ? `<p>${esc(r.nx)}</p>` : ''}
-                ${r.dat != null && r.dat < r.max ? `<p class="vk-hd">➜ <b>Sửa:</b> ${esc(r.hd || r.g)}</p>` : ''}</div>`; }).join('')}</div>
+                ${r.dat != null && r.dat < r.max ? `<p class="vk-hd">➜ ${esc(r.hd || r.g)}</p>` : ''}</div>`; }).join('')}</div>
           </aside>
-          <div class="vk-right"><div class="vk-sec">Bài vẽ – chỗ sai được khoanh và đánh số</div><div id="vrv"></div></div>
+          <div class="vk-right"><div id="vrv"></div></div>
         </div>`}
-        <div class="row" style="gap:8px;margin-top:10px"><button class="btn grow" id="again">📷 Gửi bài đã sửa</button><button class="btn ghost grow" id="newde">📄 Bài mới</button></div></div>` : ''}
+        <div class="row" style="gap:8px;margin-top:10px">${dung ? '' : `<button class="btn grow" id="again">✏️ Sửa bài – nộp lần ${lan}</button>`}<button class="btn ghost grow" id="newde">📄 Đề mới</button></div></div>` : ''}
       <div class="card vk-log"><div class="vk-kqh"><b>📒 Nhật ký luyện vẽ</b><span class="hint">${L.length ? `${L.length} lượt · cao nhất ${best.length ? fmt(Math.max(...best.map(x => x.diem))) : '–'} · TB ${best.length ? fmt(best.reduce((a, x) => a + x.diem, 0) / best.length) : '–'}` : 'chưa có lượt nào'}</span></div>
         ${L.length ? `<div class="tbl-wrap"><table class="vk-tbl"><thead><tr><th>Thời gian</th>${isHS ? '' : '<th>Học sinh</th>'}<th>Loại bài</th><th class="vk-de">Đề</th><th>Lần</th><th>Điểm</th><th>Lỗi</th></tr></thead><tbody>
           ${shown.map(x => `<tr><td>${dt(x.t)}</td>${isHS ? '' : `<td>${esc(x.ten || '')}${x.lop ? ' <span class="hint">' + esc(x.lop) + '</span>' : ''}</td>`}<td>${esc(String(x.bai || '').replace(VE_LOG, ''))}</td><td class="vk-de">${esc(x.phan || '')}</td><td>${x.lan || 1}</td><td><b class="${scoreCls(x.diem)}">${x.diem == null ? '–' : fmt(x.diem)}</b></td><td>${x.soLoi == null ? '–' : x.soLoi}</td></tr>`).join('')}</tbody></table></div>
-          ${L.length > 8 ? `<button class="btn ghost sm" id="logmore">${logAll ? 'Thu gọn' : 'Xem tất cả ' + L.length + ' lượt'}</button>` : ''}` : '<p class="hint" style="margin:4px 0 0">Mỗi lần chấm được lưu lại: thời gian, loại bài, đề, lần làm thứ mấy, điểm và số lỗi.</p>'}
-        ${isGV() && !isHS ? '<p class="hint" style="margin:8px 0 0">Lượt chấm của HS cả lớp: <a href="#/gv/baive?tab=tl">Lượt HS đã chấm</a> · <a href="#/gv/baive?tab=giao">Bài vẽ đã giao cho lớp</a></p>' : ''}</div>
+          ${L.length > 8 ? `<button class="btn ghost sm" id="logmore">${logAll ? 'Thu gọn' : 'Xem tất cả ' + L.length + ' lượt'}</button>` : ''}` : ''}
+        ${isGV() && !isHS ? '<p class="vk-links"><a href="#/gv/baive?tab=tl">👥 Lượt HS đã chấm</a><a href="#/gv/baive?tab=giao">✏️ Bài vẽ đã giao</a></p>' : ''}</div>
       ${due.length ? `<details class="card vk-more"><summary>Bài thầy cô giao (${due.length})</summary><div class="rows">${due.map(t => `<a href="#/baive/${t.MaBV}"><span class="ic amber">✏️</span><span class="tx"><b>${esc(t.TieuDe)}</b><span>${esc(t.LoaiTen)}${t.HanNop ? ' · hạn ' + dt(t.HanNop) : ''}</span></span><span class="chev">›</span></a>`).join('')}</div></details>` : ''}`);
-    $$('[data-lo]').forEach(b => b.onclick = () => { loai = b.dataset.lo; store.set('tlv_loai', loai); pp = veOne(loai, ppMap[loai])[0]; draw(); });
-    $$('[data-pp]').forEach(b => b.onclick = () => { pp = b.dataset.pp; ppMap[loai] = pp; store.set('tlv_pp', ppMap); draw(); });
+    $$('[data-lo]').forEach(b => b.onclick = () => { loai = b.dataset.lo; store.set('tlv_loai', loai); pp = veOne(loai, ppMap[loai])[0]; rounds = []; draw(); });
+    $$('[data-pp]').forEach(b => b.onclick = () => { pp = b.dataset.pp; ppMap[loai] = pp; store.set('tlv_pp', ppMap); rounds = []; draw(); });
     $('#tcb').onclick = () => { showTc = !showTc; draw(); };
     if ($('#logmore')) $('#logmore').onclick = () => { logAll = !logAll; draw(); };
     if ($('#vten')) { $('#vten').oninput = e => { ten = e.target.value; store.set('tlv_ten', ten); }; $('#vlop').oninput = e => { lop = e.target.value; store.set('tlv_lop', lop); }; }
@@ -4232,15 +4230,15 @@ route(/^\/tuluyenve$/, async () => {
       let r;
       try { r = await api('practice_drawing', { loai, deBai: de + '\n' + veDeNote(loai, pp), tieuChi: veCrit(loai, pp), image: baiImg, anhDe: deImg }); }
       catch (e) { busyNow = false; err = e.network ? 'Mất kết nối khi AI đang chấm. Khi chờ, em giữ màn hình sáng và để nguyên trang này, rồi bấm Chấm bài vẽ lại.' : /không hợp lệ/i.test(e.message || '') && !/ảnh/i.test(e.message || '') ? 'Máy chủ đang cập nhật. Thử lại sau ít phút.' : (e.message || String(e)); if (here()) draw(); return; }
-      busyNow = false; result = r;
+      busyNow = false; result = r; rounds.push({ total: r.doc_duoc === false ? null : veScore(rLoai, r, rPp).total });
       const phan = deTxt.trim() ? (de.length > 90 ? de.slice(0, 88) + '…' : de) : 'Đề ảnh #' + hashStr(deImg || '');
       try { if (r.doc_duoc !== false) { const s2 = veScore(rLoai, r, rPp); const rec = window.STC_LOG && window.STC_LOG({ bai: VE_LOG + veOne(rLoai, rPp)[1], phan, diem: s2.total == null ? 0 : s2.total, max: 10, soLoi: (r.loi || []).filter(Boolean).length, ten: String(ten).trim(), lop: String(lop).trim() }); lanNop = rec ? rec.lan : 0; } } catch (e) {}
-      if (!here()) { window._tlvLast = { loai, pp, deTxt, deImg, baiImg: sentImg, result, rLoai, rPp }; toast('AI đã chấm xong bài vẽ – mở lại mục Bài vẽ – AI chấm để xem kết quả'); return; }
-      draw(); const k = $('.vk-kq'); k && k.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      if (!here()) { window._tlvLast = { loai, pp, deTxt, deImg, baiImg: sentImg, result, rLoai, rPp, rounds }; toast('AI đã chấm xong bài vẽ – mở lại mục Bài vẽ – AI chấm để xem kết quả'); return; }
+      draw(); const k = $('#vkq'); k && k.scrollIntoView({ behavior: 'smooth', block: 'start' });
     };
     if (ai && $('#vrv')) mountReview($('#vrv'), { MaBV: 'TL', DeBai: deTxt, DiemToiDa: 10, CoAnhDe: false }, { MaNop: 'TL', AI: ai, AIDiem: null, TrangThai: 'tuluyen' }, { baiSrc: sentImg || baiImg });
-    if ($('#again')) $('#again').onclick = () => { baiImg = null; result = null; draw(); window.scrollTo(0, 0); };
-    if ($('#newde')) $('#newde').onclick = () => { deImg = null; deTxt = ''; baiImg = null; result = null; lanNop = 0; draw(); window.scrollTo(0, 0); };
+    if ($('#again')) $('#again').onclick = () => { baiImg = null; draw(); const t = $('#vbai'); t && t.scrollIntoView({ behavior: 'smooth', block: 'center' }); };
+    if ($('#newde')) $('#newde').onclick = () => { deImg = null; deTxt = ''; baiImg = null; result = null; lanNop = 0; rounds = []; draw(); window.scrollTo(0, 0); };
   };
   draw();
   if (isHS) {
