@@ -2696,7 +2696,7 @@ function scoreSheet(box, cls, students, results, myAsg) {
   const list = Object.values(cols).sort((a, b) => BD_GROUPS.findIndex(g => g[0] === a.g) - BD_GROUPS.findIndex(g => g[0] === b.g) || String(a.k || '').localeCompare(String(b.k || '')) || a.name.localeCompare(b.name, 'vi', { numeric: true }));
   const saved = store.get(ck, null) || {};
   const sel = new Set((saved.v === 2 && saved.sel) || list.filter(x => x.g === 'baigiao').map(x => x.id));
-  let mode = saved.mode || 'max', zero = saved.zero !== false, hk = !!saved.hk, gd = null, gdErr = '';
+  let mode = saved.mode || 'max', zero = saved.zero !== false, hk = false, gd = null, gdErr = '';
   const openK = new Set([String(cls.Khoi)]);
   const pick = (s, col, R) => {
     const rs = (R || results).filter(r => ofHS(s, r) && cid(r) === col.id);
@@ -2750,8 +2750,7 @@ function scoreSheet(box, cls, students, results, myAsg) {
     const shortName = x => { const n = colName(x); return n.length > 28 ? n.slice(0, 26) + '…' : n; };
     box.innerHTML = `<div class="card">
       <div class="row" style="gap:8px;flex-wrap:wrap"><b>Lấy điểm:</b>${[['max', 'Cao nhất'], ['first', 'Lần đầu'], ['last', 'Lần cuối']].map(([k, t]) => `<button class="btn ghost sm${mode === k ? ' on' : ''}" data-mode="${k}">${t}</button>`).join('')}
-        <label class="chk" style="padding:5px 10px"><input type="checkbox" id="bdz" ${zero ? 'checked' : ''}>Bài chưa làm tính 0 khi chia TB</label>
-        <label class="chk" style="padding:5px 10px"><input type="checkbox" id="bdk" ${hk ? 'checked' : ''}>🏅 Xếp hạng cùng khối ${esc(cls.Khoi)}</label></div>
+        <label class="chk" style="padding:5px 10px"><input type="checkbox" id="bdz" ${zero ? 'checked' : ''}>Bài chưa làm tính 0 khi chia TB</label></div>
       ${hk && !gd ? `<p class="hint">${gdErr ? '⚠️ ' + esc(gdErr) : 'Đang tải điểm cả khối ' + esc(cls.Khoi) + '…'}</p>` : ''}
       <p class="hint" style="margin:8px 0 4px">Tích mục cần lấy điểm – mỗi mục là một cột.</p>
       ${list.length ? BD_GROUPS.map(([g, title]) => {
@@ -2777,7 +2776,6 @@ function scoreSheet(box, cls, students, results, myAsg) {
     $$('[data-nm]', box).forEach(inp => inp.onchange = () => { const v = inp.value.trim(); if (v) names[inp.dataset.nm] = v; else delete names[inp.dataset.nm]; store.set(nameKey, names); store.set('bdn_open', 1); draw(); });
     const dn = $('.bdnames', box); if (dn) dn.ontoggle = () => store.set('bdn_open', dn.open ? 1 : 0);
     $('#bdz', box).onchange = e => { zero = e.target.checked; draw(); };
-    $('#bdk', box).onchange = e => { hk = e.target.checked; draw(); if (hk && !gd) loadGrade(); };
     $$('[data-col]', box).forEach(i => i.onchange = () => { i.checked ? sel.add(i.dataset.col) : sel.delete(i.dataset.col); draw(); });
     $$('[data-grp]', box).forEach(i => { i.onclick = e => e.stopPropagation(); i.onchange = () => { const [g, k] = i.dataset.grp.split(':'); list.filter(x => x.g === g && (!k || x.k === k)).forEach(x => i.checked ? sel.add(x.id) : sel.delete(x.id)); draw(); }; });
     $$('[data-bdk]', box).forEach(b => b.onclick = () => { const k = b.dataset.bdk; openK.has(k) ? openK.delete(k) : openK.add(k); draw(); });
