@@ -1503,3 +1503,9 @@ body.modal-open{overflow:hidden}
 .vk-drop.pc:focus .vk-kb::before,.bv-drop.pc:focus .vk-kb::before{content:'✅ Đã chọn ô – '}
 .vk-inapp{padding:8px 12px;border-radius:10px;background:#fff7ed;border:1px solid #fdba74;font-size:13.5px;color:#9a3412}
 .bv-drop .vk-ph{font-size:40px;opacity:.35}
+.vk-sub.need{padding:8px 10px;margin:0 -10px;border-radius:14px;background:#fff7ed;border:1.5px dashed #fb923c;animation:vkNeed 1.6s ease-in-out infinite}
+@keyframes vkNeed{50%{border-color:#fdba74;background:#fffbeb}}
+.vk-sub.need .vk-n{background:#fb923c;color:#fff}
+.vk-ask{flex:none;font-weight:800;color:#c2410c;font-size:14px}
+.vk-go:disabled{background:#cbd5e1;box-shadow:none;color:#475569;opacity:1}
+@media (max-width:640px){.vk-sub.need{flex-wrap:wrap}.vk-ask{width:calc(100% - 40px)}}

@@ -4141,7 +4141,7 @@ route(/^\/tuluyenve$/, async () => {
   if (!session) { location.hash = '#/dangnhap'; return; }
   const isHS = session.role === 'hs';
   let loai = store.get('tlv_loai', 'hinhchieu'); if (!DRAW_MAIN[loai]) loai = 'hinhchieu';
-  const ppMap = store.get('tlv_pp', {}); let pp = veOne(loai, ppMap[loai])[0], rPp = pp, rounds = [];
+  const ppMap = store.get('tlv_pp', {}); let pp = null, rPp = null, rounds = [];   /* 29/11: HS phải tự chọn phương pháp mỗi lần vào trang */
   let deTxt = '', deImg = null, baiImg = null, sentImg = null, result = null, rLoai = loai, busyNow = false, err = '', lanNop = 0, tasks = [], showTc = false, logAll = false;
   let ten = isHS ? session.user.HoTen : store.get('tlv_ten', ''), lop = isHS ? (session.user.TenLop || '') : store.get('tlv_lop', '');
   let srvLog = null;
@@ -4177,13 +4177,13 @@ route(/^\/tuluyenve$/, async () => {
       <div class="card vk vk2">
         ${isHS ? '' : `<div class="vk-who2"><input id="vten" type="text" maxlength="60" value="${esc(ten)}" placeholder="👤 Họ tên HS"><input id="vlop" type="text" maxlength="20" value="${esc(lop)}" placeholder="Lớp"></div>`}
         <div class="vk-step"><span class="vk-n ok">1</span><div class="vk-seg">${Object.entries(DRAW_MAIN).map(([k, v]) => `<button type="button" class="${k === loai ? 'on' : ''}" data-lo="${k}">${VE_IC[k] || ''} ${v}</button>`).join('')}</div></div>
-        <div class="vk-step vk-sub"><span class="vk-n ok">2</span><div class="vk-seg vk-pp">${(VE_PP[loai] || []).map(([k]) => `<button type="button" class="${k === pp ? 'on' : ''}" data-pp="${k}">${VE_SHORT[k]}</button>`).join('')}</div>
-          <button type="button" class="vk-tcbtn${showTc ? ' on' : ''}" id="tcb">📋 Tiêu chí</button></div>
-        ${showTc ? `<div class="vk-tc2">${veTC(loai, pp).map(([t, d]) => `<span>${esc(t)} <b>${fmt(d)}đ</b></span>`).join('')}</div>` : ''}
+        <div class="vk-step vk-sub${pp ? '' : ' need'}"><span class="vk-n${pp ? ' ok' : ''}">2</span>${pp ? '' : '<span class="vk-ask">👉 Chọn phương pháp vẽ</span>'}<div class="vk-seg vk-pp">${(VE_PP[loai] || []).map(([k]) => `<button type="button" class="${k === pp ? 'on' : ''}" data-pp="${k}">${VE_SHORT[k]}</button>`).join('')}</div>
+          ${pp ? `<button type="button" class="vk-tcbtn${showTc ? ' on' : ''}" id="tcb">📋 Tiêu chí</button>` : ''}</div>
+        ${showTc && pp ? `<div class="vk-tc2">${veTC(loai, pp).map(([t, d]) => `<span>${esc(t)} <b>${fmt(d)}đ</b></span>`).join('')}</div>` : ''}
         <div class="vk-up">${tile('vde', deImg, 3, '📄', 'Đề bài')}${tile('vbai', baiImg, 4, '✏️', 'Bài vẽ của em')}</div>
         <input id="vdt" class="vk-dt" type="text" maxlength="1500" value="${esc(deTxt)}" placeholder="✍️ Yêu cầu của đề (nếu có)">
         ${inAppNote()}<div id="msg">${err ? `<div class="err">${esc(err)}</div>` : ''}</div>
-        <button class="btn block vk-go" id="go" ${busyNow ? 'disabled' : ''}>${busyNow ? '<span class="tl-spin"></span> AI đang chấm lần ' + lan + '…' : `🤖 Nộp lần ${lan} · AI chấm`}</button>
+        <button class="btn block vk-go" id="go" ${busyNow || !pp ? 'disabled' : ''}>${busyNow ? '<span class="tl-spin"></span> AI đang chấm lần ' + lan + '…' : pp ? `🤖 Nộp lần ${lan} · AI chấm` : '🔒 Chọn phương pháp vẽ ở bước 2'}</button>
       </div>
       ${ai ? `<div class="card vk-kq${nErr > 0 ? '' : ' noerr'}" id="vkq">
         <div class="vk-kqh"><b>Kết quả lần ${rounds.length || 1} · ${esc(VE_SHORT[rPp] || '')}</b>${prog ? `<span class="vk-prog">${prog}</span>` : ''}</div>
@@ -4208,9 +4208,9 @@ route(/^\/tuluyenve$/, async () => {
           ${L.length > 8 ? `<button class="btn ghost sm" id="logmore">${logAll ? 'Thu gọn' : 'Xem tất cả ' + L.length + ' lượt'}</button>` : ''}` : ''}
         ${isGV() && !isHS ? '<p class="vk-links"><a href="#/gv/baive?tab=tl">👥 Lượt HS đã chấm</a><a href="#/gv/baive?tab=giao">✏️ Bài vẽ đã giao</a></p>' : ''}</div>
       ${due.length ? `<details class="card vk-more"><summary>Bài thầy cô giao (${due.length})</summary><div class="rows">${due.map(t => `<a href="#/baive/${t.MaBV}"><span class="ic amber">✏️</span><span class="tx"><b>${esc(t.TieuDe)}</b><span>${esc(t.LoaiTen)}${t.HanNop ? ' · hạn ' + dt(t.HanNop) : ''}</span></span><span class="chev">›</span></a>`).join('')}</div></details>` : ''}`);
-    $$('[data-lo]').forEach(b => b.onclick = () => { loai = b.dataset.lo; store.set('tlv_loai', loai); pp = veOne(loai, ppMap[loai])[0]; rounds = []; draw(); });
+    $$('[data-lo]').forEach(b => b.onclick = () => { loai = b.dataset.lo; store.set('tlv_loai', loai); pp = null; rounds = []; draw(); });
     $$('[data-pp]').forEach(b => b.onclick = () => { pp = b.dataset.pp; ppMap[loai] = pp; store.set('tlv_pp', ppMap); rounds = []; draw(); });
-    $('#tcb').onclick = () => { showTc = !showTc; draw(); };
+    if ($('#tcb')) $('#tcb').onclick = () => { showTc = !showTc; draw(); };
     if ($('#logmore')) $('#logmore').onclick = () => { logAll = !logAll; draw(); };
     if ($('#vten')) { $('#vten').oninput = e => { ten = e.target.value; store.set('tlv_ten', ten); }; $('#vlop').oninput = e => { lop = e.target.value; store.set('tlv_lop', lop); }; }
     $('#vdt').oninput = e => { deTxt = e.target.value; };
@@ -4225,6 +4225,7 @@ route(/^\/tuluyenve$/, async () => {
       z.ondrop = e => { e.preventDefault(); z.classList.remove('over'); take(id, e.dataTransfer.files[0]); };
     });
     $('#go').onclick = async () => {
+      if (!pp) { err = 'Chọn phương pháp vẽ phù hợp với đề ở bước 2'; draw(); return; }
       if (!isHS && !String(ten).trim()) { err = 'Nhập họ tên học sinh ở ô trên cùng để lưu vào nhật ký'; draw(); return; }
       if (!deImg && !deTxt.trim()) { err = 'Gửi ảnh đề bài hoặc ghi yêu cầu của bài ở mục 2'; draw(); return; }
       if (!baiImg) { err = 'Gửi ảnh bài vẽ (đáp án) của em ở mục 3'; draw(); return; }
