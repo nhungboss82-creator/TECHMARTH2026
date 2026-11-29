@@ -4324,7 +4324,7 @@ route(/^\/gv\/baive\/moi$/, async params => {
   const cauHtml = () => { const sm = sumD();
     return `<div class="bv-sh"><span class="lt-n">↳</span><b>Các câu và điểm</b><span class="pill ${sm === 10 ? 'ok' : 'bad'}">Tổng ${fmt(sm)}/10 điểm</span></div>
       <div class="cau-list">${keep.cau.map((c, i) => `<div class="cau-row"><span class="cau-n">Câu ${i + 1}</span>
-        <select data-cpp="${i}">${Object.entries(VE_PP).map(([lk, L]) => `<optgroup label="${DRAW_MAIN[lk]}">${L.map(([k, t]) => `<option value="${k}" ${k === c.pp ? 'selected' : ''}>${t}</option>`).join('')}</optgroup>`).join('')}</select>
+        <select data-cpp="${i}">${Object.entries(VE_PP).map(([lk, L]) => `<optgroup label="${DRAW_MAIN[lk]}">${L.map(([k]) => `<option value="${k}" ${k === c.pp ? 'selected' : ''}>${VE_SHORT[k]}</option>`).join('')}</optgroup>`).join('')}</select>
         <input data-cyc="${i}" type="text" maxlength="300" value="${esc(c.yc)}" placeholder="Yêu cầu câu ${i + 1}">
         <select data-cd="${i}" class="cau-d">${DOPT.map(v => `<option value="${v}" ${v === +c.d ? 'selected' : ''}>${fmt(v)} đ</option>`).join('')}</select>
         ${keep.cau.length > 1 ? `<button type="button" class="cau-x" data-cx="${i}" title="Bỏ câu">✕</button>` : ''}</div>`).join('')}</div>
