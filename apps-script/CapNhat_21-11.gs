@@ -1713,10 +1713,16 @@ try { cn2911BaoMat_(); } catch (e) { console.error('CapNhat_29_11 BaoMat: ' + e)
  */
 function cn2911BoXepHang_() {
   if (typeof API === 'undefined') return;
-  const strip = r => ({ hidden: 'App không có bảng xếp hạng', choDiem: r && r.choDiem ? r.choDiem : undefined, top: [], me: null, total: 0 });
+  // giữ nguyên mọi trường khác (điểm, số câu đúng, lần thử, choDiem…), chỉ bỏ danh sách và hạng
+  const noRank = r => {
+    if (!r || typeof r !== 'object') return r;
+    const o = Object.assign({}, r); o.top = []; o.me = null; delete o.khoi; delete o.truong;
+    if (!o.choDiem) o.hidden = 'App không có bảng xếp hạng';
+    return o;
+  };
   const lb = API.leaderboard;
-  if (lb) API.leaderboard = req => { const r = lb(req); try { if (auth_(req).r === 'hs') return strip(r); } catch (e) {} return r; };
+  if (lb) API.leaderboard = req => { const r = lb(req); try { if (auth_(req).r === 'hs') return noRank(r); } catch (e) {} return r; };
   const sb = API.submit;
-  if (sb) API.submit = req => { const r = sb(req); try { if (r && typeof r === 'object' && (Array.isArray(r.top) || r.me)) return strip(r); } catch (e) {} return r; };
+  if (sb) API.submit = req => { const r = sb(req); try { if (r && typeof r === 'object' && ('top' in r || 'me' in r)) return noRank(r); } catch (e) {} return r; };
 }
 try { cn2911BoXepHang_(); } catch (e) { console.error('CapNhat_29_11 BoXepHang: ' + e); }

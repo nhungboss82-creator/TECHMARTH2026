@@ -1852,7 +1852,7 @@ route(/^\/ketquabai$/, params => {
       setView(`<div class="hero"><div class="score"><div class="ring" style="--p:100"><div><b>✓</b><span>đã nộp</span></div></div>
         <div><h1>Em đã nộp bài! ✅</h1><p class="sub">${esc(L.title)}<br>Đã làm ${L.ids.filter(id => L.resp[id] != null && L.resp[id] !== '').length}/${L.ids.length} câu · ${mmss(L.seconds)}</p></div></div></div>
         ${L.syncError ? `<div class="err">${esc(L.syncError)}</div>` : !L.synced && !navigator.onLine ? '<div class="card note">📴 Em đang ngoại tuyến. Bài đã được lưu và sẽ tự gửi khi có mạng.</div>' : ''}
-        <div class="card note">⏳ Thầy/cô cho bài này <b>chờ cả lớp nộp xong mới có điểm</b>${L.cho ? ` (lớp đã nộp <b>${L.cho.nop}/${L.cho.si}</b> bạn)` : ''}. Điểm, đáp án và bảng xếp hạng sẽ hiện khi cả lớp đã nộp, đến hạn nộp hoặc khi thầy cô công bố điểm.</div>
+        <div class="card note">⏳ Thầy/cô cho bài này <b>chờ cả lớp nộp xong mới có điểm</b>${L.cho ? ` (lớp đã nộp <b>${L.cho.nop}/${L.cho.si}</b> bạn)` : ''}. Điểm và đáp án sẽ hiện khi cả lớp đã nộp, đến hạn nộp hoặc khi thầy cô công bố điểm.</div>
         <div class="row" style="margin:14px 0"><button class="btn" id="chk">🔄 Xem đã có điểm chưa</button><span class="spacer"></span><a class="btn ghost" href="#/baigiao">Bài được giao</a><a class="btn ghost" href="#/">Trang chủ</a></div>`);
       $('#chk').onclick = e => checkRelease(e.currentTarget);
       return;
