@@ -3782,6 +3782,11 @@ async function readAnyFile(f, max = 1600) {
 /* 28/11/2026: máy tính (chuột): bấm vào ô = chọn ô để DÁN (Ctrl+V / chuột phải → Dán); nút "📁 Chọn tệp" để tải tệp.
    Điện thoại / máy tính bảng (chạm): bấm vào ô = chụp / chọn ảnh như cũ */
 const PASTE_MODE = () => !!(window.matchMedia && matchMedia('(hover: hover) and (pointer: fine)').matches);
+/* 29/11: nộp ảnh trên mọi thiết bị – điện thoại/máy tính bảng (iOS, Android): 📷 chụp + 📁 ảnh/tệp; máy tính (Windows, macOS, Linux, Chromebook): 📁 chọn tệp, kéo thả, dán Ctrl+V / ⌘V */
+const DEV = (() => { const ua = navigator.userAgent || '';
+  return { pc: PASTE_MODE(), mac: /Macintosh/.test(ua) && !('ontouchend' in document), inApp: /Zalo|FBAN|FBAV|FB_IAB|Instagram|Line\/|MicroMessenger|TikTok/i.test(ua) }; })();
+const kbPaste = () => DEV.mac ? '⌘V' : 'Ctrl+V';
+const inAppNote = () => DEV.inApp ? `<div class="vk-inapp">⚠️ Đang mở trong ứng dụng (Zalo/Facebook…). Nếu không chọn được ảnh: bấm <b>⋯</b> → <b>Mở bằng trình duyệt</b>.</div>` : '';
 function imgDrop(id, title, hint, val) {
   const pm = PASTE_MODE();
   return `<div class="imgdrop${val ? ' has' : ''}${pm ? ' pm' : ''}" id="${id}" tabindex="0" role="button" aria-label="${esc(title)}">
@@ -4032,9 +4037,9 @@ route(/^\/baive\/(\w+)$/, async (params, maBV) => {
         <section class="card bv-st"><div class="bv-sh"><span class="lt-n ${n ? 'done' : ''}">2</span><b>Nộp bài làm</b><span class="bv-cnt${out ? ' out' : ''}">Đã nộp <b>${Math.min(n, max)}/${max}</b> lần</span></div>
           ${t.lamLai && t.lamLai.ly_do && !late ? `<div class="redo-box">⚠️ <b>Bài chưa đạt yêu cầu${t.lamLai.con ? ' – em làm lại nhé.' : '.'}</b> ${esc(t.lamLai.ly_do || '')}</div>` : ''}
           ${late ? '<div class="hint">Đã hết hạn nộp.</div>' : out ? `<div class="hint">Em đã nộp đủ ${max}/${max} lần cho bài này.</div>` : `
-          <div class="bv-pick"><label class="btn">📷 Chụp ảnh<input id="cam" type="file" accept="image/*" capture="environment" hidden></label>
-            <label class="btn ghost">📁 Tải tệp<input id="file" type="file" accept="${FILE_ACCEPT}" hidden></label></div>
-          <div id="hsimg" class="imgdrop imgdrop-lite bv-drop">${img ? `<img src="${img}" alt="Ảnh bài vẽ">` : '<span class="hint">Bài vẽ tay (chụp thẳng, đủ sáng) hoặc vẽ máy · nhận ảnh, ảnh iPhone (HEIC), PDF</span>'}</div>
+          <div class="bv-pick">${DEV.pc ? '' : '<label class="btn">📷 Chụp ảnh<input id="cam" type="file" accept="image/*" capture="environment" hidden></label>'}
+            <label class="btn ${DEV.pc ? '' : 'ghost'}">${DEV.pc ? '📁 Chọn tệp' : '🖼️ Ảnh / tệp'}<input id="file" type="file" accept="${FILE_ACCEPT}" hidden></label></div>
+          <div id="hsimg" class="imgdrop imgdrop-lite bv-drop${DEV.pc ? ' pc' : ''}" tabindex="0">${img ? `<img src="${img}" alt="Ảnh bài vẽ">` : `<span class="vk-ph">✏️</span>${DEV.pc ? `<span class="vk-kb">Kéo thả · ${kbPaste()}</span>` : ''}`}</div>${inAppNote()}
           <div id="msg"></div><button class="btn block" id="send" ${img && !sending ? '' : 'disabled'}>${sending ? '📤 Đang gửi bài…' : '📤 Nộp bài – AI chấm'}</button>`}</section>
       </div>
       <section class="card bv-st bv-kq"><div class="bv-sh"><span class="lt-n ${n ? 'done' : ''}">3</span><b>Kết quả AI chấm</b>
@@ -4045,7 +4050,7 @@ route(/^\/baive\/(\w+)$/, async (params, maBV) => {
     if ($('#cam')) $('#cam').onchange = e => pick(e.target.files[0]);
     if ($('#file')) $('#file').onchange = e => pick(e.target.files[0]);
     const z = $('#hsimg');
-    if (z) { z._take = pick; z.ondragover = e => { e.preventDefault(); z.classList.add('over'); }; z.ondragleave = () => z.classList.remove('over'); z.ondrop = e => { e.preventDefault(); z.classList.remove('over'); pick(e.dataTransfer.files[0]); }; z.onclick = () => $('#file').click(); }
+    if (z) { z._take = pick; z.ondragover = e => { e.preventDefault(); z.classList.add('over'); }; z.ondragleave = () => z.classList.remove('over'); z.ondrop = e => { e.preventDefault(); z.classList.remove('over'); pick(e.dataTransfer.files[0]); }; z.onclick = () => { if (DEV.pc && document.activeElement !== z) { z.focus(); return; } $('#file').click(); }; }
     if ($('#send')) $('#send').onclick = async () => {
       if (!navigator.onLine) { errBox($('#msg'), 'Cần có mạng để nộp ảnh và nhận kết quả AI'); return; }
       sending = true; draw();
@@ -4165,8 +4170,8 @@ route(/^\/tuluyenve$/, async () => {
     const due = (tasks || []).filter(t => !t.HanNop || new Date(t.HanNop) > new Date());
     const L = logs(), shown = logAll ? L : L.slice(0, 8), best = L.filter(x => x.diem != null);
     const tile = (id, img, n, ic, t) => `<div class="vk-tile${img ? ' has' : ''}"><div class="vk-th"><span class="vk-n${img ? ' ok' : ''}">${img ? '✓' : n}</span><b>${t}</b>
-        <span class="vk-acts"><label title="Chụp ảnh">📷<input data-cam="${id}" type="file" accept="image/*" capture="environment" hidden></label><label title="Tải tệp">📁<input data-file="${id}" type="file" accept="${FILE_ACCEPT}" hidden></label></span></div>
-      <div id="${id}" class="imgdrop vk-drop" tabindex="0">${img ? `<img src="${img}" alt="${t}"><button type="button" class="imgdrop-x" data-clr="${id}" title="Bỏ ảnh">✕</button>` : `<span class="vk-ph">${ic}</span>`}</div></div>`;
+        <span class="vk-acts">${DEV.pc ? '' : `<label title="Chụp ảnh">📷<input data-cam="${id}" type="file" accept="image/*" capture="environment" hidden></label>`}<label title="${DEV.pc ? 'Chọn tệp' : 'Ảnh / tệp'}">${DEV.pc ? '📁' : '🖼️'}<input data-file="${id}" type="file" accept="${FILE_ACCEPT}" hidden></label></span></div>
+      <div id="${id}" class="imgdrop vk-drop${DEV.pc ? ' pc' : ''}" tabindex="0">${img ? `<img src="${img}" alt="${t}"><button type="button" class="imgdrop-x" data-clr="${id}" title="Bỏ ảnh">✕</button>` : `<span class="vk-ph">${ic}</span>${DEV.pc ? `<span class="vk-kb">Kéo thả · ${kbPaste()}</span>` : ''}`}</div></div>`;
     const lan = rounds.length + 1, prog = rounds.length > 1 ? rounds.map((r, i) => `<span class="vk-rd ${scoreCls(r.total)}">L${i + 1} · ${r.total == null ? '–' : fmt(r.total)}</span>`).join('<i>→</i>') : '';
     setView(`<a href="${isGV() && !isHS ? '#/gv?khoi=10' : '#/onluyen'}">← Quay lại</a><h1 class="bv-h1">📷 Bài vẽ – AI chấm</h1>
       <div class="card vk vk2">
@@ -4177,7 +4182,7 @@ route(/^\/tuluyenve$/, async () => {
         ${showTc ? `<div class="vk-tc2">${veTC(loai, pp).map(([t, d]) => `<span>${esc(t)} <b>${fmt(d)}đ</b></span>`).join('')}</div>` : ''}
         <div class="vk-up">${tile('vde', deImg, 3, '📄', 'Đề bài')}${tile('vbai', baiImg, 4, '✏️', 'Bài vẽ của em')}</div>
         <input id="vdt" class="vk-dt" type="text" maxlength="1500" value="${esc(deTxt)}" placeholder="✍️ Yêu cầu của đề (nếu có)">
-        <div id="msg">${err ? `<div class="err">${esc(err)}</div>` : ''}</div>
+        ${inAppNote()}<div id="msg">${err ? `<div class="err">${esc(err)}</div>` : ''}</div>
         <button class="btn block vk-go" id="go" ${busyNow ? 'disabled' : ''}>${busyNow ? '<span class="tl-spin"></span> AI đang chấm lần ' + lan + '…' : `🤖 Nộp lần ${lan} · AI chấm`}</button>
       </div>
       ${ai ? `<div class="card vk-kq${nErr > 0 ? '' : ' noerr'}" id="vkq">
@@ -4215,7 +4220,7 @@ route(/^\/tuluyenve$/, async () => {
     ['vde', 'vbai'].forEach(id => {
       const z = $('#' + id); if (!z) return;
       z._take = f => take(id, f);
-      z.onclick = e => { if (e.target.closest('[data-clr]')) { e.stopPropagation(); set(id, null); return; } $(`[data-file="${id}"]`).click(); };
+      z.onclick = e => { if (e.target.closest('[data-clr]')) { e.stopPropagation(); set(id, null); return; } if (DEV.pc && document.activeElement !== z) { z.focus(); return; } $(`[data-file="${id}"]`).click(); };
       z.ondragover = e => { e.preventDefault(); z.classList.add('over'); }; z.ondragleave = () => z.classList.remove('over');
       z.ondrop = e => { e.preventDefault(); z.classList.remove('over'); take(id, e.dataTransfer.files[0]); };
     });

@@ -1497,3 +1497,9 @@ body.modal-open{overflow:hidden}
 .cau-d{font-weight:800;color:#b45309}
 .cau-x{border:0;background:#fee2e2;color:#b91c1c;width:32px;height:32px;border-radius:10px;cursor:pointer;font-weight:800}
 @media (max-width:700px){.cau-row{grid-template-columns:auto 1fr 88px auto}.cau-row input{grid-column:1/-1;grid-row:2}}
+.vk-drop.pc:focus,.bv-drop.pc:focus{outline:3px solid #a78bfa;outline-offset:2px;border-color:#a78bfa}
+.vk-drop.pc:focus .vk-kb,.bv-drop.pc:focus .vk-kb{color:#6d28d9;font-weight:800}
+.vk-kb{display:block;margin-top:6px;font-size:12.5px;font-weight:700;color:var(--muted)}
+.vk-drop.pc:focus .vk-kb::before,.bv-drop.pc:focus .vk-kb::before{content:'✅ Đã chọn ô – '}
+.vk-inapp{padding:8px 12px;border-radius:10px;background:#fff7ed;border:1px solid #fdba74;font-size:13.5px;color:#9a3412}
+.bv-drop .vk-ph{font-size:40px;opacity:.35}
