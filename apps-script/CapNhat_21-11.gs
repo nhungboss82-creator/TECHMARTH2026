@@ -1706,3 +1706,17 @@ function cn2911BaoMat_() {
   };
 }
 try { cn2911BaoMat_(); } catch (e) { console.error('CapNhat_29_11 BaoMat: ' + e); }
+
+/* ===== Cập nhật 29/11 (12): BỎ BẢNG XẾP HẠNG VỚI HỌC SINH =====
+ * HS không nhận danh sách xếp hạng, hạng của mình hay của bạn (trang 🏆 và kết quả trả về khi nộp bài). Vẫn giữ tín hiệu "chờ cả lớp nộp" (choDiem).
+ * GV / Admin vẫn xem đầy đủ trong trang kết quả bài giao.
+ */
+function cn2911BoXepHang_() {
+  if (typeof API === 'undefined') return;
+  const strip = r => ({ hidden: 'App không có bảng xếp hạng', choDiem: r && r.choDiem ? r.choDiem : undefined, top: [], me: null, total: 0 });
+  const lb = API.leaderboard;
+  if (lb) API.leaderboard = req => { const r = lb(req); try { if (auth_(req).r === 'hs') return strip(r); } catch (e) {} return r; };
+  const sb = API.submit;
+  if (sb) API.submit = req => { const r = sb(req); try { if (r && typeof r === 'object' && (Array.isArray(r.top) || r.me)) return strip(r); } catch (e) {} return r; };
+}
+try { cn2911BoXepHang_(); } catch (e) { console.error('CapNhat_29_11 BoXepHang: ' + e); }

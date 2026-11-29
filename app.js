@@ -450,7 +450,7 @@ const BAOMAT_V = '2026-11-29';
 const BAOMAT_ITEMS = [
   ['📋', 'Dữ liệu thu thập', 'Họ tên, tên đăng nhập, lớp, trường, email (nếu khai); bài làm, ảnh bài vẽ, điểm và lượt luyện tập trên app.'],
   ['🎯', 'Mục đích', 'Chỉ để dạy học: giao bài, chấm bài, theo dõi tiến bộ. Không quảng cáo, không mua bán, không cung cấp cho bên ngoài nhà trường.'],
-  ['👀', 'Ai được xem', 'Em; giáo viên dạy lớp, trường của em; người quản trị app. Bạn khác trên bảng xếp hạng chỉ thấy chữ cái đầu tên em (vd: T.H.P.).'],
+  ['👀', 'Ai được xem', 'Em; giáo viên dạy lớp, trường của em; người quản trị app. App không có bảng xếp hạng: các bạn khác không xem được điểm, thứ hạng của em.'],
   ['🤖', 'AI chấm bài', 'Ảnh bài vẽ, bài tự luận được gửi tới dịch vụ AI của Google (Gemini) để chấm. Em KHÔNG ghi họ tên, số điện thoại lên giấy làm bài.'],
   ['🗄️', 'Lưu trữ, bảo mật', 'Lưu trên Google Sheets/Drive của tài khoản quản trị app, chỉ người được phân quyền mới truy cập; ảnh bài làm không chia sẻ công khai. Mật khẩu được mã hoá.'],
   ['⏳', 'Thời gian lưu', 'Trong thời gian em học môn này; xoá khi em hoặc phụ huynh yêu cầu, hoặc khi kết thúc năm học theo quy định của nhà trường.'],
@@ -1103,7 +1103,7 @@ async function homeTasks(box, openId) {
           ${a.CheDoDiem === 'diem' ? '<span class="pill">Chỉ xem điểm</span>' : a.CheDoDiem === 'calop' && !a.soLanDaLam ? '<span class="pill">Cả lớp nộp xong mới có điểm</span>' : ''}
           ${late ? '<span class="pill bad">Hết hạn</span>' : ''}${wait ? `<span class="pill warn">🔒 Mở lúc ${dt(a.BatDau)}</span>` : ''}</div>
           ${a.lamLai ? `<div class="redo-box">⚠️ <b>Bài chưa đạt yêu cầu – em làm lại nhé.</b> ${esc(a.lamLai.ly_do || '')}</div>` : ''}</div>
-          <div class="row">${a.soLanDaLam && a.BangXepHang !== 'tat' && !a.choDiem ? `<a class="btn ghost sm" href="#/bxh?key=${encodeURIComponent(a.MaBai)}&t=${encodeURIComponent(a.TieuDe)}">🏆</a>` : ''}
+          <div class="row">${!NO_RANK() && a.soLanDaLam && a.BangXepHang !== 'tat' && !a.choDiem ? `<a class="btn ghost sm" href="#/bxh?key=${encodeURIComponent(a.MaBai)}&t=${encodeURIComponent(a.TieuDe)}">🏆</a>` : ''}
           <button class="btn sm${a.lamLai ? ' warnbtn' : ''}" data-i="${i}" ${late || out || wait ? 'disabled' : ''}>${out ? 'Hết lượt' : wait ? 'Chưa mở' : a.lamLai ? 'Làm lại' : 'Làm bài'}</button></div></div>`;
       }).join('') + '</div>' : '<div class="card empty">Chưa có bài kiểm tra nào được giao.</div>';
     } else {
@@ -1165,7 +1165,7 @@ route(/^\/de$/, params => {
                 <div class="meta">${p.count} câu hỏi nguyên bài${best != null ? ' · Điểm cao nhất: ' + fmt(best) + ' (' + mine.length + ' lượt)' : ''}</div>
               </div>
               <div class="row">
-                ${best != null && !DEMO ? `<a class="btn ghost sm" href="#/bxh?key=${encodeURIComponent(p.key)}&t=${encodeURIComponent(p.name)}">🏆</a>` : ''}
+                ${best != null && !DEMO && !NO_RANK() ? `<a class="btn ghost sm" href="#/bxh?key=${encodeURIComponent(p.key)}&t=${encodeURIComponent(p.name)}">🏆</a>` : ''}
                 ${(() => { const r = sgkLesson(bank.byId[p.ids[0]]); return r ? `<a class="btn ghost sm" title="Đọc SGK" href="${sgkHref(r.b.k, r.l.pdf)}">📘 SGK</a>` : ''; })()}
                 <button class="btn ghost sm" data-dl="${esc(p.id)}" title="Tải đề về máy (PDF hoặc Word)">⬇ Tải đề</button>
                 <button class="btn sm" data-pkg="${esc(p.id)}">Làm nguyên bài (${p.count} câu)</button>
@@ -1186,7 +1186,7 @@ route(/^\/de$/, params => {
                 <div class="meta">${n} câu theo chuẩn Bộ GD&ĐT${best != null ? ' · Điểm cao nhất: ' + fmt(best) + ' (' + mine.length + ' lượt)' : ''}</div>
               </div>
               <div class="row">
-                ${best != null && !DEMO ? `<a class="btn ghost sm" href="#/bxh?key=${encodeURIComponent('DE:' + d)}&t=${encodeURIComponent(d)}">🏆</a>` : ''}
+                ${best != null && !DEMO && !NO_RANK() ? `<a class="btn ghost sm" href="#/bxh?key=${encodeURIComponent('DE:' + d)}&t=${encodeURIComponent(d)}">🏆</a>` : ''}
                 <button class="btn ghost sm" data-dld="${esc(d)}" title="Tải đề về máy">⬇</button>
                 <button class="btn sm" data-d="${esc(d)}">Làm đề (50 phút)</button>
               </div>
@@ -1566,7 +1566,7 @@ route(/^\/thitn$/, () => {
       return `<div class="decard${cls}"><div class="row" style="align-items:flex-start"><div class="deno">${esc(num(d))}</div><div class="grow"><b>${esc(d)}</b>
           <div class="meta">${st.n ? `Đã làm ${st.n} lần · cao nhất <b>${fmt(st.best)}</b>${st.n > 1 ? ' · lần gần nhất ' + fmt(st.last) : ''}` : 'Chưa làm'}</div></div></div>
         <div class="row" style="margin-top:8px;gap:6px;flex-wrap:wrap"><button class="btn sm" data-re="${esc(d)}">${st.n ? '🔀 Làm lại' : '▶ Làm đề'} (50 phút)</button>
-          ${st.n && !DEMO ? `<a class="btn ghost sm" href="#/bxh?key=${encodeURIComponent('DE:' + d)}&t=${encodeURIComponent(d)}" title="Bảng xếp hạng">🏆</a>` : ''}
+          ${st.n && !DEMO && !NO_RANK() ? `<a class="btn ghost sm" href="#/bxh?key=${encodeURIComponent('DE:' + d)}&t=${encodeURIComponent(d)}" title="Bảng xếp hạng">🏆</a>` : ''}
           <button class="btn ghost sm" data-dld="${esc(d)}" title="Tải đề về máy (PDF hoặc Word)">⬇ Tải đề</button>
           ${isGV() ? `<button class="btn ghost sm" data-pr="${esc(d)}" title="In / lưu PDF đề kèm đáp án">🖨️</button>` : ''}</div></div>`; }).join('')}</div>`);
   const ids = d => bank.q.filter(q => q.de === d).map(q => q.id);
@@ -1791,6 +1791,8 @@ route(/^\/lambai$/, () => {
 });
 
 /* ================= Kết quả & xem lại ================= */
+/* 29/11: bỏ bảng xếp hạng với học sinh (bảo vệ dữ liệu cá nhân); GV vẫn xem trong trang kết quả */
+const NO_RANK = () => !!(session && session.role === 'hs');
 function lbHtml(r) {
   if (!r) return '';
   if (r.hidden) return `<div class="card empty">${esc(r.hidden)}</div>`;
@@ -1811,7 +1813,7 @@ route(/^\/ketquabai$/, params => {
   const isLast = !!(last0 && last0.attemptId === L.attemptId);
   let filter = 'sai';
   const shown = {};
-  const ranked = L.key && !DEMO;
+  const ranked = L.key && !DEMO && !NO_RANK();
   // chế độ điểm của bài giao: dapan (mặc định) | diem: chỉ biết điểm | calop: cả lớp nộp xong mới có điểm
   const dm = L.loai === 'baigiao' ? (L.dm || '') : '';
   const locked = () => dm === 'calop' && !L.released;
@@ -1832,7 +1834,7 @@ route(/^\/ketquabai$/, params => {
     if (btn) await busy(btn, run); else await run();
   };
   const rankBox = () => {
-    if (!ranked) return L.loai === 'chude' || L.loai === 'causai' || L.loai === 'matran' ? '<p class="hint">Bảng xếp hạng chỉ có ở bài theo đề thi thử và bài thầy cô giao.</p>' : '';
+    if (!ranked) return NO_RANK() ? '' : L.loai === 'chude' || L.loai === 'causai' || L.loai === 'matran' ? '<p class="hint">Bảng xếp hạng chỉ có ở bài theo đề thi thử và bài thầy cô giao.</p>' : '';
     if (L.rank) return lbHtml(L.rank);
     if (L.syncError) return `<div class="err">${esc(L.syncError)}</div>`;
     return `<div class="card empty">${navigator.onLine ? 'Đang gửi bài và xếp hạng…' : '📴 Em đang ngoại tuyến. Bài đã được lưu và sẽ tự gửi khi có mạng.'}</div>`;
@@ -1855,7 +1857,7 @@ route(/^\/ketquabai$/, params => {
       $('#chk').onclick = e => checkRelease(e.currentTarget);
       return;
     }
-    const myRank = L.rank && L.rank.me;
+    const myRank = ranked && L.rank && L.rank.me;
     const list = L.ids.filter(id => filter === 'all' || !L.detail[id].ok);
     const onlyScore = dm === 'diem';
     setView(`<div class="hero"><div class="score"><div class="ring" style="--p:${L.diem * 10}"><div><b>${fmt(L.diem)}</b><span>điểm</span></div></div>
@@ -1921,6 +1923,7 @@ route(/^\/ketquabai$/, params => {
 });
 
 route(/^\/bxh$/, async params => {
+  if (NO_RANK()) { setView('<a href="#/">← Trang chủ</a><div class="card empty">App không còn bảng xếp hạng. Em xem điểm của mình ở mục Kết quả.</div>'); return; }
   const key = params.get('key'), title = params.get('t') || '';
   let scope = 'khoi';
   const draw = async () => {
@@ -2887,7 +2890,7 @@ route(/^\/gv\/giaobai$/, async params => {
         <div class="gb-time"><div class="gb-t gb-ts"><label for="st">▶ Bắt đầu</label><input id="st" type="datetime-local" value="${esc(keep.st || '')}"></div>
           <div class="gb-t gb-te"><label for="dl">■ Kết thúc</label><input id="dl" type="datetime-local" value="${esc(keep.dl || '')}"></div></div>
         <div class="gb-2"><div><label for="cdd">Sau khi nộp bài</label><select id="cdd">${DIEM_MODES.map(([v, t]) => `<option value="${v}" ${v === keep.cdd ? 'selected' : ''}>${t}</option>`).join('')}</select></div>
-          <div><label for="lb">Bảng xếp hạng</label><select id="lb"><option value="ngay">Hiện ngay sau khi nộp</option><option value="sau_han">Chỉ hiện sau hạn nộp</option><option value="tat">Tắt</option></select></div></div>
+          <input type="hidden" id="lb" value="tat"></div>
         <label for="no">Ghi chú cho HS</label><input id="no" type="text" maxlength="300" placeholder="Không bắt buộc">
         <div id="msg"></div><button class="btn block gb-go">🚀 Xem trước đề & Giao bài</button>
       </div><div class="gb-r">
