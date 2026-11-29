@@ -1451,3 +1451,6 @@ body.modal-open{overflow:hidden}
 .redo-box{background:#fff1f2;border:1px solid #fda4af;color:#9f1239;border-radius:10px;padding:8px 10px;margin:6px 0;font-size:14px}
 .ess-ve{border:2px dashed #fdba74;border-radius:12px;padding:12px;min-height:90px;justify-content:center;background:#fffbf5}
 .ess-ve .ess-up{font-size:15px;padding:10px 16px}
+.vk-pp{flex-wrap:wrap}
+.vk-pp button.on{background:#0f766e;border-color:#0f766e}
+.vk-pprule{margin:-4px 0 10px;padding:8px 12px;border-radius:10px;background:#f0fdfa;border:1px dashed #5eead4;color:#134e4a}

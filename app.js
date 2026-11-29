@@ -4079,30 +4079,50 @@ const DRAW_PRACTICE = {
     'Vẽ phối cảnh một điểm tụ của một con đường thẳng có hai hàng cột điện hai bên.']
 };
 /* 22/11/2026: tiêu chí chấm riêng cho từng loại bài tự luyện – [tên tiêu chí, điểm tối đa, yêu cầu / cách làm đúng] */
-const VE_TC = {
-  hinhchieu: [['Bố trí các hình chiếu theo phương pháp chiếu', 2, 'Phương pháp chiếu góc thứ nhất: hình chiếu bằng đặt dưới hình chiếu đứng, hình chiếu cạnh đặt bên phải hình chiếu đứng; các hình dóng thẳng hàng với nhau.'],
-    ['Chiếu đúng hình dạng vật thể', 3.5, 'Mỗi hình chiếu có đủ đường bao, cạnh thấy, cạnh khuất; đúng chiều dài – chiều cao – chiều rộng; lỗ, rãnh thể hiện đúng vị trí.'],
-    ['Nét vẽ đúng tiêu chuẩn', 2, 'Cạnh thấy: nét liền đậm; cạnh khuất: nét đứt mảnh; đường tâm, trục đối xứng: nét gạch dài – chấm – mảnh.'],
-    ['Ghi kích thước', 2, 'Đường gióng, đường kích thước vẽ nét liền mảnh, có mũi tên; chữ số ghi giá trị thật (mm), đặt đúng chiều đọc.'],
-    ['Trình bày sạch sẽ, rõ ràng', 0.5, 'Bản vẽ sạch, không tẩy xoá lem nhem, không vết bẩn; nét đều, rõ; chữ, số viết rõ ràng; hình bố trí cân đối trên khổ giấy, có khung tên nếu đề yêu cầu.']],
-  trucdo: [['Chọn loại hình chiếu trục đo', 3, 'Vuông góc đều: ba trục lệch nhau 120°, hệ số p = q = r = 1. Xiên góc cân: O′x′ ⊥ O′z′, O′y′ lệch 135°, hệ số q = 0,5.'],
-    ['Biểu diễn hình chiếu trục đo', 4.5, 'Cạnh song song trục toạ độ vẽ song song trục đo tương ứng; đủ các cạnh thấy; đúng hệ số biến dạng; đường tròn vẽ thành elip.'],
-    ['Nét vẽ', 2, 'Cạnh thấy vẽ nét liền đậm; không vẽ nét khuất; nét dựng hình vẽ mảnh hoặc xoá đi.'],
-    ['Trình bày sạch sẽ, rõ ràng', 0.5, 'Bản vẽ sạch, không tẩy xoá lem nhem, không vết bẩn; nét đều, rõ; chữ, số viết rõ ràng; hình bố trí cân đối trên khổ giấy, có khung tên nếu đề yêu cầu.']],
-  hinhcat: [['Chọn loại hình cắt, mặt cắt', 2.5, 'Chọn đúng hình cắt toàn bộ / một nửa / cục bộ hoặc mặt cắt chập / rời theo yêu cầu của đề và hình dạng vật thể.'],
-    ['Vẽ nét hình cắt – mặt cắt', 4.5, 'Vẽ đủ phần vật thể sau mặt phẳng cắt; đường gạch gạch là nét liền mảnh nghiêng 45°, chỉ ở vùng vật liệu đặc bị cắt, không gạch qua lỗ rỗng.'],
-    ['Biểu diễn nét cắt', 2.5, 'Vết mặt phẳng cắt là nét gạch chấm mảnh, hai đầu nét đậm, có mũi tên hướng chiếu và chữ cái; ghi tên hình cắt (A–A).'],
-    ['Trình bày sạch sẽ, rõ ràng', 0.5, 'Bản vẽ sạch, không tẩy xoá lem nhem, không vết bẩn; nét đều, rõ; chữ, số viết rõ ràng; hình bố trí cân đối trên khổ giấy, có khung tên nếu đề yêu cầu.']],
-  phoicanh: [['Chọn loại hình chiếu phối cảnh', 3, 'Một điểm tụ hoặc hai điểm tụ đúng yêu cầu; có đường chân trời, điểm tụ nằm trên đường chân trời.'],
-    ['Biểu diễn hình phối cảnh', 4.5, 'Các cạnh lùi hội tụ về điểm tụ; cạnh thẳng đứng vẽ thẳng đứng; đủ các cạnh thấy; tỉ lệ xa – gần hợp lí.'],
-    ['Nét vẽ', 2, 'Nét thấy đậm, rõ; nét dựng hình vẽ mảnh hoặc xoá đi; không vẽ cạnh khuất.'],
-    ['Trình bày sạch sẽ, rõ ràng', 0.5, 'Bản vẽ sạch, không tẩy xoá lem nhem, không vết bẩn; nét đều, rõ; chữ, số viết rõ ràng; hình bố trí cân đối trên khổ giấy, có khung tên nếu đề yêu cầu.']]
+/* 29/11: mỗi loại bài có các phương pháp vẽ để HS chọn; tiêu chí chấm theo phương pháp, luôn có BỐ CỤC và NÉT VẼ */
+const VE_PP = {
+  hinhchieu: [['goc1', 'Phương pháp chiếu góc thứ nhất', 'Hình chiếu bằng đặt DƯỚI hình chiếu đứng; hình chiếu cạnh (nhìn từ trái) đặt BÊN PHẢI hình chiếu đứng; các hình dóng thẳng hàng.'],
+    ['goc3', 'Phương pháp chiếu góc thứ ba', 'Hình chiếu bằng đặt TRÊN hình chiếu đứng; hình chiếu cạnh (nhìn từ trái) đặt BÊN TRÁI hình chiếu đứng; các hình dóng thẳng hàng. Không dùng vị trí của phương pháp chiếu góc thứ nhất để chấm.']],
+  trucdo: [['vgd', 'Hình chiếu trục đo vuông góc đều', 'Ba trục đo lệch nhau 120°, O′Z′ thẳng đứng; hệ số biến dạng p = q = r = 1; đường tròn trên mọi mặt vẽ thành elip.'],
+    ['xgc', 'Hình chiếu trục đo xiên góc cân', 'X′O′Z′ = 90°, X′O′Y′ = Y′O′Z′ = 135°; p = r = 1, q = 0,5 (kích thước theo chiều rộng vẽ bằng một nửa); mặt song song X′O′Z′ giữ đúng hình dạng thật, đường tròn trên mặt đó vẫn là đường tròn.']],
+  hinhcat: [['toanbo', 'Hình cắt toàn bộ', 'Dùng một mặt phẳng cắt cắt qua toàn bộ vật thể; hình cắt đặt thay hình chiếu tương ứng; vẽ đủ phần vật thể sau mặt phẳng cắt.'],
+    ['motnua', 'Hình cắt một nửa', 'Dùng cho vật thể đối xứng: một nửa hình cắt ghép với một nửa hình chiếu, ranh giới là đường tâm (nét gạch chấm mảnh); nửa hình chiếu không vẽ nét đứt.'],
+    ['cucbo', 'Hình cắt cục bộ', 'Chỉ cắt một phần nhỏ của vật thể; ranh giới phần cắt vẽ bằng nét lượn sóng (liền mảnh); chỉ kẻ gạch trong vùng được cắt.'],
+    ['matroi', 'Mặt cắt rời', 'Mặt cắt vẽ ở ngoài hình chiếu, gần vị trí cắt; đường bao mặt cắt vẽ nét liền đậm; có vết mặt phẳng cắt hoặc đường trục chỉ vị trí cắt.'],
+    ['matchap', 'Mặt cắt chập', 'Mặt cắt vẽ ngay trên hình chiếu, tại vị trí cắt; đường bao mặt cắt vẽ nét liền mảnh; đường bao của hình chiếu tại đó vẫn vẽ đầy đủ.']],
+  phoicanh: [['p1', 'Hình chiếu phối cảnh 1 điểm tụ', 'Có đường chân trời và MỘT điểm tụ trên đó; mặt trước giữ hình dạng thật (cạnh ngang nằm ngang, cạnh đứng thẳng đứng); mọi cạnh lùi hội tụ về điểm tụ.'],
+    ['p2', 'Hình chiếu phối cảnh 2 điểm tụ', 'Có đường chân trời và HAI điểm tụ trên đó; cạnh thẳng đứng vẽ thẳng đứng; hai nhóm cạnh nằm ngang lần lượt hội tụ về hai điểm tụ.']]
 };
-const veCrit = loai => (VE_TC[loai] || VE_TC.hinhchieu).map(([t, d, g]) => `${t} (${g}) – ${String(d).replace('.', ',')} điểm`).join('\n');
+const veOne = (loai, pp) => { const L = VE_PP[loai] || VE_PP.hinhchieu; return L.find(x => x[0] === pp) || L[0]; };
+const VE_TRINHBAY = ['Trình bày sạch sẽ, rõ ràng', 1, 'Bản vẽ sạch, không tẩy xoá lem nhem; chữ, số viết rõ ràng; có khung tên nếu đề yêu cầu.'];
+const VE_NET = 'nét liền đậm cho cạnh thấy và đường bao; nét liền mảnh cho đường gióng, đường kích thước, đường gạch gạch; nét đứt mảnh cho cạnh khuất; nét gạch chấm mảnh cho đường tâm, trục đối xứng. Nét đậm – mảnh phân biệt rõ, nét đều, thẳng (dùng thước), không chồng nét, không đứt quãng.';
+function veTC(loai, pp) {
+  const [, ten, rule] = veOne(loai, pp);
+  if (loai === 'trucdo') return [['Đúng ' + ten.toLowerCase(), 2.5, rule],
+    ['Bố cục', 1, 'Hình đặt cân đối, vừa khổ giấy, không lệch sát mép; chọn hướng đặt vật thể thể hiện được nhiều mặt, nhiều chi tiết nhất.'],
+    ['Biểu diễn đúng hình dạng', 3.5, 'Cạnh song song trục toạ độ vẽ song song trục đo tương ứng; đủ các cạnh thấy; đúng kích thước theo hệ số biến dạng; lỗ, rãnh đúng vị trí.'],
+    ['Nét vẽ', 2, 'Cạnh thấy vẽ nét liền đậm; KHÔNG vẽ nét khuất; nét dựng hình vẽ mảnh hoặc đã xoá; ' + VE_NET], VE_TRINHBAY];
+  if (loai === 'hinhcat') return [['Đúng ' + ten.toLowerCase(), 2, rule],
+    ['Bố cục', 1, 'Hình cắt / mặt cắt đặt đúng vị trí (thay hình chiếu tương ứng hoặc gần vị trí cắt), dóng thẳng với hình chiếu còn lại, cân đối trên khổ giấy.'],
+    ['Vẽ phần bị cắt và đường gạch gạch', 3.5, 'Vẽ đủ phần vật thể sau mặt phẳng cắt; đường gạch gạch là nét liền mảnh nghiêng 45°, cách đều, chỉ ở vùng vật liệu đặc bị cắt, không gạch qua lỗ rỗng.'],
+    ['Nét vẽ và kí hiệu cắt', 2.5, 'Vết mặt phẳng cắt nét gạch chấm mảnh, hai đầu nét đậm, có mũi tên hướng chiếu và chữ cái; ghi tên hình cắt (A–A) nếu cần; ' + VE_NET], VE_TRINHBAY];
+  if (loai === 'phoicanh') return [['Đúng ' + ten.toLowerCase(), 2.5, rule],
+    ['Bố cục', 1, 'Đường chân trời, điểm tụ và vật thể đặt hợp lí, cân đối trên khổ giấy; vật thể không quá nhỏ, không sát mép.'],
+    ['Biểu diễn hình phối cảnh', 3.5, 'Các cạnh lùi hội tụ đúng điểm tụ; cạnh thẳng đứng vẽ thẳng đứng; đủ các cạnh thấy; tỉ lệ xa – gần hợp lí.'],
+    ['Nét vẽ', 2, 'Nét thấy đậm, rõ; nét dựng hình (đường kéo về điểm tụ) vẽ mảnh hoặc đã xoá; không vẽ cạnh khuất; nét đều, thẳng.'], VE_TRINHBAY];
+  return [['Bố cục theo ' + ten.toLowerCase(), 2, rule + ' Khoảng cách giữa các hình hợp lí, cả bản vẽ cân đối trên khổ giấy.'],
+    ['Chiếu đúng hình dạng vật thể', 3, 'Mỗi hình chiếu có đủ đường bao, cạnh thấy, cạnh khuất; đúng chiều dài – chiều cao – chiều rộng; lỗ, rãnh thể hiện đúng vị trí.'],
+    ['Nét vẽ đúng tiêu chuẩn', 2.5, VE_NET],
+    ['Ghi kích thước', 1.5, 'Đường gióng, đường kích thước nét liền mảnh, có mũi tên; chữ số ghi giá trị thật (mm), đúng chiều đọc. Đề không yêu cầu thì cho đủ điểm.'], VE_TRINHBAY];
+}
+const veCrit = (loai, pp) => veTC(loai, pp).map(([t, d, g]) => `${t} (${g}) – ${String(d).replace('.', ',')} điểm`).join('\n');
+/* ghi rõ phương pháp vào đề để AI chấm đúng phương pháp HS chọn và nhận xét bố cục, nét vẽ */
+const veDeNote = (loai, pp) => { const [, ten, rule] = veOne(loai, pp);
+  return `PHƯƠNG PHÁP VẼ HỌC SINH ĐÃ CHỌN: ${ten}. Quy tắc của phương pháp: ${rule} Hãy chấm theo ĐÚNG phương pháp này (mục tự kiểm tra về vị trí, loại hình biểu diễn cũng xét theo phương pháp này). Nếu bài vẽ theo phương pháp khác thì nêu rõ trong nhận xét chung. Bắt buộc nhận xét RIÊNG, cụ thể về BỐ CỤC (vị trí, khoảng cách, cân đối trên khổ giấy) và NÉT VẼ (đúng loại nét, độ đậm – mảnh, nét đều, thẳng) trong bảng điểm. Mỗi lỗi khoanh "vi_tri" sát đúng chỗ có nét vẽ sai trên ảnh (không khoanh vùng giấy trống).`; };
 const VE_LOG = 'Bài vẽ AI chấm – ';
 /* gộp bảng điểm AI trả về với tiêu chí của loại bài (theo thứ tự) */
-function veScore(loai, ai) {
-  const tc = VE_TC[loai] || VE_TC.hinhchieu, bd = ai && Array.isArray(ai.bang_diem) ? ai.bang_diem : [];
+function veScore(loai, ai, pp) {
+  const tc = veTC(loai, pp), bd = ai && Array.isArray(ai.bang_diem) ? ai.bang_diem : [];
   const rows = tc.map(([t, max, g], i) => { const r = bd[i] || {}; const dat = isFinite(+r.dat) && r.dat !== '' && r.dat != null ? Math.max(0, Math.min(max, +r.dat)) : null;
     return { t, max, g, dat, nx: r.nhan_xet || '', hd: r.huong_dan || '' }; });
   const ok = rows.every(r => r.dat != null);
@@ -4114,11 +4134,12 @@ route(/^\/tuluyenve$/, async () => {
   if (!session) { location.hash = '#/dangnhap'; return; }
   const isHS = session.role === 'hs';
   let loai = store.get('tlv_loai', 'hinhchieu'); if (!DRAW_MAIN[loai]) loai = 'hinhchieu';
+  const ppMap = store.get('tlv_pp', {}); let pp = veOne(loai, ppMap[loai])[0], rPp = pp;
   let deTxt = '', deImg = null, baiImg = null, sentImg = null, result = null, rLoai = loai, busyNow = false, err = '', lanNop = 0, tasks = [], showTc = false, logAll = false;
   let ten = isHS ? session.user.HoTen : store.get('tlv_ten', ''), lop = isHS ? (session.user.TenLop || '') : store.get('tlv_lop', '');
   let srvLog = null;
   const here = () => location.hash.split('?')[0] === '#/tuluyenve';
-  if (window._tlvLast) { ({ loai, deTxt, deImg, baiImg, result, rLoai } = window._tlvLast); sentImg = baiImg; window._tlvLast = null; }
+  if (window._tlvLast) { ({ loai, pp, deTxt, deImg, baiImg, result, rLoai, rPp } = window._tlvLast); sentImg = baiImg; window._tlvLast = null; }
   const hashStr = x => { let h = 0; for (let i = 0; i < x.length; i += 97) h = (h * 31 + x.charCodeAt(i)) | 0; return (h >>> 0).toString(36).slice(0, 5); };
   document.body.classList.add('wide');
   const unpaste = pasteImgTo('vbai');
@@ -4135,7 +4156,7 @@ route(/^\/tuluyenve$/, async () => {
   const scoreCls = d => d == null ? '' : d >= 8 ? 'ok' : d >= 5 ? 'mid' : 'bad';
   const draw = () => {
     const ai = result, nErr = ai && ai.doc_duoc !== false ? (ai.loi || []).filter(Boolean).length : -1;
-    const sc = ai && ai.doc_duoc !== false ? veScore(rLoai, ai) : null;
+    const sc = ai && ai.doc_duoc !== false ? veScore(rLoai, ai, rPp) : null;
     const dung = sc && !nErr && ai.dat_yeu_cau !== false && (sc.total == null || sc.total >= 8);
     const lyDo = ai ? esc(ai.nhan_xet_chung || '') : '';
     const goiY = ai ? (ai.goi_y_sua || []).filter(Boolean).slice(0, 3).map(x => `<p class="rv-p">• ${esc(x)}</p>`).join('') : '';
@@ -4147,7 +4168,10 @@ route(/^\/tuluyenve$/, async () => {
           : `<label>👤 Họ tên HS<input id="vten" type="text" maxlength="60" value="${esc(ten)}" placeholder="Nhập họ tên"></label><label>Lớp<input id="vlop" type="text" maxlength="20" value="${esc(lop)}" placeholder="vd 10/3"></label>`}</div>
         <div class="bv-sh"><span class="lt-n done">1</span><b>Loại bài</b><button type="button" class="vk-tcbtn" id="tcb">${showTc ? '▴ Ẩn tiêu chí chấm' : '▾ Xem tiêu chí chấm'}</button></div>
         <div class="tl-types">${Object.entries(DRAW_MAIN).map(([k, v]) => `<button type="button" class="${k === loai ? 'on' : ''}" data-lo="${k}">${v}</button>`).join('')}</div>
-        ${showTc ? `<ol class="vk-tc">${VE_TC[loai].map(([t, d, g]) => `<li><div><b>${t}</b><span class="vk-pt">${fmt(d)} đ</span></div><p>${g}</p></li>`).join('')}</ol>` : ''}
+        <div class="bv-sh" style="margin-top:10px"><span class="lt-n done">✓</span><b>Phương pháp vẽ</b><span class="hint">chọn đúng phương pháp đề yêu cầu – AI chấm theo phương pháp này</span></div>
+        <div class="tl-types vk-pp">${(VE_PP[loai] || []).map(([k, t]) => `<button type="button" class="${k === pp ? 'on' : ''}" data-pp="${k}">${t}</button>`).join('')}</div>
+        <p class="hint vk-pprule">📐 ${esc(veOne(loai, pp)[2])}</p>
+        ${showTc ? `<ol class="vk-tc">${veTC(loai, pp).map(([t, d, g]) => `<li><div><b>${t}</b><span class="vk-pt">${fmt(d)} đ</span></div><p>${g}</p></li>`).join('')}</ol>` : ''}
         <div class="vk-2">
           <div><div class="bv-sh"><span class="lt-n ${deImg || deTxt.trim() ? 'done' : ''}">2</span><b>Đề bài tự chọn</b><span class="hint">chụp đề trong sách, vở, đề thầy cô cho</span></div>
             ${picker('vde', deImg, 'Ảnh đề bài')}
@@ -4158,7 +4182,7 @@ route(/^\/tuluyenve$/, async () => {
         <button class="btn block" id="go" ${busyNow ? 'disabled' : ''}>${busyNow ? '<span class="tl-spin"></span> AI đang chấm, chờ chút (khoảng 1–2 phút)…' : '🤖 Chấm bài vẽ'}</button>
       </div>
       ${ai ? `<div class="card vk-kq${nErr > 0 ? '' : ' noerr'}">
-        <div class="vk-kqh"><b>Kết quả chấm · ${esc(DRAW_MAIN[rLoai])}</b><span class="hint">${esc(ten || '')}${lop ? ' · Lớp ' + esc(lop) : ''}${lanNop ? ' · Lần ' + lanNop : ''}</span></div>
+        <div class="vk-kqh"><b>Kết quả chấm · ${esc(veOne(rLoai, rPp)[1])}</b><span class="hint">${esc(ten || '')}${lop ? ' · Lớp ' + esc(lop) : ''}${lanNop ? ' · Lần ' + lanNop : ''}</span></div>
         ${ai.doc_duoc === false ? `<div class="vk-ban bad">📷 AI chưa đọc được bài vẽ</div>${lyDo ? `<p class="rv-p">${lyDo}</p>` : ''}${goiY || '<p class="rv-p hint">Chụp lại thẳng từ trên xuống, đủ sáng, thấy trọn bản vẽ; kiểm tra đã chọn đúng loại bài và đúng đề.</p>'}`
         : `<div class="vk-res">
           <aside class="vk-left">
@@ -4181,7 +4205,8 @@ route(/^\/tuluyenve$/, async () => {
           ${L.length > 8 ? `<button class="btn ghost sm" id="logmore">${logAll ? 'Thu gọn' : 'Xem tất cả ' + L.length + ' lượt'}</button>` : ''}` : '<p class="hint" style="margin:4px 0 0">Mỗi lần chấm được lưu lại: thời gian, loại bài, đề, lần làm thứ mấy, điểm và số lỗi.</p>'}
         ${isGV() && !isHS ? '<p class="hint" style="margin:8px 0 0">Lượt chấm của HS cả lớp: <a href="#/gv/baive?tab=tl">Lượt HS đã chấm</a> · <a href="#/gv/baive?tab=giao">Bài vẽ đã giao cho lớp</a></p>' : ''}</div>
       ${due.length ? `<details class="card vk-more"><summary>Bài thầy cô giao (${due.length})</summary><div class="rows">${due.map(t => `<a href="#/baive/${t.MaBV}"><span class="ic amber">✏️</span><span class="tx"><b>${esc(t.TieuDe)}</b><span>${esc(t.LoaiTen)}${t.HanNop ? ' · hạn ' + dt(t.HanNop) : ''}</span></span><span class="chev">›</span></a>`).join('')}</div></details>` : ''}`);
-    $$('[data-lo]').forEach(b => b.onclick = () => { loai = b.dataset.lo; store.set('tlv_loai', loai); draw(); });
+    $$('[data-lo]').forEach(b => b.onclick = () => { loai = b.dataset.lo; store.set('tlv_loai', loai); pp = veOne(loai, ppMap[loai])[0]; draw(); });
+    $$('[data-pp]').forEach(b => b.onclick = () => { pp = b.dataset.pp; ppMap[loai] = pp; store.set('tlv_pp', ppMap); draw(); });
     $('#tcb').onclick = () => { showTc = !showTc; draw(); };
     if ($('#logmore')) $('#logmore').onclick = () => { logAll = !logAll; draw(); };
     if ($('#vten')) { $('#vten').oninput = e => { ten = e.target.value; store.set('tlv_ten', ten); }; $('#vlop').oninput = e => { lop = e.target.value; store.set('tlv_lop', lop); }; }
@@ -4202,15 +4227,15 @@ route(/^\/tuluyenve$/, async () => {
       if (!baiImg) { err = 'Gửi ảnh bài vẽ (đáp án) của em ở mục 3'; draw(); return; }
       if (!navigator.onLine) { err = 'Cần có mạng để AI chấm'; draw(); return; }
       if (deImg && deImg === baiImg) { err = 'Ảnh đề bài và ảnh bài vẽ đang là cùng một ảnh – hãy gửi đúng ảnh bài vẽ của em ở mục 3'; draw(); return; }
-      busyNow = true; err = ''; result = null; sentImg = baiImg; rLoai = loai; draw();
-      const de = deTxt.trim() || ('Bài ' + DRAW_MAIN[loai].toLowerCase() + ' theo ảnh đề bài đính kèm.');
+      busyNow = true; err = ''; result = null; sentImg = baiImg; rLoai = loai; rPp = pp; draw();
+      const de = deTxt.trim() || ('Bài ' + veOne(loai, pp)[1].toLowerCase() + ' theo ảnh đề bài đính kèm.');
       let r;
-      try { r = await api('practice_drawing', { loai, deBai: de, tieuChi: veCrit(loai), image: baiImg, anhDe: deImg }); }
+      try { r = await api('practice_drawing', { loai, deBai: de + '\n' + veDeNote(loai, pp), tieuChi: veCrit(loai, pp), image: baiImg, anhDe: deImg }); }
       catch (e) { busyNow = false; err = e.network ? 'Mất kết nối khi AI đang chấm. Khi chờ, em giữ màn hình sáng và để nguyên trang này, rồi bấm Chấm bài vẽ lại.' : /không hợp lệ/i.test(e.message || '') && !/ảnh/i.test(e.message || '') ? 'Máy chủ đang cập nhật. Thử lại sau ít phút.' : (e.message || String(e)); if (here()) draw(); return; }
       busyNow = false; result = r;
       const phan = deTxt.trim() ? (de.length > 90 ? de.slice(0, 88) + '…' : de) : 'Đề ảnh #' + hashStr(deImg || '');
-      try { if (r.doc_duoc !== false) { const s2 = veScore(rLoai, r); const rec = window.STC_LOG && window.STC_LOG({ bai: VE_LOG + DRAW_MAIN[rLoai], phan, diem: s2.total == null ? 0 : s2.total, max: 10, soLoi: (r.loi || []).filter(Boolean).length, ten: String(ten).trim(), lop: String(lop).trim() }); lanNop = rec ? rec.lan : 0; } } catch (e) {}
-      if (!here()) { window._tlvLast = { loai, deTxt, deImg, baiImg: sentImg, result, rLoai }; toast('AI đã chấm xong bài vẽ – mở lại mục Bài vẽ – AI chấm để xem kết quả'); return; }
+      try { if (r.doc_duoc !== false) { const s2 = veScore(rLoai, r, rPp); const rec = window.STC_LOG && window.STC_LOG({ bai: VE_LOG + veOne(rLoai, rPp)[1], phan, diem: s2.total == null ? 0 : s2.total, max: 10, soLoi: (r.loi || []).filter(Boolean).length, ten: String(ten).trim(), lop: String(lop).trim() }); lanNop = rec ? rec.lan : 0; } } catch (e) {}
+      if (!here()) { window._tlvLast = { loai, pp, deTxt, deImg, baiImg: sentImg, result, rLoai, rPp }; toast('AI đã chấm xong bài vẽ – mở lại mục Bài vẽ – AI chấm để xem kết quả'); return; }
       draw(); const k = $('.vk-kq'); k && k.scrollIntoView({ behavior: 'smooth', block: 'start' });
     };
     if (ai && $('#vrv')) mountReview($('#vrv'), { MaBV: 'TL', DeBai: deTxt, DiemToiDa: 10, CoAnhDe: false }, { MaNop: 'TL', AI: ai, AIDiem: null, TrangThai: 'tuluyen' }, { baiSrc: sentImg || baiImg });
