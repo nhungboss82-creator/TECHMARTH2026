@@ -1646,3 +1646,63 @@ function cn2911ChiVe_() {
   };
 }
 try { cn2911ChiVe_(); } catch (e) { console.error('CapNhat_29_11 ChiVe: ' + e); }
+
+/* ===== Cập nhật 29/11 (11): BẢO VỆ DỮ LIỆU CÁ NHÂN (Luật BVDLCN 2025, hiệu lực 01/01/2026) =====
+ * - Bảng xếp hạng: HS chỉ thấy tên mình; tên bạn khác hiện chữ cái đầu (vd T.H.P.). GV vẫn thấy đủ.
+ * - Đăng nhập bằng mật khẩu chung PD2026 → bắt buộc đổi mật khẩu riêng; không cho đặt lại mật khẩu chung / quá dễ đoán.
+ * - Đăng ký mới phải đồng ý Thông báo bảo vệ dữ liệu; tài khoản cũ đồng ý một lần sau khi đăng nhập. Ghi vào trang tính DongY.
+ */
+var BAOMAT_V = '2026-11-29';
+function cn2911BaoMat_() {
+  if (typeof API === 'undefined') return;
+  const DEF = typeof MA_CHUNG_MAC_DINH !== 'undefined' ? String(MA_CHUNG_MAC_DINH) : 'PD2026';
+  const mask = n => String(n || '').trim().split(/\s+/).filter(Boolean).map(w => w.charAt(0).toUpperCase() + '.').join('') || 'HS';
+  const dySheet_ = () => { const ss = SpreadsheetApp.getActive(); let sh = ss.getSheetByName('DongY'); if (!sh) { sh = ss.insertSheet('DongY'); sh.appendRow(['ThoiDiem', 'VaiTro', 'MaTK', 'HoTen', 'Lop', 'Truong', 'PhienBan', 'CachDongY']); } return sh; };
+  const dyHas_ = id => { try { const sh = SpreadsheetApp.getActive().getSheetByName('DongY'); if (!sh || sh.getLastRow() < 2) return false; const v = sh.getRange(2, 3, sh.getLastRow() - 1, 5).getValues(); return v.some(r => String(r[0]) === String(id) && String(r[4]) === BAOMAT_V); } catch (e) { return false; } };
+  const dyLog_ = (role, u, how) => { try { dySheet_().appendRow([new Date(), role, role === 'hs' ? u.MaHS : u.MaGV, u.HoTen || '', u.TenLop || '', u.Truong || '', BAOMAT_V, how]); } catch (e) { console.error('DongY: ' + e); } };
+
+  /* 1. bảng xếp hạng: che tên bạn khác với HS */
+  const lb = API.leaderboard;
+  if (lb) API.leaderboard = req => {
+    const r = lb(req);
+    try { const t = auth_(req); if (t.r === 'hs' && r) { (r.top || []).forEach(x => { if (!x.la_em) { x.ten = mask(x.ten); delete x.ma; } }); } } catch (e) {}
+    return r;
+  };
+  /* 2. đăng nhập: mật khẩu chung → bắt đổi; kèm trạng thái đồng ý */
+  const lh = API.login_hs;
+  if (lh) API.login_hs = req => {
+    const s = lh(req);
+    try { const hs = rows_('HocSinh').find(r => r.MaHS === s.user.MaHS); if (hs && hash_(DEF, hs.Salt) === hs.Hash) s.user.DoiMK = true; s.user.DongY = dyHas_(s.user.MaHS); } catch (e) {}
+    return s;
+  };
+  const lgv = API.login_gv;
+  if (lgv) API.login_gv = req => { const s = lgv(req); try { s.user.DongY = dyHas_(s.user.MaGV); } catch (e) {} return s; };
+  const cp = API.change_pw;
+  if (cp) API.change_pw = req => {
+    const pw = String(req.newPw || '');
+    if (pw.toUpperCase() === DEF.toUpperCase()) throw new Error('Không được dùng mật khẩu chung ' + DEF + ' – hãy đặt mật khẩu riêng của em');
+    if (/^(.)\1+$/.test(pw) || /^(123456|1234567|12345678|123456789|654321|111111|abc123|abcdef|qwerty|password|matkhau)/i.test(pw)) throw new Error('Mật khẩu quá dễ đoán – hãy đặt mật khẩu khác (có cả chữ và số)');
+    return cp(req);
+  };
+  /* 3. đăng ký mới phải đồng ý; ghi nhận */
+  const reg = (name, role) => {
+    const f = API[name]; if (!f) return;
+    API[name] = req => {
+      if (!req || req.dongY !== true) throw new Error('Cần đánh dấu đồng ý Thông báo bảo vệ dữ liệu cá nhân để đăng ký');
+      const sh = sheet_(role === 'hs' ? 'HocSinh' : 'GiaoVien'), before = sh.getLastRow();
+      const r = f(req);
+      try { if (sh.getLastRow() > before) { const u = rows_(role === 'hs' ? 'HocSinh' : 'GiaoVien').find(x => x._r === sh.getLastRow()); if (u) dyLog_(role, u, 'khi_dang_ky'); if (r && r.user) r.user.DongY = true; } } catch (e) {}
+      return r;
+    };
+  };
+  reg('register_simple', 'hs'); reg('register_hs', 'hs'); reg('register_gv', 'gv');
+  /* tài khoản cũ: đồng ý một lần sau khi đăng nhập */
+  API.consent = req => {
+    const t = auth_(req);
+    const u = t.r === 'hs' ? rows_('HocSinh').find(r => r.MaHS === t.u) : rows_('GiaoVien').find(r => r.MaGV === t.u);
+    if (!u) throw new Error('Không tìm thấy tài khoản');
+    if (!dyHas_(t.r === 'hs' ? u.MaHS : u.MaGV)) dyLog_(t.r === 'hs' ? 'hs' : 'gv', u, 'sau_dang_nhap');
+    return { ok: true, v: BAOMAT_V };
+  };
+}
+try { cn2911BaoMat_(); } catch (e) { console.error('CapNhat_29_11 BaoMat: ' + e); }

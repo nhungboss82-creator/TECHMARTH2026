@@ -392,8 +392,9 @@ function render() {
   const [path, qs] = hash.split('?');
   renderNav(path);
   const params = new URLSearchParams(qs || '');
-  if (!DEMO && !session && !/^\/(dangnhap|dangky|dangkygv|quenmk)/.test(path)) { if (path !== '/') store.set('next', location.hash); location.hash = '#/dangnhap' + (params.get('lop') ? '?lop=' + params.get('lop') : ''); return; }
+  if (!DEMO && !session && !/^\/(dangnhap|dangky|dangkygv|quenmk|baomat)/.test(path)) { if (path !== '/') store.set('next', location.hash); location.hash = '#/dangnhap' + (params.get('lop') ? '?lop=' + params.get('lop') : ''); return; }
   if (session && session.role === 'hs' && session.user.DoiMK && path !== '/doimk') { location.hash = '#/doimk'; return; }
+  if (session && !DEMO && session.user && session.user.DongY !== true && path !== '/baomat' && path !== '/doimk') setTimeout(consentModal, 300);
   for (const [re, fn] of routes) {
     const m = re.exec(path);
     if (m) { window.scrollTo(0, 0); fn(params, ...m.slice(1).map(decodeURIComponent)); return; }
@@ -444,6 +445,36 @@ async function busy(btn, fn) {
   try { return await fn(); } finally { btn.disabled = false; btn.innerHTML = old; }
 }
 
+/* ================= 29/11: BẢO VỆ DỮ LIỆU CÁ NHÂN (Luật Bảo vệ dữ liệu cá nhân 2025, hiệu lực 01/01/2026) ================= */
+const BAOMAT_V = '2026-11-29';
+const BAOMAT_ITEMS = [
+  ['📋', 'Dữ liệu thu thập', 'Họ tên, tên đăng nhập, lớp, trường, email (nếu khai); bài làm, ảnh bài vẽ, điểm và lượt luyện tập trên app.'],
+  ['🎯', 'Mục đích', 'Chỉ để dạy học: giao bài, chấm bài, theo dõi tiến bộ. Không quảng cáo, không mua bán, không cung cấp cho bên ngoài nhà trường.'],
+  ['👀', 'Ai được xem', 'Em; giáo viên dạy lớp, trường của em; người quản trị app. Bạn khác trên bảng xếp hạng chỉ thấy chữ cái đầu tên em (vd: T.H.P.).'],
+  ['🤖', 'AI chấm bài', 'Ảnh bài vẽ, bài tự luận được gửi tới dịch vụ AI của Google (Gemini) để chấm. Em KHÔNG ghi họ tên, số điện thoại lên giấy làm bài.'],
+  ['🗄️', 'Lưu trữ, bảo mật', 'Lưu trên Google Sheets/Drive của tài khoản quản trị app, chỉ người được phân quyền mới truy cập; ảnh bài làm không chia sẻ công khai. Mật khẩu được mã hoá.'],
+  ['⏳', 'Thời gian lưu', 'Trong thời gian em học môn này; xoá khi em hoặc phụ huynh yêu cầu, hoặc khi kết thúc năm học theo quy định của nhà trường.'],
+  ['✋', 'Quyền của em và phụ huynh', 'Xem, sửa thông tin; yêu cầu xoá dữ liệu; rút lại sự đồng ý – liên hệ giáo viên bộ môn hoặc giáo viên chủ nhiệm.'],
+  ['👨‍👩‍👧', 'Học sinh dưới 16 tuổi', 'Cần cha mẹ hoặc người giám hộ biết và đồng ý cho em sử dụng app.'],
+  ['🔑', 'Em cần làm', 'Đổi mật khẩu riêng ngay lần đầu, không dùng mật khẩu chung, không cho bạn mượn tài khoản, đăng xuất khi dùng máy chung.']
+];
+const baomatHtml = () => `<div class="bm-list">${BAOMAT_ITEMS.map(([i, t, d]) => `<div class="bm-it"><span class="bm-ic">${i}</span><div><b>${t}</b><p>${d}</p></div></div>`).join('')}</div>`;
+const dyBox = gv => `<label class="chk bm-dy"><input type="checkbox" id="dy" required> <span>${gv ? 'Tôi đã đọc và đồng ý' : 'Em đã đọc, đồng ý và được cha mẹ/người giám hộ đồng ý với'} <a href="#/baomat" target="_blank" rel="noopener">Thông báo bảo vệ dữ liệu cá nhân</a></span></label>`;
+route(/^\/baomat$/, () => {
+  setView(`<a href="${session ? '#/' : '#/dangnhap'}">← Quay lại</a><h1>🔒 Thông báo bảo vệ dữ liệu cá nhân</h1>
+    <div class="card bm-card"><p class="hint" style="margin:0 0 10px">SmarttechCN 2026 · áp dụng từ ${BAOMAT_V.split('-').reverse().join('/')} · theo Luật Bảo vệ dữ liệu cá nhân 2025</p>${baomatHtml()}</div>`);
+});
+let bmOpen = false;
+function consentModal() {
+  if (bmOpen || !session || DEMO) return; bmOpen = true;
+  const hs = session.role === 'hs';
+  const ov = document.createElement('div'); ov.className = 'modal-ov';
+  ov.innerHTML = `<div class="modal-box bm-modal"><h2 style="margin:0 0 4px">🔒 Bảo vệ dữ liệu cá nhân</h2><p class="hint" style="margin:0 0 10px">Đọc kĩ trước khi tiếp tục dùng app</p>${baomatHtml()}
+    <div class="row" style="gap:8px;margin-top:12px"><button class="btn grow" id="bmok">✅ ${hs ? 'Em và cha mẹ đồng ý' : 'Tôi đồng ý'}</button><button class="btn ghost" id="bmno">Đăng xuất</button></div></div>`;
+  document.body.appendChild(ov);
+  $('#bmok', ov).onclick = async () => { const b = $('#bmok', ov); b.disabled = true; try { await api('consent', {}); session.user.DongY = true; setSession(session); ov.remove(); bmOpen = false; toast('Cảm ơn em! Đã ghi nhận đồng ý'); } catch (e) { b.disabled = false; toast(e.message || 'Chưa ghi nhận được, thử lại'); } };
+  $('#bmno', ov).onclick = () => { ov.remove(); bmOpen = false; logout(); };
+}
 /* ================= Đăng nhập / đăng ký ================= */
 route(/^\/dangnhap$/, params => {
   if (session) { location.hash = '#/'; return; }
@@ -458,7 +489,7 @@ route(/^\/dangnhap$/, params => {
         <label for="p">Mật khẩu</label><input id="p" type="password" autocomplete="current-password" required>
         <div id="msg"></div>
         <div style="margin-top:14px"><button class="btn block">Đăng nhập</button></div>
-        <p style="text-align:right;margin:10px 0 0"><a href="#/quenmk${tab === 'gv' ? '?gv=1' : ''}">Quên mật khẩu?</a></p>
+        <p style="display:flex;justify-content:space-between;margin:10px 0 0"><a href="#/baomat">🔒 Bảo vệ dữ liệu</a><a href="#/quenmk${tab === 'gv' ? '?gv=1' : ''}">Quên mật khẩu?</a></p>
       </form>
       <p class="sub" style="text-align:center">${tab === 'hs' ? `Chưa có tài khoản? <a href="#/dangky${params.get('lop') ? '?lop=' + esc(params.get('lop')) : ''}">Đăng ký tài khoản mới</a>` : 'Giáo viên mới? <a href="#/dangkygv">Đăng ký tài khoản giáo viên</a>'}</p>
     </div>`);
@@ -636,7 +667,7 @@ route(/^\/dangky$/, params => {
       <label for="sc">Trường</label><select id="sc" required><option value="">Đang tải danh sách trường…</option></select>
       <label for="lop">Lớp</label><select id="lop" required disabled><option value="">— Chọn trường trước —</option></select>
       <div class="hint">Chỉ hiện các trường đã có giáo viên đăng ký tài khoản. Mật khẩu ban đầu: <b>PD2026</b> (đổi ngay sau khi đăng ký).</div>
-      <div id="msg"></div>
+      ${dyBox(false)}<div id="msg"></div>
       <div style="margin-top:14px"><button class="btn block">Đăng ký</button></div>
     </form>
     <p class="sub" style="text-align:center"><a href="#/dangnhap">Đã có tài khoản? Đăng nhập</a></p></div>`);
@@ -672,7 +703,7 @@ route(/^\/dangky$/, params => {
     if (!$('#lop').value) return errBox($('#msg'), 'Em hãy chọn trường và lớp.');
     await busy($('#f .btn'), async () => {
       try {
-        const s = await api('register_simple', { username: $('#u').value.trim(), name: $('#n').value.trim(), code: $('#lop').value });
+        const s = await api('register_simple', { username: $('#u').value.trim(), name: $('#n').value.trim(), code: $('#lop').value, dongY: !!($('#dy') || {}).checked });
         if (s && s.pending) { $('#msg').innerHTML = `<div class="ok-box">⏳ Đã tạo tài khoản <b>${esc(s.TenDN || '')}</b> cho <b>${esc(s.HoTen || '')}</b>${s.TenLop ? ' – lớp ' + esc(s.TenLop) : ''}.<br>${esc(s.message || 'Tài khoản đang chờ thầy cô duyệt.')}</div>`; return; }
         setSession(s); flush(); toast('Đăng ký thành công! Mật khẩu ban đầu là PD2026 – em hãy đặt mật khẩu riêng.'); location.hash = '#/doimk';
       } catch (err) { errBox($('#msg'), err); }
@@ -691,7 +722,7 @@ function registerByClassCode(params) {
       <div class="hint">Chữ không dấu, số, dấu chấm hoặc gạch dưới. Em dùng tên này để đăng nhập.</div>
       <label for="em2">Gmail <span class="hint">(bắt buộc – đăng nhập bằng Gmail và tự lấy lại mật khẩu khi quên)</span></label><input id="em2" type="email" required autocomplete="email" maxlength="80" placeholder="vd: an12a3@gmail.com">
       ${schoolField('sc2', CFG.SCHOOL_DEFAULT || SCHOOLS[0])}
-      <div id="msg"></div>
+      ${dyBox(false)}<div id="msg"></div>
       <div style="margin-top:14px"><button class="btn block">Đăng ký</button></div>
     </form><p class="sub" style="text-align:center"><a href="#/dangky?cach=machung">Đăng ký bằng mã chung</a> · <a href="#/dangnhap">Đã có tài khoản? Đăng nhập</a></p></div>`);
   const check = async () => {
@@ -706,7 +737,7 @@ function registerByClassCode(params) {
     e.preventDefault();
     await busy($('#f .btn'), async () => {
       try {
-        const s = await api('register_hs', { code: $('#c').value.trim().toUpperCase(), classPw: $('#cp').value, name: $('#n').value.trim(), username: $('#u').value, email: (($('#em2') || {}).value || '').trim(), school: schoolVal('sc2') });
+        const s = await api('register_hs', { code: $('#c').value.trim().toUpperCase(), classPw: $('#cp').value, name: $('#n').value.trim(), username: $('#u').value, email: (($('#em2') || {}).value || '').trim(), school: schoolVal('sc2'), dongY: !!($('#dy') || {}).checked });
         if (s && s.pending) { $('#msg').innerHTML = `<div class="ok-box">⏳ Đã tạo tài khoản <b>${esc(s.TenDN || '')}</b> cho <b>${esc(s.HoTen || '')}</b>${s.TenLop ? ' – lớp ' + esc(s.TenLop) : ''}.<br>${esc(s.message || 'Tài khoản đang chờ thầy cô duyệt.')}</div>`; return; }
         setSession(s); toast('Đăng ký thành công! Hãy đặt mật khẩu riêng.'); location.hash = '#/doimk';
       } catch (err) { errBox($('#msg'), err); dupAccBtn($('#msg')); }
@@ -721,14 +752,14 @@ route(/^\/dangkygv$/, () => {
       ${schoolField('s', CFG.SCHOOL_DEFAULT || SCHOOLS[0])}
       <label for="e">Email</label><input id="e" type="email" required>
       <label for="p">Mật khẩu (tối thiểu 6 ký tự)</label><input id="p" type="password" required minlength="6">
-      <div id="msg"></div>
+      ${dyBox(true)}<div id="msg"></div>
       <div style="margin-top:14px"><button class="btn block">Gửi đăng ký</button></div>
     </form><p class="sub" style="text-align:center"><a href="#/dangnhap?gv=1">Quay lại đăng nhập</a></p></div>`);
   $('#f').onsubmit = async e => {
     e.preventDefault();
     await busy($('#f .btn'), async () => {
       try {
-        const s = await api('register_gv', { name: $('#n').value.trim(), school: schoolVal('s'), email: $('#e').value, password: $('#p').value });
+        const s = await api('register_gv', { name: $('#n').value.trim(), school: schoolVal('s'), email: $('#e').value, password: $('#p').value, dongY: !!($('#dy') || {}).checked });
         addSchools([schoolVal('s')]);
         if (s && s.token) { setSession(s); toast('Đăng ký thành công!'); location.hash = '#/'; }
         else ($('#f') || {}).innerHTML = '<div class="okmsg">✅ Đã gửi đăng ký. Tài khoản sẽ dùng được sau khi <b>giáo viên cùng trường</b> hoặc <b>Quản trị viên</b> duyệt. Khi được duyệt, thầy/cô đăng nhập bằng email và mật khẩu vừa tạo.</div>';

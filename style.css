@@ -1510,3 +1510,12 @@ body.modal-open{overflow:hidden}
 .vk-go:disabled{background:#cbd5e1;box-shadow:none;color:#475569;opacity:1}
 @media (max-width:640px){.vk-sub.need{flex-wrap:wrap}.vk-ask{width:calc(100% - 40px)}}
 .vk-req{font-size:11.5px;font-weight:800;color:#c2410c;background:#ffedd5;border-radius:999px;padding:2px 8px;vertical-align:middle}
+/* 29/11 bảo vệ dữ liệu cá nhân */
+.bm-list{display:grid;gap:8px}
+@media (min-width:760px){.bm-card .bm-list{grid-template-columns:1fr 1fr}}
+.bm-it{display:flex;gap:10px;align-items:flex-start;padding:9px 11px;border-radius:12px;background:var(--card);border:1px solid var(--line)}
+.bm-ic{flex:none;font-size:20px;line-height:1.2}
+.bm-it b{font-size:14px}.bm-it p{margin:2px 0 0;font-size:13px;color:var(--muted);line-height:1.45}
+.bm-modal{max-width:620px;max-height:88vh;overflow:auto}
+.bm-dy{display:flex;gap:8px;align-items:flex-start;margin:12px 0 4px;padding:10px 12px;border-radius:12px;background:#eff6ff;border:1px solid #bfdbfe;font-size:13.5px;line-height:1.45}
+.bm-dy input{margin-top:3px;flex:none;width:18px;height:18px}
