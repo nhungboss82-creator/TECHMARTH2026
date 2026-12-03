@@ -1823,10 +1823,10 @@ function cn0312ChamVe_() {
     };
   }
 
-  /* ---------- 2b. Bài vẽ dùng mô hình AI mạnh hơn (đổi bằng Thuộc tính tập lệnh GEMINI_MODEL_VE; 'off' = dùng mô hình chung);
+  /* ---------- 2b. Bài vẽ dùng mô hình AI mạnh hơn khi có khoá trả phí (Thuộc tính tập lệnh GEMINI_MODEL_VE, vd gemini-pro-latest; mặc định 'off' = dùng mô hình chung);
    *  mô hình mạnh hết lượt / lỗi → tự chuyển về mô hình chung ---------- */
   const geminiVe_ = parts => {
-    const pr = PropertiesService.getScriptProperties(), mdl = VE_MODEL_TEST_ || pr.getProperty('GEMINI_MODEL_VE') || 'gemini-pro-latest';
+    const pr = PropertiesService.getScriptProperties(), mdl = VE_MODEL_TEST_ || pr.getProperty('GEMINI_MODEL_VE') || 'off';   /* khoá AI miễn phí hiện chưa dùng được mô hình pro → mặc định dùng mô hình chung */
     if (mdl === 'off') return geminiCall_(parts);
     const k = keyOf_([{ text: 'model:' + mdl }].concat(parts)), hit = cacheGet_(k);
     if (hit) return hit;
