@@ -226,7 +226,24 @@ function matrixPick() {
 function normAns(q) { return q.t === 'T' ? String(q.a).replace(/[\s,]/g, '').toUpperCase().replace(/D/g, 'Đ') : String(q.a).trim().toUpperCase(); }
 /* 28/11/2026: câu tự luận có ảnh bài làm – lưu trong câu trả lời dạng [[ANH:mã]] */
 const ESS_RE = /\[\[ANH:([\w-]{10,})\]\]/g, essCache = {};
-const essText = r => String(r || '').replace(ESS_RE, '').trim();
+const VE_TOK = /\[\[(HUONG|PP):(\w+)\]\]/g;
+const essText = r => String(r || '').replace(ESS_RE, '').replace(VE_TOK, '').trim();
+/* 03/12/2026: câu vẽ hình chiếu – HS khai báo hướng chiếu đứng (mũi tên trên hình đề) và phương pháp chiếu, lưu kèm câu trả lời */
+const veTok = r => { const o = {}; String(r || '').replace(VE_TOK, (m, k, v) => { o[k === 'HUONG' ? 'huong' : 'pp'] = v; return m; }); return o; };
+const veTokStr = r => (String(r || '').match(VE_TOK) || []).join('');
+const veTokSet = (r, k, v) => { const o = veTok(r); o[k] = v; const base = String(r || '').replace(VE_TOK, '').replace(/\s+$/, ''); return base + (o.huong ? '[[HUONG:' + o.huong + ']]' : '') + (o.pp ? '[[PP:' + o.pp + ']]' : ''); };
+const essJoinT = (cur, t, ids) => essJoin(t, ids) + veTokStr(cur);
+const isHCVG = q => needVe(q) && /hình\s*chiếu\s*vuông\s*góc|(ba|3)\s*hình\s*chiếu|hình\s*chiếu\s*(đứng|bằng|cạnh)/i.test(plain(q.s)) && !/vẽ[^.;:]{0,40}(hình\s*cắt|mặt\s*cắt|trục\s*đo|phối\s*cảnh)/i.test(plain(q.s));
+const HG_TXT = { bl: 'nhìn vào mặt phía dưới – trái', br: 'nhìn vào mặt phía dưới – phải', tl: 'nhìn từ phía sau – trái', tr: 'nhìn từ phía sau – phải' };
+function hgPick(q, r) {
+  const t = veTok(r), m = /<img[^>]+src=["']([^"']+)["']/i.exec(String(q.s || '')), src = m ? driveImg(m[1]) : '';
+  const btn = (k, ic) => `<button type="button" class="hg-a ${k}${t.huong === k ? ' on' : ''}" data-hg="${k}" title="${HG_TXT[k]}">${ic}</button>`;
+  return `<div class="hg-pick${t.huong ? ' ok' : ''}"><div class="hg-h"><span class="vk-n${t.huong ? ' ok' : ''}">${t.huong ? '✓' : '1'}</span><b>Em vẽ hình chiếu đứng theo hướng nào?</b> <span class="hint">bấm vào mũi tên chỉ hướng em nhìn vật thể</span></div>
+    <div class="hg-row"><div class="hg-stage">${src ? `<img src="${esc(src)}" alt="Hình đề">` : '<div class="hg-box">Vật thể</div>'}${btn('tl', '↘')}${btn('tr', '↙')}${btn('bl', '↗')}${btn('br', '↖')}</div>
+      <div class="hg-side">${t.huong ? `<div class="hg-sel">Hướng em chọn: <b>${HG_TXT[t.huong]}</b></div>` : '<div class="hg-sel warn">Chưa chọn hướng chiếu</div>'}
+        <div class="hg-pp"><button type="button" data-hpp="goc1" class="${(t.pp || 'goc1') === 'goc1' ? 'on' : ''}">Góc chiếu thứ nhất</button><button type="button" data-hpp="goc3" class="${t.pp === 'goc3' ? 'on' : ''}">Góc chiếu thứ ba</button></div>
+        <div class="hint">AI chấm theo đúng hướng em chọn: hình chiếu đứng là hình em nhìn theo mũi tên.</div></div></div></div>`;
+}
 const essImgs = r => { const o = []; String(r || '').replace(ESS_RE, (m, id) => { o.push(id); return m; }); return o; };
 const essJoin = (t, ids) => (String(t || '') + (ids.length ? '\n' + ids.map(x => '[[ANH:' + x + ']]').join('\n') : '')).slice(0, 3000);
 /* 28/11/2026: ảnh bài làm có khoanh lỗi đánh số 1, 2, 3… (AI chấm trả loi_ve: [{so, anh, vi_tri:[ymin,xmin,ymax,xmax] 0–1000, mo_ta}]) */
@@ -1683,7 +1700,7 @@ function qHtml(q, a, i, review) {
   if (q.t === 'L') {
     const et = essText(r), ei = essImgs(r);
     body = review ? (review.mine ? `<div class="essay-ans"><div class="lbl">Bài làm của em</div>${et || ei.length ? esc(et) + essImgHtml(ei, false, review.marks, true) : '<i class="hint">(Bỏ trống)</i>'}</div>` : '')
-      : needVe(q) ? `<div class="ess-need">✏️ Câu này nộp <b>bài vẽ</b>, không trả lời bằng chữ: em vẽ ra giấy (dùng thước, bút chì), chụp thẳng, rõ nét rồi bấm <b>📷 Chụp / tải ảnh bài vẽ</b>. AI chấm trực tiếp trên hình vẽ. ${ei.length ? '✅ Đã có ' + ei.length + ' ảnh bài vẽ.' : '<b>Phải có ảnh bài vẽ mới nộp bài được.</b>'}</div>
+      : needVe(q) ? `${isHCVG(q) ? hgPick(q, r) : ''}<div class="ess-need">✏️ Câu này nộp <b>bài vẽ</b>, không trả lời bằng chữ: em vẽ ra giấy (dùng thước, bút chì), chụp thẳng, rõ nét rồi bấm <b>📷 Chụp / tải ảnh bài vẽ</b>. AI chấm trực tiếp trên hình vẽ. ${ei.length ? '✅ Đã có ' + ei.length + ' ảnh bài vẽ.' : '<b>Phải có ảnh bài vẽ mới nộp bài được.</b>'}</div>
         <div class="ess-img ess-ve">${essImgHtml(ei, true)}${ei.length < 3 ? '<label class="btn ess-up">📷 Chụp / tải ảnh bài vẽ<input type="file" id="essf" accept="' + FILE_ACCEPT + '" hidden></label>' : ''}</div>
         <div class="hint" id="ecount">${ei.length ? ei.length + ' ảnh bài vẽ · ' : ''}tối đa 3 ảnh · bài được AI chấm sau khi nộp</div>`
       : `<textarea class="essay" id="essay" maxlength="2800" placeholder="Nhập câu trả lời của em… (bài vẽ / viết tay: bấm “Chụp / tải ảnh bài làm” bên dưới)">${esc(et)}</textarea>
@@ -1719,7 +1736,7 @@ route(/^\/lambai$/, () => {
   let tick = null;
   const deadline = a.minutes ? a.start + a.minutes * 60000 : 0;
   const save = () => store.set(K, a);
-  const answered = id => { const q = bank.byId[id], r = a.resp[id]; return q.t === 'M' ? !!r : q.t === 'L' ? (needVe(q) ? essImgs(r).length > 0 : !!String(r || '').trim()) : (r || []).filter(Boolean).length === 4; };
+  const answered = id => { const q = bank.byId[id], r = a.resp[id]; return q.t === 'M' ? !!r : q.t === 'L' ? (needVe(q) ? essImgs(r).length > 0 && (!isHCVG(q) || !!veTok(r).huong) : !!String(r || '').trim()) : (r || []).filter(Boolean).length === 4; };
   const parts = ['M', 'T', 'L'].filter(t => a.ids.some(x => bank.byId[x].t === t));
   const draw = () => {
     const id = a.ids[a.cur], q = bank.byId[id];
@@ -1739,10 +1756,13 @@ route(/^\/lambai$/, () => {
     if (ta) ta.oninput = () => { a.resp[id] = essJoin(ta.value, essImgs(a.resp[id])); save(); $('#ecount').textContent = ta.value.length + '/3000 ký tự · bài được AI chấm sau khi nộp'; const pb = $(`.pal button[data-j="${a.cur}"]`); if (pb) pb.classList.toggle('done', !!ta.value.trim()); };
     const ef = $('#essf');
     if (ef) ef.onchange = async e => { const f = e.target.files[0]; if (!f) return; const lb = ef.closest('label'); if (lb) lb.classList.add('busy');
-      try { const img = await readAnyFile(f, 1600); const r0 = await api('upload_answer_image', { image: img }); essCache[r0.id] = img;
-        const cur = a.resp[id]; a.resp[id] = essJoin(essText(cur), essImgs(cur).concat(r0.id)); save(); toast('Đã thêm ảnh bài làm'); draw();
+      try { let img = await readAnyFile(f, 2000); if (needVe(q)) { img = await cropImg(img); if (!img) { if (lb) lb.classList.remove('busy'); ef.value = ''; return; } }
+        const r0 = await api('upload_answer_image', { image: img }); essCache[r0.id] = img;
+        const cur = a.resp[id]; a.resp[id] = essJoinT(cur, essText(cur), essImgs(cur).concat(r0.id)); save(); toast('Đã thêm ảnh bài làm'); draw();
       } catch (err) { toast(err.message || 'Không gửi được ảnh – kiểm tra mạng rồi thử lại'); if (lb) lb.classList.remove('busy'); } };
-    $$('[data-rmimg]').forEach(b => b.onclick = () => { const cur = a.resp[id]; a.resp[id] = essJoin(essText(cur), essImgs(cur).filter(x => x !== b.dataset.rmimg)); save(); draw(); });
+    $$('[data-rmimg]').forEach(b => b.onclick = () => { const cur = a.resp[id]; a.resp[id] = essJoinT(cur, essText(cur), essImgs(cur).filter(x => x !== b.dataset.rmimg)); save(); draw(); });
+    $$('[data-hg]').forEach(b => b.onclick = () => { a.resp[id] = veTokSet(a.resp[id], 'huong', b.dataset.hg); save(); draw(); });
+    $$('[data-hpp]').forEach(b => b.onclick = () => { a.resp[id] = veTokSet(a.resp[id], 'pp', b.dataset.hpp); save(); draw(); });
     loadEssImgs();
     $$('.tfb button').forEach(b => b.onclick = () => { const r = a.resp[id] || [null, null, null, null]; r[+b.dataset.k] = b.dataset.v; a.resp[id] = r; save(); draw(); });
     $('#pv').onclick = () => { a.cur--; save(); draw(); };
@@ -1752,7 +1772,9 @@ route(/^\/lambai$/, () => {
     $('#sub').onclick = () => {
       const noVe = a.ids.findIndex(x => needVe(bank.byId[x]) && !essImgs(a.resp[x]).length);
       if (noVe >= 0) { a.cur = noVe; save(); draw(); alert(`Câu ${noVe + 1} phải nộp bài vẽ (không trả lời bằng chữ): em vẽ ra giấy, bấm "📷 Chụp / tải ảnh bài vẽ" rồi mới nộp bài nhé.`); return; }
-      a.ids.forEach(x => { if (needVe(bank.byId[x]) && essText(a.resp[x])) a.resp[x] = essJoin('', essImgs(a.resp[x])); }); save();
+      const noHg = a.ids.findIndex(x => isHCVG(bank.byId[x]) && !veTok(a.resp[x]).huong);
+      if (noHg >= 0) { a.cur = noHg; save(); draw(); alert(`Câu ${noHg + 1}: em bấm vào mũi tên trên hình đề để chọn hướng em đã nhìn vật thể khi vẽ hình chiếu đứng – AI chấm theo đúng hướng đó.`); return; }
+      a.ids.forEach(x => { if (needVe(bank.byId[x]) && essText(a.resp[x])) a.resp[x] = essJoinT(a.resp[x], '', essImgs(a.resp[x])); }); save();
       const left = a.ids.length - a.ids.filter(answered).length;
       if (confirm(left ? `Em còn ${left} câu chưa làm xong. Vẫn nộp bài?` : 'Nộp bài ngay?')) finish();
     };
@@ -3189,6 +3211,7 @@ function printQR(a, svg, lops) {
 }
 /* 28/11/2026: GV xem bài làm của từng HS (đáp án đã chọn, bài tự luận kèm ảnh, nhận xét AI) */
 async function xemBaiHS(a, maHS, ten) {
+  const gvEdit = !!(a.cuaToi || (session && session.role === 'admin'));
   const old = $('#xbmodal'); if (old) old.remove();
   const m = document.createElement('div'); m.id = 'xbmodal'; m.className = 'qc-modal';
   m.innerHTML = `<div class="qc-in xb-in"><div class="qcs-h"><b>👁 Bài làm: ${esc(ten || '')}</b><button type="button" class="btn ghost sm" id="xbx">✕</button></div><div id="xbb"><div class="card empty">Đang tải…</div></div></div>`;
@@ -3214,7 +3237,8 @@ async function xemBaiHS(a, maHS, ten) {
       const t = essText(ans), im = essImgs(ans);
       const sc = tl && !tl.cho_cham ? tlScore(tl, ptsOf(a.DiemCau)[id]) : null;
       body = `<div class="essay-ans"><div class="lbl">Bài làm của HS${im.length ? ` · ${im.length} ảnh` : ' · <span class="pill warn">không có ảnh bài vẽ</span>'}</div>${t || im.length ? esc(t).replace(/\n/g, '<br>') + essImgHtml(im, false, tl && tl.loi_ve, true) : '<i class="hint">(Bỏ trống)</i>'}</div>`
-        + (tl ? (tl.cho_cham ? `<div class="hint">AI chưa chấm được: ${esc(tl.loi || '')}</div>` : `<div class="expl"><b class="t">AI chấm: ${fmt(sc.d)}/${fmt(sc.m)} điểm</b>${esc(tl.nhan_xet || '')}${loiList(tl)}${!(tl.loi_ve || []).length && (tl.y_thieu || []).length ? '<br><b>Còn thiếu:</b> ' + tl.y_thieu.map(esc).join('; ') : ''}</div>`) : '');
+        + (tl ? (tl.cho_cham ? `<div class="hint">AI chưa chấm được: ${esc(tl.loi || '')}</div>` : `<div class="expl"><b class="t">${tl.gv ? '✍️ Thầy/cô chấm' : '🤖 AI chấm'}: ${fmt(sc.d)}/${fmt(sc.m)} điểm${tl.huong_hs ? ` · <span class="pill">HS chọn hướng: ${esc(HG_TXT[tl.huong_hs] || tl.huong_hs)}</span>` : ''}</b>${tl.can_gv && !tl.gv ? '<div class="ve-note mid">⚠️ AI chưa chắc chắn với bài này – thầy/cô xem lại và sửa điểm nếu cần.</div>' : ''}${esc(tl.nhan_xet || '')}${loiList(tl)}${!(tl.loi_ve || []).length && (tl.y_thieu || []).length ? '<br><b>Còn thiếu:</b> ' + tl.y_thieu.map(esc).join('; ') : ''}</div>`) : '')
+        + (gvEdit && im.length ? `<div class="xb-gv"><label>Điểm thầy/cô chấm</label><input type="number" step="0.25" min="0" max="${sc ? sc.m : 10}" value="${sc ? sc.d : ''}" data-gvd="${esc(id)}"><input type="text" maxlength="300" placeholder="Nhận xét cho HS (không bắt buộc)" data-gvn="${esc(id)}"><button type="button" class="btn sm" data-gvs="${esc(id)}">💾 Lưu điểm</button>${needVe(q) ? `<button type="button" class="btn ghost sm" data-gvai="${esc(id)}">🤖 AI chấm lại bài này</button>` : ''}</div>` : '');
     }
     return `<div class="card xb-q"><div class="row" style="align-items:center"><b class="grow">Câu ${n}${q.t === 'T' ? ' (Đúng/Sai)' : q.t === 'L' ? ' (Tự luận)' : ''}</b>${ok === null ? '' : ok ? '<span class="pill ok">✔ Đúng</span>' : '<span class="pill bad">✘ Chưa đúng</span>'}</div><div class="xb-s">${sanitize(q.s)}</div>${body}</div>`;
   };
@@ -3226,6 +3250,13 @@ async function xemBaiHS(a, maHS, ten) {
         return miss.length && k === L.length - 1 ? `<div class="redo-box">⚠️ <b>Bài chưa đạt yêu cầu:</b> câu ${miss.join(', ')} yêu cầu vẽ nhưng HS chưa nộp ảnh bài vẽ. App đã báo em này làm lại (được thêm 1 lượt).</div>` : ''; })()}
       ${a.DanhSachCau.map((id, i) => one(id, i + 1, ans[id], tl[id])).join('')}`;
     $$('[data-xk]', m).forEach(b => b.onclick = () => { k = +b.dataset.xk; draw(); });
+    /* 03/12: GV sửa điểm câu tự luận / nhờ AI chấm lại riêng bài này */
+    $$('[data-gvs]', m).forEach(b => b.onclick = () => busy(b, async () => { const id = b.dataset.gvs, d = $(`[data-gvd="${id}"]`, m).value, nx = $(`[data-gvn="${id}"]`, m).value.trim();
+      if (d === '') { toast('Nhập điểm'); return; }
+      try { const r = await api('gv_set_essay', { maBai: a.MaBai, maHS, lan: L[k].lan, id, diem: +d, nhanXet: nx }); const x = L[k]; x.diem = r.diem; x.ans._tl = Object.assign(x.ans._tl || {}, { [id]: r.tl }); toast('Đã lưu điểm – điểm bài: ' + fmt(r.diem)); draw(); } catch (err) { toast(err.message); } }));
+    $$('[data-gvai]', m).forEach(b => b.onclick = () => busy(b, async () => { const id = b.dataset.gvai, q = bank.byId[id];
+      try { const r = await api('gv_regrade_essays', { maBai: a.MaBai, maHS, lai: true, cau: q ? [{ id: q.id, s: q.s || '', a: q.a || '', g: typeof q.e === 'string' ? q.e : '' }] : [] });
+        toast(r.xong ? 'AI đã chấm lại' : 'AI chưa chấm lại được – thử lại sau'); L = await api('assignment_answers', { maBai: a.MaBai, maHS }); k = Math.min(k, L.length - 1); draw(); } catch (err) { toast(err.message); } }));
     math($('#xbb'));
   };
   draw();
@@ -3835,6 +3866,55 @@ function dxfToImage(txt, max = 1800) {
   return c.toDataURL('image/jpeg', 0.88);
 }
 window.stcReadFile = (f, m) => readAnyFile(f, m);
+/* 03/12/2026: khung chụp bài vẽ – xoay cho đúng chiều, kéo khung chỉ lấy phần bài vẽ (bỏ tên, số điện thoại, nền bàn) */
+const loadImgEl = src => new Promise((ok, no) => { const i = new Image(); i.onload = () => ok(i); i.onerror = () => no(new Error('Không mở được ảnh')); i.src = src; });
+async function cropImg(src) {
+  let im; try { im = await loadImgEl(src); } catch (e) { return src; }
+  let rot = 0, bx = { x: 0.02, y: 0.02, w: 0.96, h: 0.96 };
+  const ov = document.createElement('div'); ov.className = 'modal-ov crop-ov';
+  ov.innerHTML = `<div class="modal-box crop-box"><div class="row" style="align-items:center"><b class="grow">📐 Căn khung bài vẽ</b><button type="button" class="btn ghost sm" data-c="x">✕</button></div>
+    <p class="hint" style="margin:4px 0 8px">① Xoay cho bản vẽ <b>đúng chiều</b> (ảnh ngang hay dọc đều được) · ② Kéo các góc khung <b>ôm sát phần bài vẽ</b> – không lấy họ tên, số điện thoại, nền bàn.</p>
+    <div class="crop-wrap"><canvas></canvas><div class="crop-r"><i data-h="nw"></i><i data-h="ne"></i><i data-h="sw"></i><i data-h="se"></i></div></div>
+    <div class="row" style="margin-top:8px;gap:6px;flex-wrap:wrap"><button type="button" class="btn ghost sm" data-c="l">⟲ Xoay trái</button><button type="button" class="btn ghost sm" data-c="r">⟳ Xoay phải</button><button type="button" class="btn ghost sm" data-c="all">Lấy cả ảnh</button><span class="spacer"></span><button type="button" class="btn" data-c="ok">✅ Dùng ảnh này</button></div></div>`;
+  document.body.appendChild(ov);
+  const cv = $('canvas', ov), wrap = $('.crop-wrap', ov), rr = $('.crop-r', ov);
+  const paint = () => {
+    const sw = rot % 180 ? im.height : im.width, sh = rot % 180 ? im.width : im.height;
+    const mw = Math.min(window.innerWidth - 48, 860), mh = Math.max(220, window.innerHeight * 0.62), k = Math.min(mw / sw, mh / sh, 1);
+    cv.width = Math.round(sw * k); cv.height = Math.round(sh * k);
+    const g = cv.getContext('2d'); g.save(); g.translate(cv.width / 2, cv.height / 2); g.rotate(rot * Math.PI / 180);
+    g.drawImage(im, -im.width * k / 2, -im.height * k / 2, im.width * k, im.height * k); g.restore();
+    rr.style.cssText = `left:${bx.x * 100}%;top:${bx.y * 100}%;width:${bx.w * 100}%;height:${bx.h * 100}%`;
+  };
+  paint();
+  let drag = null;
+  const pt = e => { const r = cv.getBoundingClientRect(); return { x: Math.max(0, Math.min(1, (e.clientX - r.left) / r.width)), y: Math.max(0, Math.min(1, (e.clientY - r.top) / r.height)) }; };
+  wrap.onpointerdown = e => { const h = e.target.dataset && e.target.dataset.h; drag = { h: h || (e.target === rr ? 'mv' : 'new'), p0: pt(e), b0: Object.assign({}, bx) }; wrap.setPointerCapture(e.pointerId); e.preventDefault(); };
+  wrap.onpointermove = e => { if (!drag) return; const p = pt(e), b = drag.b0, dx = p.x - drag.p0.x, dy = p.y - drag.p0.y, MIN = 0.08;
+    if (drag.h === 'mv') { bx.x = Math.max(0, Math.min(1 - b.w, b.x + dx)); bx.y = Math.max(0, Math.min(1 - b.h, b.y + dy)); }
+    else if (drag.h === 'new') { bx = { x: Math.min(p.x, drag.p0.x), y: Math.min(p.y, drag.p0.y), w: Math.max(MIN, Math.abs(dx)), h: Math.max(MIN, Math.abs(dy)) }; }
+    else { let x1 = b.x, y1 = b.y, x2 = b.x + b.w, y2 = b.y + b.h;
+      if (drag.h.includes('w')) x1 = Math.min(x2 - MIN, p.x); if (drag.h.includes('e')) x2 = Math.max(x1 + MIN, p.x);
+      if (drag.h.includes('n')) y1 = Math.min(y2 - MIN, p.y); if (drag.h.includes('s')) y2 = Math.max(y1 + MIN, p.y);
+      bx = { x: x1, y: y1, w: x2 - x1, h: y2 - y1 }; }
+    paint(); };
+  wrap.onpointerup = () => { drag = null; };
+  return new Promise(done => {
+    const fin = v => { ov.remove(); done(v); };
+    ov.onclick = e => { const c = e.target.closest('[data-c]'); if (!c) return; const k = c.dataset.c;
+      if (k === 'x') fin(null);
+      else if (k === 'l' || k === 'r') { rot = (rot + (k === 'r' ? 90 : 270)) % 360; bx = { x: 0.02, y: 0.02, w: 0.96, h: 0.96 }; paint(); }
+      else if (k === 'all') { bx = { x: 0, y: 0, w: 1, h: 1 }; paint(); }
+      else if (k === 'ok') {
+        const sw = rot % 180 ? im.height : im.width, sh = rot % 180 ? im.width : im.height;
+        const full = document.createElement('canvas'); full.width = sw; full.height = sh;
+        const g = full.getContext('2d'); g.translate(sw / 2, sh / 2); g.rotate(rot * Math.PI / 180); g.drawImage(im, -im.width / 2, -im.height / 2);
+        const cx = Math.round(bx.x * sw), cy = Math.round(bx.y * sh), cw = Math.max(20, Math.round(bx.w * sw)), ch = Math.max(20, Math.round(bx.h * sh));
+        const kk = Math.min(1, 1600 / Math.max(cw, ch)), out = document.createElement('canvas'); out.width = Math.round(cw * kk); out.height = Math.round(ch * kk);
+        const o = out.getContext('2d'); o.fillStyle = '#fff'; o.fillRect(0, 0, out.width, out.height); o.drawImage(full, cx, cy, cw, ch, 0, 0, out.width, out.height);
+        fin(out.toDataURL('image/jpeg', 0.9)); } };
+  });
+}
 async function readAnyFile(f, max = 1600) {
   if (!f) throw new Error('Chưa chọn tệp');
   const ext = fileExt(f), type = (f.type || '').toLowerCase();
@@ -4127,7 +4207,7 @@ route(/^\/baive\/(\w+)$/, async (params, maBV) => {
         ${n > 1 ? `<span class="bv-lan">${t.bai.map((s, i) => `<button type="button" class="${open === s.MaNop ? 'on' : ''}" data-o="${s.MaNop}" title="${dt(s.ThoiDiem)}">Lần ${n - i}</button>`).join('')}</span>` : ''}</div>
         ${open && aiQ(t.bai.find(x => x.MaNop === open)) ? `<div id="aiq" class="aiq">${aiQText(t.bai.find(x => x.MaNop === open))}</div>` : ''}
         ${open ? `<div id="rv"></div>` : `<div class="hint" style="padding:8px 0">${sending ? '<span class="tl-spin"></span> Đang gửi bài…' : 'Chưa nộp lần nào.'}</div>`}</section>`);
-    const pick = async f => { if (!f) return; try { img = await readAnyFile(f); draw(); } catch (err) { toast(err.message || 'Không đọc được tệp'); } };
+    const pick = async f => { if (!f) return; try { const c = await cropImg(await readAnyFile(f, 2000)); if (c) { img = c; draw(); } } catch (err) { toast(err.message || 'Không đọc được tệp'); } };
     if ($('#cam')) $('#cam').onchange = e => pick(e.target.files[0]);
     if ($('#file')) $('#file').onchange = e => pick(e.target.files[0]);
     const z = $('#hsimg');
@@ -4303,7 +4383,7 @@ route(/^\/tuluyenve$/, async () => {
     if ($('#vten')) { $('#vten').oninput = e => { ten = e.target.value; store.set('tlv_ten', ten); }; $('#vlop').oninput = e => { lop = e.target.value; store.set('tlv_lop', lop); }; }
     $('#vdt').oninput = e => { deTxt = e.target.value; };
     const set = (id, v) => { if (id === 'vde') deImg = v; else { baiImg = v; } err = ''; draw(); };
-    const take = async (id, f) => { if (!f) return; const z = $('#' + id); z && z.classList.add('loading'); try { set(id, await readAnyFile(f)); } catch (e) { z && z.classList.remove('loading'); if (e.text && id === 'vde') { deTxt = e.text; draw(); toast('Đã lấy nội dung đề bài từ tệp'); } else toast(e.message || 'Không đọc được tệp'); } };
+    const take = async (id, f) => { if (!f) return; const z = $('#' + id); z && z.classList.add('loading'); try { const v = await readAnyFile(f, id === 'vbai' ? 2000 : 1600); if (id === 'vbai') { const c = await cropImg(v); if (!c) { z && z.classList.remove('loading'); return; } set(id, c); } else set(id, v); } catch (e) { z && z.classList.remove('loading'); if (e.text && id === 'vde') { deTxt = e.text; draw(); toast('Đã lấy nội dung đề bài từ tệp'); } else toast(e.message || 'Không đọc được tệp'); } };
     $$('[data-cam],[data-file]').forEach(i => i.onchange = e => take(i.dataset.cam || i.dataset.file, e.target.files[0]));
     ['vde', 'vbai'].forEach(id => {
       const z = $('#' + id); if (!z) return;
