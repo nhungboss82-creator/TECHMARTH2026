@@ -2220,3 +2220,70 @@ function cn0312ChamVe_() {
   });
 }
 try { cn0312ChamVe_(); } catch (e) { console.error('CapNhat_03_12 ChamVe: ' + e); }
+
+/* ===== Cập nhật 03/12 (14): HỌC SINH BẮT BUỘC ĐĂNG KÍ GMAIL (xác nhận bằng mã 6 số) ĐỂ TỰ LẤY LẠI MẬT KHẨU =====
+   hs_email_code {email}: gửi mã 6 số tới Gmail em khai (hết hạn 15 phút, 1 phút gửi 1 lần).
+     Hết hạn mức gửi thư trong ngày của Google → lưu luôn Gmail (không chặn HS), trả {saved, user}.
+   hs_email_verify {email, code}: đúng mã → lưu Gmail, trả hồ sơ HS mới.
+   Một Gmail chỉ dùng cho một tài khoản HS (để đăng nhập/lấy lại mật khẩu bằng Gmail không nhầm người). */
+function cn0312Gmail_() {
+  const norm = e => {
+    const s = String(e || '').trim().toLowerCase();
+    if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(s)) throw new Error('Gmail không hợp lệ, ví dụ đúng: an123@gmail.com');
+    if (s.length > 80) throw new Error('Gmail quá dài');
+    return s;
+  };
+  const me = req => { const t = auth_(req, 'hs'); const u = rows_('HocSinh').find(r => r.MaHS === t.u); if (!u) throw new Error('Tài khoản không còn tồn tại'); return u; };
+  const taken = (email, maHS) => rows_('HocSinh').some(r => r.MaHS !== maHS && String(r.Email || '').trim().toLowerCase() === email);
+  const pub = u => (typeof publicHs_ === 'function' ? publicHs_(u) : { MaHS: u.MaHS, TenDN: u.TenDN, HoTen: u.HoTen, MaLop: u.MaLop, TenLop: u.TenLop, Khoi: String(u.Khoi), Truong: u.Truong, DoiMK: Number(u.DoiMK) === 1, Email: u.Email || '' });
+  const save = (u, email) => withLock_(() => {
+    if (taken(email, u.MaHS)) throw new Error('Gmail này đã được dùng cho một tài khoản khác. Em hãy dùng Gmail của riêng em.');
+    try { ensureCols_('HocSinh'); } catch (e) {}
+    update_('HocSinh', u._r, { Email: email });
+    return pub(Object.assign(u, { Email: email }));
+  });
+  const H = (s, k) => Utilities.base64Encode(Utilities.computeDigest(Utilities.DigestAlgorithm.SHA_256, k + '|' + s));
+  const app = typeof APP_NAME !== 'undefined' ? APP_NAME : 'SmarttechCN 2026';
+
+  API.hs_email_code = req => {
+    const u = me(req), email = norm(req.email);
+    if (taken(email, u.MaHS)) throw new Error('Gmail này đã được dùng cho một tài khoản khác. Em hãy dùng Gmail của riêng em.');
+    const cache = CacheService.getScriptCache(), key = 'EV_' + u.MaHS;
+    const old = cache.get(key);
+    if (old) { const o = JSON.parse(old); if (o.e === email && Date.now() - o.t < 60000) throw new Error('Mã vừa được gửi tới ' + email + '. Em mở hộp thư (xem cả mục Thư rác/Quảng cáo) hoặc chờ 1 phút rồi gửi lại.'); }
+    let quota = 100; try { quota = MailApp.getRemainingDailyQuota(); } catch (e) {}
+    if (quota < 5) return { saved: true, user: save(u, email) };   // hết hạn mức gửi thư hôm nay: lưu luôn để HS không bị chặn
+    const code = String(Math.floor(100000 + Math.random() * 900000));
+    try {
+      MailApp.sendEmail({ to: email, name: app, subject: app + ' – Mã xác nhận Gmail: ' + code,
+        htmlBody: '<div style="font-family:Arial,sans-serif;font-size:15px;line-height:1.6">Xin chào <b>' + String(u.HoTen || '') + '</b>,<br>'
+          + 'Em vừa đăng kí Gmail này cho tài khoản <b>' + u.TenDN + '</b> trên ' + app + '.<br>Mã xác nhận của em là:'
+          + '<div style="font-size:30px;font-weight:bold;letter-spacing:6px;color:#1d4ed8;margin:12px 0">' + code + '</div>'
+          + 'Mã có hiệu lực trong <b>15 phút</b>. Sau khi xác nhận, nếu quên mật khẩu em bấm <b>Quên mật khẩu?</b> ở trang đăng nhập để nhận mã đặt lại qua Gmail này.<br><br>'
+          + 'Nếu em không thực hiện việc này, hãy bỏ qua email.</div>' });
+    } catch (e) {
+      if (/quota|limit|Service invoked too many/i.test(String(e))) return { saved: true, user: save(u, email) };
+      throw new Error('Không gửi được thư tới ' + email + '. Em kiểm tra lại Gmail đã gõ đúng chưa.');
+    }
+    cache.put(key, JSON.stringify({ e: email, h: H(code, key), n: 0, t: Date.now() }), 900);
+    return { sent: true, to: email };
+  };
+
+  API.hs_email_verify = req => {
+    const u = me(req), email = norm(req.email);
+    const cache = CacheService.getScriptCache(), key = 'EV_' + u.MaHS, raw = cache.get(key);
+    if (!raw) throw new Error('Mã đã hết hạn hoặc chưa được gửi. Em bấm "Gửi mã" lại.');
+    const s = JSON.parse(raw);
+    if (s.e !== email) throw new Error('Gmail đã đổi so với lúc gửi mã. Em bấm "Gửi mã" lại.');
+    if (s.n >= 5) { cache.remove(key); throw new Error('Nhập sai quá 5 lần. Em bấm "Gửi mã" để nhận mã mới.'); }
+    if (H(String(req.code || '').trim(), key) !== s.h) { s.n++; cache.put(key, JSON.stringify(s), 900); throw new Error('Mã chưa đúng (còn ' + (5 - s.n) + ' lần thử).'); }
+    const user = save(u, email);
+    cache.remove(key);
+    return { saved: true, user };
+  };
+
+  /* Hồ sơ: đổi Gmail phải qua bước xác nhận ở trên; update_profile không còn tự đổi/xoá Gmail */
+  const up = API.update_profile;
+  if (up) API.update_profile = req => { const r = Object.assign({}, req); delete r.email; return up(r); };
+}
+try { cn0312Gmail_(); } catch (e) { console.error('CapNhat_03_12 Gmail: ' + e); }
