@@ -6035,7 +6035,7 @@ const HC = (() => {
 /* ---------- cảnh 3D: vật thể, 3 mặt phẳng chiếu, chiếu và lật mặt phẳng ---------- */
 function HCScene(canvas, opt) {
   const ctx = canvas.getContext('2d');
-  const st = { yaw: 0.62, pitch: 0.42, zoom: 1, t: 0, p: 1, show: opt.show || 'object' };   // show: object | planes | project | unfold; p: tiến trình chiếu (0→1)
+  const st = { yaw: 0.62, pitch: 0.42, zoom: 1, t: 0, p: 1, show: opt.show || 'object', xray: !!opt.xray };   // show: object | planes | project | unfold; p: tiến trình chiếu (0→1)
   let praf = 0, phase = 0;
   const clamp01 = x => Math.max(0, Math.min(1, x));
   const PIDX = { front: 0, top: 1, side: 2 };
@@ -6130,7 +6130,7 @@ function HCScene(canvas, opt) {
     const drawObj = () => {
       if (objA <= 0) return;
       const V = [Math.sin(st.yaw) * Math.cos(st.pitch), Math.cos(st.yaw) * Math.cos(st.pitch), -Math.sin(st.pitch)];
-      hcPaint(ctx, Wc | 0, Hc | 0, O.F, P, V, dp, { alpha: objA, k });
+      hcPaint(ctx, Wc | 0, Hc | 0, O.F, P, V, dp, st.xray ? { alpha: objA, fillAlpha: objA * 0.45, color: [0.86, 0.94, 1], white: true, k, hidden: true, hidDash: false, hidCol: '#3b2a0c', hidLw: 1.6, hidAlpha: 0.45 } : { alpha: objA, k, white: true });
     };
     const drawRays = () => {
       if (st.show !== 'project' && !(st.show === 'unfold' && t < 0.05)) return;
@@ -6174,6 +6174,12 @@ function HCScene(canvas, opt) {
     if (st.show === 'object' || (showPl && t < 0.05)) { const { W, D, H } = O; arrow([W * 0.5, -2.6, H * 0.45], [W * 0.5, -0.4, H * 0.45], '#6b2f0a', st.show === 'object' ? 'Hướng chiếu từ trước' : ''); }
     if (showPl && m === 3) drawPlanes();
     if (showPl) labels();
+    if (st.xray && objA > 0) {   // chú thích chế độ trong suốt
+      const tx = 'Chế độ trong suốt – nhìn xuyên qua vật thể';
+      ctx.font = `700 ${Math.round(12.5 * dp)}px system-ui,sans-serif`; const tw = ctx.measureText(tx).width + 16 * dp;
+      ctx.globalAlpha = 0.92; ctx.fillStyle = '#1e3a8a'; ctx.beginPath(); ctx.roundRect ? ctx.roundRect(10 * dp, 10 * dp, tw, 24 * dp, 12 * dp) : ctx.rect(10 * dp, 10 * dp, tw, 24 * dp); ctx.fill();
+      ctx.globalAlpha = 1; ctx.fillStyle = '#fff'; ctx.fillText(tx, 18 * dp, 27 * dp);
+    }
   };
   const fit = () => { const r = canvas.getBoundingClientRect(), d = window.devicePixelRatio || 1; canvas.width = Math.max(200, r.width * d); canvas.height = Math.max(200, r.height * d); draw(); };
   let drag = null; const pts = new Map();
@@ -6209,6 +6215,7 @@ function HCScene(canvas, opt) {
     view(yaw, pitch) { anim({ yaw, pitch }, 600); },
     setT(t) { st.t = t; if (t > 0) st.show = 'unfold'; draw(); },
     iso() { anim({ yaw: 0.62, pitch: 0.42 }, 600); },
+    xray(on) { st.xray = on == null ? !st.xray : !!on; draw(); return st.xray; },
     destroy() { cancelAnimationFrame(raf); cancelAnimationFrame(praf); window.removeEventListener('resize', fit); }
   };
 }
@@ -6245,8 +6252,9 @@ function hcLayoutHtml(O, m, o = {}) {
 }
 
 route(/^\/hcvg$/, params => {
-  const OBJ = HC.OBJ;
-  let tab = (params && params.get('tab')) || 'g1', oi = 0, sc = null, step = 'object';
+  /* bỏ Hình 1 (Khối bậc vát), Hình 7 (Giá đỡ H.9.10), Hình 12 (Khối có hốc vuông), Hình 14 (Khối có lỗ và một rãnh) – 03/12/2026 */
+  const OBJ = HC.OBJ.filter(o => !['bacvat', 'giado910', 'hocvuong', 'loranh1'].includes(o.id));
+  let tab = (params && params.get('tab')) || 'g1', oi = 0, sc = null, step = 'object', xray = false;
   let qs = [], qi = 0, qm = 1, slots = {}, held = null, done = false, score = 0, cards = [];
   const TABS = [['g1', '①', 'Góc chiếu thứ nhất'], ['g3', '②', 'Góc chiếu thứ ba'], ['ss', '③', 'So sánh'], ['lt', '④', 'Luyện tập']];
   // giao diện toàn màn hình, không cuộn (cập nhật 10/11/2026)
@@ -6292,7 +6300,7 @@ route(/^\/hcvg$/, params => {
           <canvas id="hc3d" class="hc3d"></canvas>
           <div class="hvctl">
             ${step === 'unfold' ? `<label class="hvrange">Lật <input id="tt" type="range" min="0" max="100" value="100"></label><button class="btn ghost sm" id="replay">▶ Lật lại</button>` : step === 'project' ? '<button class="btn ghost sm" id="reproj">▶ Chiếu lại</button><span class="hvhint">Lần lượt: đứng → bằng → cạnh</span>' : '<span class="hvhint">🖱️ Kéo để xoay · cuộn để phóng to</span>'}
-            <span class="grow"></span><button class="btn ghost sm" id="iso">↺ Góc nhìn ban đầu</button><button class="btn ghost sm" id="fr">👁 Từ trước</button><button class="btn ghost sm" id="lf">⬅ Từ trái</button><button class="btn ghost sm" id="rt">➡ Từ phải</button><button class="btn ghost sm" id="tp">⬇ Từ trên</button><button class="btn ghost sm" id="bk">↩ Từ sau</button></div>
+            <span class="grow"></span><button class="btn ghost sm" id="iso">↺ Hình gốc</button><button class="btn ghost sm${xray ? ' on' : ''}" id="xr" title="Làm vật thể trong suốt để nhìn xuyên thấy phần bị che">🔍 Trong suốt</button><button class="btn ghost sm" id="fr">👁 Từ trước</button><button class="btn ghost sm" id="lf">⬅ Từ trái</button><button class="btn ghost sm" id="rt">➡ Từ phải</button><button class="btn ghost sm" id="tp">⬇ Từ trên</button><button class="btn ghost sm" id="bk">↩ Từ sau</button></div>
         </section>
         <aside class="hvinfo">
           <div class="hvmeth"><span>${m === 1 ? 'Phương pháp chiếu góc thứ nhất' : 'Phương pháp chiếu góc thứ ba'}</span><b>Hình ${oi + 1}. ${esc(hcShort(O.ten))}</b></div>
@@ -6303,16 +6311,19 @@ route(/^\/hcvg$/, params => {
         </aside>
       </div>`);
     bindTop();
-    sc = HCScene($('#hc3d'), { obj: O, m, show: step === 'unfold' ? 'planes' : step, onT: t => { const r = $('#tt'); if (r) r.value = Math.round(t * 100); } });
+    sc = HCScene($('#hc3d'), { obj: O, m, xray, show: step === 'unfold' ? 'planes' : step, onT: t => { const r = $('#tt'); if (r) r.value = Math.round(t * 100); } });
     if (step === 'unfold') setTimeout(() => sc && sc.unfold(), 350);
     if (step === 'project') { sc.project(); if ($('#reproj')) $('#reproj').onclick = () => sc.project(); }
     $$('[data-step]').forEach(b => b.onclick = () => { step = b.dataset.step; draw(); });
     if ($('#next')) $('#next').onclick = () => { step = step === 'object' ? 'planes' : step === 'planes' ? 'project' : 'unfold'; draw(); };
     if ($('#tt')) $('#tt').oninput = e => sc.setT(+e.target.value / 100);
     if ($('#replay')) $('#replay').onclick = () => { sc.set({ show: 'planes', t: 0 }); sc.iso(); setTimeout(() => sc.unfold(), 700); };
-    $('#iso').onclick = () => sc.iso(); $('#fr').onclick = () => sc.view(0, 0);
-    $('#lf').onclick = () => sc.view(Math.PI / 2, 0); $('#rt').onclick = () => sc.view(-Math.PI / 2, 0);
-    $('#tp').onclick = () => sc.view(0, 1.5707); $('#bk').onclick = () => sc.view(Math.PI, 0);
+    // nhìn theo hướng vuông góc: tự bật trong suốt để thấy phần khuất; về góc nhìn ban đầu thì tắt
+    const setX = on => { xray = sc.xray(on); $('#xr').classList.toggle('on', xray); };
+    $('#xr').onclick = () => setX(!xray);
+    $('#iso').onclick = () => { setX(false); sc.iso(); }; $('#fr').onclick = () => { setX(true); sc.view(0, 0); };
+    $('#lf').onclick = () => { setX(true); sc.view(Math.PI / 2, 0); }; $('#rt').onclick = () => { setX(true); sc.view(-Math.PI / 2, 0); };
+    $('#tp').onclick = () => { setX(true); sc.view(0, 1.5707); }; $('#bk').onclick = () => { setX(true); sc.view(Math.PI, 0); };
   };
   /* ---- So sánh ---- */
   const drawSS = () => {
@@ -6354,7 +6365,7 @@ route(/^\/hcvg$/, params => {
       bindTop(); $('#again').onclick = startLT; $('#nxo').onclick = () => { oi = (oi + 1) % OBJ.length; startLT(); }; return;
     }
     const q = qs[qi], nx = `<button class="btn block" id="nx" style="margin-top:10px">${qi < qs.length - 1 ? 'Câu tiếp →' : 'Xem kết quả'}</button>`;
-    const model = `<div><canvas id="hc3d" class="hc3d" style="height:260px"></canvas><div class="row" style="gap:6px;margin-top:6px;flex-wrap:wrap"><button class="btn ghost sm" data-v="iso">Trục đo</button><button class="btn ghost sm" data-v="fr">Từ trước</button><button class="btn ghost sm" data-v="tp">Từ trên</button><button class="btn ghost sm" data-v="lf">Từ trái</button></div>
+    const model = `<div><canvas id="hc3d" class="hc3d" style="height:260px"></canvas><div class="row" style="gap:6px;margin-top:6px;flex-wrap:wrap"><button class="btn ghost sm" data-v="iso">Trục đo</button><button class="btn ghost sm" data-v="fr">Từ trước</button><button class="btn ghost sm" data-v="tp">Từ trên</button><button class="btn ghost sm" data-v="lf">Từ trái</button><button class="btn ghost sm" data-v="xr">🔍 Trong suốt</button></div>
       </div>`;
     let body;
     if (q.kd === 'g1' || q.kd === 'g3') {
@@ -6377,7 +6388,7 @@ route(/^\/hcvg$/, params => {
       <div class="qcard">${body}</div>`);
     bindTop();
     sc = HCScene($('#hc3d'), { obj: O, m: q.m || 1, show: 'object' });
-    $$('[data-v]').forEach(b => b.onclick = () => ({ iso: () => sc.iso(), fr: () => sc.view(0, 0), tp: () => sc.view(0, 1.5707), lf: () => sc.view(Math.PI / 2, 0) })[b.dataset.v]());
+    $$('[data-v]').forEach(b => b.onclick = () => ({ iso: () => sc.iso(), fr: () => sc.view(0, 0), tp: () => sc.view(0, 1.5707), lf: () => sc.view(Math.PI / 2, 0), xr: () => b.classList.toggle('on', sc.xray()) })[b.dataset.v]());
     $$('[data-card]').forEach(b => b.onclick = () => { q.held = q.held === b.dataset.card ? null : b.dataset.card; drawLT(); });
     $$('[data-slot]').forEach(b => b.onclick = () => { if (done) return; const p = b.dataset.slot; if (q.held) { q.slots[p] = q.held; q.held = null; } else if (q.slots[p]) delete q.slots[p]; drawLT(); });
     if ($('#ck')) $('#ck').onclick = () => { const need = HCQ.NEED(q.m); q.ok = ['mid', 'above', 'below', 'left', 'right'].every(p => (q.slots[p] || null) === (need[p] || null)); if (q.ok) score++; done = true; drawLT(); };
@@ -6407,7 +6418,7 @@ function hcPaint(ctx, w, h, faces, P, V, dp, o = {}) {
   let B = hcPaint.buf;
   if (!B || B.w !== w || B.h !== h) B = hcPaint.buf = { w, h, img: ctx.createImageData(w, h), dep: new Float32Array(w * h), ids: new Int32Array(w * h), cv: Object.assign(document.createElement('canvas'), { width: w, height: h }) };
   const { img, dep, ids } = B, px = img.data; dep.fill(Infinity); px.fill(0); ids.fill(0);
-  const Lt = [0.35, -0.6, 0.72], ln = Math.hypot(...Lt), base = o.color || [1, 0.85, 0.52];
+  const Lt = [0.35, -0.6, 0.72], ln = Math.hypot(...Lt), base = o.color || (o.white ? [1, 1, 1] : [1, 0.85, 0.52]);   // Bài 9: vật thể màu trắng
   const hs = Math.max(6, Math.round(7 * dp)), hw = Math.max(1, Math.round(1.3 * dp));
   const front = o.front || (f => f.n[0] * V[0] + f.n[1] * V[1] + f.n[2] * V[2] < -1e-3);
   const vis = [];
@@ -6420,7 +6431,7 @@ function hcPaint(ctx, w, h, faces, P, V, dp, o = {}) {
     const A = Q[0], Bq = Q[i1], C = Q[i2], bx = Bq[0] - A[0], by = Bq[1] - A[1], cx = C[0] - A[0], cy = C[1] - A[1], det = bx * cy - cx * by;
     const ga = ((Bq[2] - A[2]) * cy - (C[2] - A[2]) * by) / det, gb = (bx * (C[2] - A[2]) - cx * (Bq[2] - A[2])) / det;
     const dAt = (x, y) => A[2] + ga * (x - A[0]) + gb * (y - A[1]);
-    const lam = Math.max(0, (f.n[0] * Lt[0] + f.n[1] * Lt[1] + f.n[2] * Lt[2]) / ln), cc = 178 + 70 * lam;
+    const lam = Math.max(0, (f.n[0] * Lt[0] + f.n[1] * Lt[1] + f.n[2] * Lt[2]) / ln), cc = o.white ? 196 + 56 * lam : 178 + 70 * lam;
     const R = o.draft ? 255 : f.cut ? 252 : cc * base[0], G = o.draft ? 255 : f.cut ? 214 : cc * base[1], Bc = o.draft ? 255 : f.cut ? 200 : cc * base[2], HC0 = o.draft ? 30 : 150, HC1 = o.draft ? 41 : 36, HC2 = o.draft ? 59 : 36;
     let y0 = Infinity, y1 = -Infinity; Q.forEach(q => { y0 = Math.min(y0, q[1]); y1 = Math.max(y1, q[1]); });
     y0 = Math.max(0, Math.floor(y0)); y1 = Math.min(h - 1, Math.ceil(y1));
@@ -6442,18 +6453,18 @@ function hcPaint(ctx, w, h, faces, P, V, dp, o = {}) {
   });
   B.cv.getContext('2d').putImageData(img, 0, 0);
   const al = o.alpha == null ? 1 : o.alpha;
-  ctx.globalAlpha = al; ctx.drawImage(B.cv, 0, 0); ctx.globalAlpha = 1;
-  const bias = o.bias != null ? o.bias : Math.max(0.15, 5 * dp / (o.k || 40));
+  ctx.globalAlpha = o.fillAlpha == null ? al : o.fillAlpha; ctx.drawImage(B.cv, 0, 0); ctx.globalAlpha = 1;
+  const bias = o.bias != null ? o.bias : o.white ? Math.max(0.02, 2 * dp / (o.k || 40)) : Math.max(0.15, 5 * dp / (o.k || 40));
   let own1 = 0, own2 = 0;
   const seen = (sx, sy, d) => { const x = sx | 0, y = sy | 0; let mn = Infinity; for (let yy = y - 1; yy <= y + 1; yy++) for (let xx = x - 1; xx <= x + 1; xx++) if (xx >= 0 && yy >= 0 && xx < w && yy < h) { const id = yy * w + xx, fid = ids[id]; if (fid && (fid === own1 || fid === own2)) return true; mn = Math.min(mn, dep[id]); } return d <= mn + bias; };
-  ctx.globalAlpha = al; ctx.strokeStyle = o.edge || '#3b2a0c'; ctx.lineWidth = (o.lw || 2.3) * dp; ctx.lineCap = 'round'; ctx.lineJoin = 'round'; ctx.beginPath();
-  const HID = [];
+  ctx.globalAlpha = al; ctx.strokeStyle = o.edge || '#3b2a0c'; ctx.lineWidth = (o.lw || 2.3) * dp; ctx.lineCap = 'round'; ctx.lineJoin = 'round';
+  const HID = [], vp = new Path2D();   // nét thấy gom vào vp, vẽ sau nét khuất để nét liền luôn nằm trên
   const seg = (a, b, onlyHid) => {
     const A = P(a), Bp = P(b), n = Math.max(2, Math.ceil(Math.hypot(Bp[0] - A[0], Bp[1] - A[1]) / (2 * dp)));
     let on = false, hs0 = null, last = null;
     for (let s = 0; s <= n; s++) {
       const t = s / n, x = A[0] + (Bp[0] - A[0]) * t, y = A[1] + (Bp[1] - A[1]) * t, v = seen(x, y, A[2] + (Bp[2] - A[2]) * t);
-      if (!onlyHid) { if (v && !on) { ctx.moveTo(x, y); on = true; } else if (v) ctx.lineTo(x, y); else on = false; }
+      if (!onlyHid) { if (v && !on) { vp.moveTo(x, y); on = true; } else if (v) vp.lineTo(x, y); else on = false; }
       if (o.hidden) { if (!v) { if (!hs0) hs0 = [x, y]; last = [x, y]; } else if (hs0) { HID.push([hs0, last]); hs0 = null; } }
     }
     if (hs0) HID.push([hs0, last]);
@@ -6463,12 +6474,16 @@ function hcPaint(ctx, w, h, faces, P, V, dp, o = {}) {
   if (!o.front) { own1 = own2 = 0; faces.forEach(f => { if (Math.abs(f.n[0] * V[0] + f.n[1] * V[1] + f.n[2] * V[2]) <= 1e-3) f.edges.forEach(([a, b]) => seg(a, b)); }); }
   faces.forEach(f => f.sil && f.sil.forEach(s => { if (front(f) !== front(s.g)) { own1 = idx.get(f); own2 = idx.get(s.g) || 0; seg(s.a, s.b); } }));
   if (o.hidden) { own1 = own2 = 0; faces.forEach(f => { if (!vis.includes(f)) f.edges.forEach(([a, b]) => seg(a, b, true)); }); }
-  ctx.stroke();
   if (HID.length) {
-    ctx.lineWidth = 1.3 * dp; ctx.setLineDash([5 * dp, 3.5 * dp]); ctx.beginPath();
-    HID.forEach(([p, q]) => { if (Math.hypot(q[0] - p[0], q[1] - p[1]) > 3 * dp) { ctx.moveTo(p[0], p[1]); ctx.lineTo(q[0], q[1]); } });
-    ctx.stroke(); ctx.setLineDash([]);
+    ctx.lineWidth = 7 * dp; ctx.setLineDash([]);   // độ rộng tạm để dò nét đứt trùng nét liền
+    ctx.strokeStyle = o.hidCol || o.edge || '#3b2a0c'; ctx.lineWidth = (o.hidLw || 1.3) * dp; ctx.beginPath();
+    const hk = new Set();   // một cạnh khuất thuộc 2 mặt chỉ vẽ 1 lần (2 nét đứt lệch pha trông như nét liền)
+    HID.forEach(([p, q]) => { if (Math.hypot(q[0] - p[0], q[1] - p[1]) <= 3 * dp) return; const k = [p, q].map(v => Math.round(v[0] / 3) + ',' + Math.round(v[1] / 3)).sort().join('|'); if (hk.has(k)) return; hk.add(k);
+      if ([0.2, 0.5, 0.8].every(t => ctx.isPointInStroke(vp, p[0] + (q[0] - p[0]) * t, p[1] + (q[1] - p[1]) * t))) return;   // trùng nét liền thì bỏ
+      ctx.moveTo(p[0], p[1]); ctx.lineTo(q[0], q[1]); });
+    ctx.lineWidth = (o.hidLw || 1.3) * dp; if (o.hidDash !== false) ctx.setLineDash([6 * dp, 4 * dp]); ctx.globalAlpha = al * (o.hidAlpha || 1); ctx.stroke(); ctx.setLineDash([]); ctx.globalAlpha = al;
   }
+  ctx.strokeStyle = o.edge || '#3b2a0c'; ctx.lineWidth = (o.lw || 2.3) * dp; ctx.stroke(vp);
   ctx.globalAlpha = 1;
   return vis;
 }
