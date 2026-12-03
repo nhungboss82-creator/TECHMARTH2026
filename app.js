@@ -377,7 +377,7 @@ let tabDot = 0;
 function setTabDot(n) { tabDot = n; const d = $('#tabbar [data-dot]'); if (d) { d.textContent = n > 9 ? '9+' : n; d.hidden = !n; } }
 function renderNav(path) {
   const nav = $('#tabbar'); if (!nav) return;
-  const focus = /^\/(lambai|dangnhap|dangky|dangkygv|quenmk|doimk|cham\/)/.test(path) || (!session && !DEMO);
+  const focus = /^\/(lambai|dangnhap|dangky|dangkygv|quenmk|doimk|gmail|cham\/)/.test(path) || (!session && !DEMO);
   document.body.classList.toggle('focus', focus);
   const items = isGV()
     ? [['#/gv', 'grid', 'Trang chủ', /^\/(gv|hcvg|hcat|hctd|hcpc|hinhchieu|gocchieu|trochoi|sgk|thitn|k11b18|k11b19|k11b20|k12b8|k12b9|k12b10|k12b15|k12b16|k12b17|k12b19|k12b20|k12b21|k12b22|k12b23|k10b13|k10b14|k10b15)$|^\/gv\/(matran|sinhde|dethi|baive|thietke|aisoancau|themcau|nganhang|thitn)/], ['#/gv/lop', 'home', 'Các lớp', /^\/gv\/(lop|hs|taolop)/], ['#/gv/diem', 'chart', 'Điểm', /^\/gv\/diem/], ['#/gv/giaobai', 'send', 'Giao bài', /^\/gv\/(giaobai|baigiao|bai\/)/]]
@@ -419,6 +419,8 @@ function render() {
   const params = new URLSearchParams(qs || '');
   if (!DEMO && !session && !/^\/(dangnhap|dangky|dangkygv|quenmk|baomat)/.test(path)) { if (path !== '/') store.set('next', location.hash); location.hash = '#/dangnhap' + (params.get('lop') ? '?lop=' + params.get('lop') : ''); return; }
   if (session && session.role === 'hs' && session.user.DoiMK && path !== '/doimk') { location.hash = '#/doimk'; return; }
+  // 03/12: HS bắt buộc đăng kí Gmail (để tự lấy lại mật khẩu). Mất mạng thì để sau; không chen ngang khi đang làm bài.
+  if (session && !DEMO && session.role === 'hs' && !session.user.Email && navigator.onLine && !/^\/(gmail|doimk|baomat|lambai|ketquabai|chonlop)/.test(path)) { if (path !== '/') store.set('next', location.hash); location.hash = '#/gmail'; return; }
   if (session && !DEMO && session.user && session.user.DongY !== true && path !== '/baomat' && path !== '/doimk') setTimeout(consentModal, 300);
   for (const [re, fn] of routes) {
     const m = re.exec(path);
@@ -843,7 +845,7 @@ route(/^\/$/, params => {
       window._hsInfoAt = Date.now();
       api('my_info').then(r => {
         const o = session.user, n = r.user;
-        if (o.MaLop !== n.MaLop || o.Truong !== n.Truong || o.TenLop !== n.TenLop || o.HoTen !== n.HoTen) {
+        if (o.MaLop !== n.MaLop || o.Truong !== n.Truong || o.TenLop !== n.TenLop || o.HoTen !== n.HoTen || (n.Email !== undefined && (o.Email || '') !== (n.Email || ''))) {
           session.user = Object.assign({}, o, n, { DoiMK: o.DoiMK && n.DoiMK }); setSession(session);
           if (!n.MaLop) location.hash = '#/chonlop'; else if (location.hash === '#/' || location.hash === '') render();
         }
@@ -2027,6 +2029,55 @@ route(/^\/chonlop$/, async () => {
   };
 });
 
+/* 03/12: HS đăng kí / đổi Gmail – xác nhận bằng mã 6 số gửi về Gmail */
+route(/^\/gmail$/, async params => {
+  if (!session || session.role !== 'hs') { location.hash = '#/'; return; }
+  const doi = params.get('doi') === '1';
+  const done = u => {
+    session.user = Object.assign({}, session.user, u); setSession(session);
+    toast('Đã lưu Gmail ' + session.user.Email);
+    const nx = store.get('next', null); store.del('next');
+    location.hash = doi ? '#/hoso' : (nx && !/gmail/.test(nx) ? nx : '#/');
+  };
+  if (!doi && !session.user.Email) {
+    setView('<div class="auth"><h1>Đăng kí Gmail</h1><div class="card"><p class="hint">Đang kiểm tra tài khoản…</p></div></div>');
+    try { const i = await api('my_info'); if (i && i.user && i.user.Email) { done(i.user); return; } } catch (e) {}
+  }
+  let email = '', to = '';
+  const draw = (msg) => {
+    setView(`<div class="auth"><h1>${doi ? 'Đổi Gmail' : 'Đăng kí Gmail của em'}</h1>
+      <p class="sub">${doi ? 'Nhập Gmail mới, hệ thống gửi <b>mã 6 số</b> để xác nhận.' : 'Em cần đăng kí Gmail <b>của chính em</b> trước khi dùng app. Khi quên mật khẩu, em bấm <b>Quên mật khẩu?</b> để nhận mã đặt lại qua Gmail này – không cần nhờ thầy cô.'}</p>
+      <form class="card" id="f">
+        <label for="em">Gmail</label><input id="em" type="email" required autocomplete="email" autocapitalize="none" maxlength="80" placeholder="vd: an123@gmail.com" value="${esc(email)}" ${to ? 'disabled' : ''}>
+        ${to ? `<p class="hint" style="margin-top:10px">📩 Đã gửi mã tới <b>${esc(to)}</b>. Em mở Gmail (xem cả mục <b>Thư rác / Quảng cáo</b>) và nhập mã:</p>
+          <label for="cd">Mã xác nhận (6 số)</label><input id="cd" type="text" inputmode="numeric" maxlength="6" required autocomplete="one-time-code" style="letter-spacing:6px;font-size:20px;text-align:center">` : ''}
+        <div id="msg">${msg || ''}</div>
+        <div class="row" style="margin-top:14px;gap:8px"><button class="btn">${to ? 'Xác nhận' : 'Gửi mã'}</button>${to ? '<button type="button" class="btn ghost" id="lai">Đổi Gmail / gửi lại mã</button>' : ''}${doi ? '<a class="btn ghost" href="#/hoso">Huỷ</a>' : ''}</div>
+      </form>
+      <p class="hint">Chỉ dùng Gmail của em (không dùng chung với bạn). Gmail chỉ dùng để lấy lại mật khẩu, không hiện cho bạn khác.</p></div>`);
+    if ($('#lai')) $('#lai').onclick = () => { to = ''; draw(); };
+    $('#f').onsubmit = async e => {
+      e.preventDefault();
+      await busy($('#f .btn'), async () => {
+        try {
+          if (!to) {
+            email = $('#em').value.trim().toLowerCase();
+            if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)) throw new Error('Gmail chưa đúng, ví dụ: an123@gmail.com');
+            if (session.user.Email && email === String(session.user.Email).toLowerCase()) throw new Error('Đây là Gmail em đang dùng');
+            const r = await api('hs_email_code', { email });
+            if (r.saved) { done(r.user); return; }
+            to = r.to; draw(); setTimeout(() => $('#cd') && $('#cd').focus(), 50);
+          } else {
+            const r = await api('hs_email_verify', { email, code: $('#cd').value.trim() });
+            done(r.user);
+          }
+        } catch (err) { errBox($('#msg'), err); }
+      });
+    };
+  };
+  draw();
+});
+
 route(/^\/hoso$/, () => {
   if (!session || session.role !== 'hs') { location.hash = '#/'; return; }
   const u = session.user;
@@ -2035,8 +2086,8 @@ route(/^\/hoso$/, () => {
     <label>Lớp</label>${u.MaLop ? `<input type="text" value="${esc(u.TenLop + ' (khối ' + u.Khoi + ')')}" disabled>` : '<a class="btn ghost sm" href="#/chonlop">🏫 Em chưa có lớp – chọn lớp</a>'}
     <label for="n">Họ và tên</label><input id="n" type="text" required maxlength="60" value="${esc(u.HoTen)}">
     ${schoolField('s', u.Truong)}
-    <label for="em">Gmail <span class="hint">(để đăng nhập và lấy lại mật khẩu khi quên)</span></label><input id="em" type="email" maxlength="80" value="${esc(u.Email || '')}" placeholder="vd: an123@gmail.com">
-    ${u.Email ? '' : '<div class="hint">⚠️ Em chưa có email: nếu quên mật khẩu sẽ phải nhờ thầy cô đặt lại.</div>'}
+    <label>Gmail <span class="hint">(để đăng nhập và tự lấy lại mật khẩu khi quên)</span></label>
+    <div class="row" style="gap:8px;align-items:center"><input type="text" value="${esc(u.Email || 'Chưa có')}" disabled style="flex:1"><a class="btn ghost sm" href="#/gmail?doi=1">✉️ ${u.Email ? 'Đổi Gmail' : 'Đăng kí Gmail'}</a></div>
     <div id="msg"></div><div class="row" style="margin-top:14px"><button class="btn">Lưu thay đổi</button><a class="btn ghost" href="#/doimk">Đổi mật khẩu</a></div></form>
     <p class="hint">Em tự cập nhật được họ tên, trường, Gmail và mật khẩu. Lớp và tên đăng nhập do thầy/cô quản lý.</p></div>`);
   bindSchool('s');
@@ -2045,7 +2096,7 @@ route(/^\/hoso$/, () => {
     await busy($('#f .btn'), async () => {
       try {
         const oldSk = schKey(session.user.Truong);
-        session.user = await api('update_profile', { name: $('#n').value.trim(), school: schoolVal('s'), email: $('#em').value.trim() }); setSession(session);
+        session.user = Object.assign({}, session.user, await api('update_profile', { name: $('#n').value.trim(), school: schoolVal('s') })); setSession(session);
         ($('#msg') || {}).innerHTML = '<div class="okmsg">Đã lưu thông tin tài khoản' + (schKey(session.user.Truong) !== oldSk ? '. Em đã đổi trường: nếu lớp hiện tại không thuộc trường mới, hãy <a href="#/chonlop">chọn lại lớp</a>.' : '') + '</div>';
       }
       catch (err) { errBox($('#msg'), err); }
