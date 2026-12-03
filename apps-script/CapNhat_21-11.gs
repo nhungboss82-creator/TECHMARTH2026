@@ -1745,6 +1745,18 @@ function cn0312ChamVe_() {
   const canVe_ = s => /(^|[\s.:;(])(hãy\s+)?vẽ\s+(lại\s+)?(các\s+|ba\s+|3\s+|đủ\s+)?(hình|bản vẽ|sơ đồ)|(^|[\s.:;(])(vẽ|tìm|tình|xác định|biểu diễn)\s+(các\s+|ba\s+|3\s+|đủ\s+)?hình\s+chiếu/i.test(String(s || ''));
   const driveIds_ = html => { const o = []; String(html || '').replace(/drive\.google\.com\/(?:file\/d\/|open\?id=|uc\?(?:export=\w+&)?id=)([\w-]{20,})/g, (m, a) => { if (o.indexOf(a) < 0) o.push(a); return m; }); return o; };
   const pic_ = id => { try { return imagePart_(id); } catch (e) { return null; } };
+  /* hình trong nội dung câu không nằm trên Drive: <img src="https://…"> hoặc ảnh nhúng data: */
+  const extPics_ = html => { const o = [];
+    String(html || '').replace(/<img[^>]+src=["']([^"']+)["']/gi, (m, u) => {
+      if (o.length >= 2 || /drive\.google\.com/.test(u)) return m;
+      try {
+        const d = /^data:(image\/(?:jpeg|png|webp|gif));base64,(.+)$/.exec(u);
+        if (d) o.push({ inline_data: { mime_type: d[1], data: d[2] } });
+        else if (/^https:\/\//.test(u)) { const g = /lh3\.googleusercontent\.com\/d\/([\w-]{20,})/.exec(u); const p = g ? pic_(g[1]) : null;
+          if (p) o.push(p); else { const b = UrlFetchApp.fetch(u, { muteHttpExceptions: true }); if (b.getResponseCode() === 200 && /^image\//.test(String(b.getBlob().getContentType()))) o.push({ inline_data: { mime_type: b.getBlob().getContentType(), data: Utilities.base64Encode(b.getBlob().getBytes()) } }); } }
+      } catch (e) {}
+      return m; });
+    return o; };
   const parse_ = s => { try { const o = JSON.parse(String(s || '')); return o && typeof o === 'object' ? o : null; } catch (e) { return null; } };
   const r4_ = x => Math.round((Number(x) || 0) * 4) / 4;
 
@@ -1752,7 +1764,8 @@ function cn0312ChamVe_() {
   const LUAT = [
     'QUY TẮC BẮT BUỘC KHI CHẤM BÀI VẼ (ưu tiên cao hơn mọi hướng dẫn khác):',
     '1) NHẬN DẠNG TỪNG HÌNH CHIẾU THEO KÍCH THƯỚC, KHÔNG THEO VỊ TRÍ: hình chiếu đứng thể hiện chiều DÀI × chiều CAO; hình chiếu bằng thể hiện chiều DÀI × chiều RỘNG; hình chiếu cạnh thể hiện chiều CAO × chiều RỘNG. Học sinh ĐƯỢC TỰ CHỌN hướng chiếu đứng (mặt nào của vật thể làm mặt trước), không bắt buộc giống đáp án mẫu. Trước hết xác định hướng chiếu đứng em đã chọn từ chính bài vẽ, ghi vào "huong_chieu_dung", rồi mới kiểm tra hai hình còn lại theo hướng đó.',
-    '2) XÉT VỊ TRÍ BẰNG QUAN HỆ DÓNG: hình chiếu đứng và hình chiếu bằng cùng chiều dài (dóng thẳng theo cột dọc); hình chiếu đứng và hình chiếu cạnh cùng chiều cao (dóng thẳng theo hàng ngang); hình chiếu bằng và hình chiếu cạnh cùng chiều rộng. Góc chiếu thứ nhất: hình chiếu bằng ở DƯỚI, hình chiếu cạnh ở BÊN PHẢI hình chiếu đứng. Góc chiếu thứ ba: hình chiếu bằng ở TRÊN, hình chiếu cạnh ở BÊN TRÁI. Các hình dóng đúng và đúng chỗ theo phương pháp (tính theo hướng chiếu đứng em đã chọn) thì bố trí là ĐÚNG.',
+    '2) CÁCH KIỂM TRA BỐ TRÍ (làm đúng thứ tự): (a) GIẢ ĐỊNH em bố trí đúng theo phương pháp đã chọn – góc chiếu thứ nhất: hình ở vị trí trên – trái là hình chiếu đứng, hình cùng hàng bên phải là hình chiếu cạnh, hình cùng cột bên dưới là hình chiếu bằng (góc chiếu thứ ba: hình chiếu bằng ở trên, hình chiếu cạnh bên trái); (b) tìm xem có MỘT hướng chiếu đứng nào (nhìn vật thể từ trước, sau, trái hoặc phải) làm cho ba hình đó đúng là ba hình chiếu của vật thể không, đối chiếu chiều dài – cao – rộng chung giữa các hình; (c) CÓ → bố trí ĐÚNG, ghi hướng đó vào "huong_chieu_dung" và chấm hình dạng từng hình theo hướng đó; (d) chỉ khi KHÔNG có hướng nào thoả mới kết luận em đặt sai vị trí.',
+    '2b) QUAN HỆ DÓNG: hình chiếu đứng và hình chiếu bằng cùng chiều dài (dóng thẳng theo cột dọc); hình chiếu đứng và hình chiếu cạnh cùng chiều cao (dóng thẳng theo hàng ngang); hình chiếu bằng và hình chiếu cạnh cùng chiều rộng. Góc chiếu thứ nhất: hình chiếu bằng ở DƯỚI, hình chiếu cạnh ở BÊN PHẢI hình chiếu đứng. Góc chiếu thứ ba: hình chiếu bằng ở TRÊN, hình chiếu cạnh ở BÊN TRÁI. Các hình dóng đúng và đúng chỗ theo phương pháp (tính theo hướng chiếu đứng em đã chọn) thì bố trí là ĐÚNG.',
     '3) ẢNH CHỤP NGANG HAY DỌC ĐỀU ĐƯỢC: ảnh có thể bị xoay 90° hoặc 180°. Hãy xoay hình trong đầu cho bố cục hợp lí (chữ, khung tên nếu có đọc xuôi) rồi mới xét vị trí TƯƠNG ĐỐI giữa các hình; không bắt lỗi vì ảnh bị xoay. Toạ độ "vi_tri" vẫn tính trên ảnh như đang thấy.',
     '4) CHỈ BÁO LỖI VỊ TRÍ / KÍCH THƯỚC KHI CHẮC CHẮN: trước khi ghi "sai vị trí", "đổi chỗ", "sai kích thước" phải đo lại cạnh chung giữa hai hình và thử cả các hướng chiếu đứng khác; chỉ cần một cách hiểu làm bài đúng thì KHÔNG ghi lỗi đó. Bài vẽ tay được phép lệch kích thước, độ thẳng hàng khoảng 15%.',
     '5) NÉT VẼ: kiểm tra loại nét (cạnh thấy nét liền đậm; cạnh khuất nét đứt; đường tâm, trục đối xứng nét gạch chấm mảnh) và độ ĐỒNG ĐỀU: các nét cùng loại có độ đậm, độ dày tương đối như nhau trên cả bản vẽ hay chưa – ghi "net_dong_deu": true/false và "net_nhan_xet" (1 câu ngắn). Phân biệt nét liền đậm – liền mảnh khó thấy qua ảnh nên chỉ nhắc nhở, trừ tối đa 0,25 điểm.',
@@ -1820,7 +1833,14 @@ function cn0312ChamVe_() {
   };
 
   /* ---------- 4. Bảng tiêu chí câu vẽ (thang 10, quy về điểm GV đặt) ---------- */
-  const loaiOf_ = s => /hình\s*cắt|mặt\s*cắt/i.test(s) ? 'hinhcat' : /trục\s*đo/i.test(s) ? 'trucdo' : /phối\s*cảnh/i.test(s) ? 'phoicanh' : 'hinhchieu';
+  /* loại bài theo YÊU CẦU VẼ (đề thường cho hình chiếu trục đo rồi yêu cầu vẽ hình chiếu vuông góc) */
+  const loaiOf_ = s => { s = String(s || '');
+    if (/vẽ[^.;:]{0,40}(hình\s*cắt|mặt\s*cắt)/i.test(s)) return 'hinhcat';
+    if (/hình\s*chiếu\s*vuông\s*góc|(ba|3)\s*hình\s*chiếu|hình\s*chiếu\s*(đứng|bằng|cạnh)/i.test(s)) return 'hinhchieu';
+    if (/vẽ[^.;:]{0,40}trục\s*đo/i.test(s)) return 'trucdo';
+    if (/vẽ[^.;:]{0,40}phối\s*cảnh/i.test(s)) return 'phoicanh';
+    if (/hình\s*cắt|mặt\s*cắt/i.test(s)) return 'hinhcat';
+    return 'hinhchieu'; };
   const NET = 'loại nét đúng (cạnh thấy liền đậm, cạnh khuất nét đứt, đường tâm/trục gạch chấm mảnh); các nét cùng loại tương đối đồng đều – chưa đều chỉ nhắc nhở';
   const TC = {
     hinhchieu: [['Bố trí các hình chiếu', 1, 'đúng vị trí theo phương pháp chiếu, dóng thẳng: đứng – bằng cùng chiều dài, đứng – cạnh cùng chiều cao, bằng – cạnh cùng chiều rộng (HS tự chọn hướng chiếu đứng; ảnh ngang/dọc đều được)'],
@@ -1874,6 +1894,7 @@ function cn0312ChamVe_() {
     const parts = [{ text: prompt }];
     const deIds = driveIds_(q.NoiDungCau).concat(String(q.HinhAnh || '').trim() ? [String(q.HinhAnh).trim()] : []).filter((x, i, a) => a.indexOf(x) === i).slice(0, 2);
     deIds.forEach(id => { const p = pic_(id); if (p) parts.push({ text: 'HÌNH CỦA ĐỀ (vật thể cần vẽ):' }, p); });
+    if (!deIds.length) extPics_(q.NoiDungCau).forEach(p => parts.push({ text: 'HÌNH CỦA ĐỀ (vật thể cần vẽ):' }, p));
     driveIds_(String(q.DapAnDung || '') + ' ' + String(q.GiaiThich || '')).slice(0, 1).forEach(id => { const p = pic_(id); if (p) parts.push({ text: 'ẢNH ĐÁP ÁN MẪU của giáo viên (chỉ để đối chiếu, học sinh được chọn hướng chiếu đứng khác):' }, p); });
     let n = 0;
     anh.forEach(a => { const p = pic_(a); if (p) { n++; parts.push({ text: 'ẢNH BÀI LÀM CỦA HỌC SINH – ảnh số ' + n + ' (toạ độ vi_tri tính trên ảnh này):' }, p); } });
