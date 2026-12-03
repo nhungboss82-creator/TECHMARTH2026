@@ -241,11 +241,11 @@ const HG_AI = { bl: 'em đứng TRƯỚC vật thể, nhìn TỪ TRÁI SANG PH�
 function hgHtml(src, t) {
   t = t || {};
   const btn = (k, ic, lb) => `<button type="button" class="hg-a ${k}${t.huong === k ? ' on' : ''}" data-hg="${k}" title="${HG_TXT[k]}"><span class="hg-ar">${ic}</span><span class="hg-lb">${lb}</span></button>`;
-  return `<div class="hg-pick${t.huong ? ' ok' : ''}"><div class="hg-h"><span class="vk-n${t.huong ? ' ok' : ''}">${t.huong ? '✓' : '1'}</span><b>Em đứng trước vật thể, nhìn theo hướng nào?</b> <span class="hint">bấm 1 mũi tên – hình em nhìn thấy là hình chiếu đứng</span></div>
+  return `<div class="hg-pick${t.huong ? ' ok' : ''}"><div class="hg-h"><span class="vk-n${t.huong ? ' ok' : ''}">${t.huong ? '✓' : '1'}</span><b>Chọn hướng chiếu</b></div>
     <div class="hg-row"><div class="hg-stage">${src ? `<img src="${esc(src)}" alt="Hình đề">` : '<div class="hg-box">Vật thể</div>'}${btn('bl', '➜', 'Trái → phải')}${btn('br', '⬅', 'Phải → trái')}</div>
       <div class="hg-side">${t.huong ? `<div class="hg-sel">Hướng em chọn: <b>${HG_TXT[t.huong]}</b></div>` : '<div class="hg-sel warn">Chưa chọn hướng chiếu</div>'}
         <div class="hg-pp"><button type="button" data-hpp="goc1" class="${(t.pp || 'goc1') === 'goc1' ? 'on' : ''}">Góc chiếu thứ nhất</button><button type="button" data-hpp="goc3" class="${t.pp === 'goc3' ? 'on' : ''}">Góc chiếu thứ ba</button></div>
-        <div class="hint">AI chấm theo đúng hướng em chọn: hình chiếu đứng là hình em nhìn theo mũi tên.</div></div></div></div>`;
+</div></div></div>`;
 }
 const essImgs = r => { const o = []; String(r || '').replace(ESS_RE, (m, id) => { o.push(id); return m; }); return o; };
 const essJoin = (t, ids) => (String(t || '') + (ids.length ? '\n' + ids.map(x => '[[ANH:' + x + ']]').join('\n') : '')).slice(0, 3000);
