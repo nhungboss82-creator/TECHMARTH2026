@@ -1737,10 +1737,11 @@ try { cn2911BoXepHang_(); } catch (e) { console.error('CapNhat_29_11 BoXepHang: 
  * - gv_regrade_essays: GV chấm lại câu vẽ của một bài giao; delete_question: không xoá câu đang dùng trong bài giao.
  * - update_assignment / update_drawing_task: GV sửa bài đã giao (tên, lớp, giờ mở, hạn nộp, thời gian làm, số lần làm).
  */
-var CUR_ESS_ = null, VE_MODEL_TEST_ = null;
+var CUR_ESS_ = null, VE_MODEL_TEST_ = null, CUR_VE_HUONG_ = null;
 function cn0312ChamVe_() {
   if (typeof API === 'undefined') return;
   if (typeof SHEETS !== 'undefined' && SHEETS.BaiGiao && SHEETS.BaiGiao.indexOf('DapAnVe') < 0) SHEETS.BaiGiao.push('DapAnVe');
+  if (typeof SHEETS !== 'undefined' && SHEETS.NopVe && SHEETS.NopVe.indexOf('HuongVe') < 0) SHEETS.NopVe.push('HuongVe');
   const RE = /\[\[ANH:([\w-]{10,})\]\]/g;
   const imgs_ = s => { const o = []; String(s || '').replace(RE, (m, a) => { o.push(a); return m; }); return o; };
   const canVe_ = s => /(^|[\s.:;(])(hãy\s+)?vẽ\s+(lại\s+)?(các\s+|ba\s+|3\s+|đủ\s+)?(hình|bản vẽ|sơ đồ)|(^|[\s.:;(])(vẽ|tìm|tình|xác định|biểu diễn)\s+(các\s+|ba\s+|3\s+|đủ\s+)?hình\s+chiếu/i.test(String(s || ''));
@@ -1812,6 +1813,10 @@ function cn0312ChamVe_() {
     geminiCall_ = function (parts) {
       const hasImg = Array.isArray(parts) && parts.some(p => p && p.inline_data);
       if (!hasImg) return gc.apply(this, arguments);
+      const hv = CUR_VE_HUONG_; CUR_VE_HUONG_ = null;
+      if (hv && parts[0] && typeof parts[0].text === 'string' && HUONG[hv.huong]) {
+        parts = [{ text: parts[0].text + '\nHƯỚNG CHIẾU ĐỨNG HỌC SINH ĐÃ CHỌN (bắt buộc dùng, không tự đoán hướng khác): ' + HUONG[hv.huong] + '. Phương pháp: ' + (hv.pp === 'goc3' ? 'góc chiếu thứ ba' : 'góc chiếu thứ nhất') + '. Chấm hai bước: từ ảnh đề tự hình dung ba hình chiếu đúng theo hướng này, rồi so từng hình em vẽ với hình đúng; hình khác đường bao là sai.' }].concat(parts.slice(1));
+      }
       const k = keyOf_(parts), hit = cacheGet_(k);
       if (hit) return hit;
       const r = gc.apply(this, arguments);
@@ -1850,9 +1855,27 @@ function cn0312ChamVe_() {
     return geminiCall_(parts);
   };
 
+  /* ---------- 2c. Bài vẽ được giao: hướng chiếu đứng HS chọn (cột NopVe.HuongVe "huong|pp") ---------- */
+  if (typeof imagePart_ === 'function') {
+    const ip = imagePart_;
+    imagePart_ = function (id) {
+      const r = ip.apply(this, arguments);
+      try { const nv = rows_('NopVe').find(x => x.AnhId === id && String(x.HuongVe || '')); if (nv) { const a = String(nv.HuongVe).split('|'); CUR_VE_HUONG_ = { huong: a[0], pp: a[1] || 'goc1' }; } } catch (e) {}
+      return r;
+    };
+  }
+  const sd = API.submit_drawing;
+  if (sd) API.submit_drawing = req => {
+    const h = ['bl', 'br', 'tl', 'tr'].indexOf(req && req.huong) >= 0 ? req.huong : '';
+    const r = sd(req);
+    if (h && r && r.MaNop) { try { ensureCols_('NopVe'); const row = rows_('NopVe').find(x => x.MaNop === r.MaNop); if (row) update_('NopVe', row._r, { HuongVe: h + '|' + (req.pp === 'goc3' ? 'goc3' : 'goc1') }); } catch (e) {} }
+    return r;
+  };
+
   /* ---------- 3. Hai ảnh có phải cùng một bài vẽ (chụp lại, chưa sửa)? ---------- */
   const sameDrawing_ = (a, b) => {
     if (!a || !b) return false;
+    CUR_VE_HUONG_ = null;
     try {
       const r = geminiCall_([{ text: 'Hai ảnh dưới đây là ảnh chụp bài vẽ tay của cùng một học sinh ở hai lần nộp. Cho biết đây có phải CÙNG MỘT bài vẽ, chỉ chụp lại (khác góc chụp, ánh sáng, ảnh ngang/dọc, cắt khung) mà KHÔNG sửa, thêm hay xoá nét nào. Bài đã được sửa hoặc vẽ lại (thêm/bớt nét, đổi hình, đổi vị trí hình) là KHÁC. Trả lời DUY NHẤT JSON: {"cung_bai": true, "khac_biet": "…"}' },
         { text: 'ẢNH LẦN TRƯỚC:' }, a, { text: 'ẢNH LẦN NÀY:' }, b]);

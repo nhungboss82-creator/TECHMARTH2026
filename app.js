@@ -235,8 +235,11 @@ const veTokSet = (r, k, v) => { const o = veTok(r); o[k] = v; const base = Strin
 const essJoinT = (cur, t, ids) => essJoin(t, ids) + veTokStr(cur);
 const isHCVG = q => needVe(q) && /hình\s*chiếu\s*vuông\s*góc|(ba|3)\s*hình\s*chiếu|hình\s*chiếu\s*(đứng|bằng|cạnh)/i.test(plain(q.s)) && !/vẽ[^.;:]{0,40}(hình\s*cắt|mặt\s*cắt|trục\s*đo|phối\s*cảnh)/i.test(plain(q.s));
 const HG_TXT = { bl: 'nhìn vào mặt phía dưới – trái', br: 'nhìn vào mặt phía dưới – phải', tl: 'nhìn từ phía sau – trái', tr: 'nhìn từ phía sau – phải' };
-function hgPick(q, r) {
-  const t = veTok(r), m = /<img[^>]+src=["']([^"']+)["']/i.exec(String(q.s || '')), src = m ? driveImg(m[1]) : '';
+function hgPick(q, r) { const m = /<img[^>]+src=["']([^"']+)["']/i.exec(String(q.s || '')); return hgHtml(m ? driveImg(m[1]) : '', veTok(r)); }
+/* hướng chiếu đứng: 4 mũi tên quanh hình đề (dùng chung cho câu vẽ bài giao, bài vẽ được giao, tự luyện) */
+const HG_AI = { bl: 'mũi tên ở góc dưới bên trái hình đề, chỉ chéo lên sang phải – nhìn thẳng vào mặt đứng của vật thể quay về phía dưới-trái trong hình đề', br: 'mũi tên ở góc dưới bên phải hình đề, chỉ chéo lên sang trái – nhìn thẳng vào mặt đứng quay về phía dưới-phải trong hình đề', tl: 'mũi tên ở góc trên bên trái hình đề, chỉ chéo xuống sang phải – nhìn vật thể từ phía sau bên trái', tr: 'mũi tên ở góc trên bên phải hình đề, chỉ chéo xuống sang trái – nhìn vật thể từ phía sau bên phải' };
+function hgHtml(src, t) {
+  t = t || {};
   const btn = (k, ic) => `<button type="button" class="hg-a ${k}${t.huong === k ? ' on' : ''}" data-hg="${k}" title="${HG_TXT[k]}">${ic}</button>`;
   return `<div class="hg-pick${t.huong ? ' ok' : ''}"><div class="hg-h"><span class="vk-n${t.huong ? ' ok' : ''}">${t.huong ? '✓' : '1'}</span><b>Em vẽ hình chiếu đứng theo hướng nào?</b> <span class="hint">bấm vào mũi tên chỉ hướng em nhìn vật thể</span></div>
     <div class="hg-row"><div class="hg-stage">${src ? `<img src="${esc(src)}" alt="Hình đề">` : '<div class="hg-box">Vật thể</div>'}${btn('tl', '↘')}${btn('tr', '↙')}${btn('bl', '↗')}${btn('br', '↖')}</div>
@@ -4188,6 +4191,8 @@ route(/^\/baive\/(\w+)$/, async (params, maBV) => {
   const t = (list || []).find(x => x.MaBV === maBV);
   if (!t) { errBox(V, 'Không tìm thấy bài vẽ'); return; }
   let img = null, open = t.bai.length ? t.bai[0].MaNop : null, sending = false, deSrc = null, pumping = false;
+  /* 03/12: bài hình chiếu vuông góc – HS chọn hướng chiếu đứng trên hình đề trước khi vẽ, AI chấm theo đúng hướng đó */
+  const needHg = t.Loai === 'hinhchieu'; let hg = store.get('hg_' + maBV, {});
   const here = () => location.hash.indexOf('#/baive/' + maBV) === 0;
   const pump = async () => {
     if (pumping) return; pumping = true;
@@ -4214,14 +4219,14 @@ route(/^\/baive\/(\w+)$/, async (params, maBV) => {
     setView(`<a href="#/">← Trang chủ</a><h1 class="bv-h1">${isTK ? '💡 ' : '✏️ '}${esc(t.TieuDe)}</h1>
       <div class="bv-steps">
         <section class="card bv-st"><div class="bv-sh"><span class="lt-n done">1</span><b>Đề bài</b><span class="pill">${esc(isTK ? 'Thiết kế kĩ thuật' : t.LoaiTen)}</span>${t.HanNop ? `<span class="hint">hạn ${dt(t.HanNop)}</span>` : ''}</div>
-          <div class="bv-de">${t.CoAnhDe ? (deSrc ? `<img src="${deSrc}" alt="Ảnh đề bài" class="de-img">` : '<div class="hint">Đang tải ảnh đề…</div>') : ''}<div class="bv-de-t">${esc(t.DeBai)}</div></div></section>
+          <div class="bv-de">${needHg ? (t.CoAnhDe && !deSrc ? '<div class="hint">Đang tải ảnh đề…</div>' : hgHtml(deSrc || '', hg)) : t.CoAnhDe ? (deSrc ? `<img src="${deSrc}" alt="Ảnh đề bài" class="de-img">` : '<div class="hint">Đang tải ảnh đề…</div>') : ''}<div class="bv-de-t">${esc(t.DeBai)}</div></div></section>
         <section class="card bv-st"><div class="bv-sh"><span class="lt-n ${n ? 'done' : ''}">2</span><b>Nộp bài làm</b><span class="bv-cnt${out ? ' out' : ''}">Đã nộp <b>${Math.min(n, max)}/${max}</b> lần</span></div>
           ${t.lamLai && t.lamLai.ly_do && !late ? `<div class="redo-box">⚠️ <b>Bài chưa đạt yêu cầu${t.lamLai.con ? ' – em làm lại nhé.' : '.'}</b> ${esc(t.lamLai.ly_do || '')}</div>` : ''}
           ${late ? '<div class="hint">Đã hết hạn nộp.</div>' : out ? `<div class="hint">Em đã nộp đủ ${max}/${max} lần cho bài này.</div>` : `
           <div class="bv-pick">${DEV.pc ? '' : '<label class="btn">📷 Chụp ảnh<input id="cam" type="file" accept="image/*" capture="environment" hidden></label>'}
             <label class="btn ${DEV.pc ? '' : 'ghost'}">${DEV.pc ? '📁 Chọn tệp' : '🖼️ Ảnh / tệp'}<input id="file" type="file" accept="${FILE_ACCEPT}" hidden></label></div>
           <div id="hsimg" class="imgdrop imgdrop-lite bv-drop${DEV.pc ? ' pc' : ''}" tabindex="0">${img ? `<img src="${img}" alt="Ảnh bài vẽ">` : `<span class="vk-ph">✏️</span>${DEV.pc ? `<span class="vk-kb">Kéo thả · ${kbPaste()}</span>` : ''}`}</div>${inAppNote()}
-          <div id="msg"></div><button class="btn block" id="send" ${img && !sending ? '' : 'disabled'}>${sending ? '📤 Đang gửi bài…' : '📤 Nộp bài – AI chấm'}</button>`}</section>
+          <div id="msg"></div><button class="btn block" id="send" ${img && !sending && (!needHg || hg.huong) ? '' : 'disabled'}>${sending ? '📤 Đang gửi bài…' : needHg && !hg.huong ? '🔒 Chọn hướng chiếu đứng ở bước 1' : '📤 Nộp bài – AI chấm'}</button>`}</section>
       </div>
       <section class="card bv-st bv-kq"><div class="bv-sh"><span class="lt-n ${n ? 'done' : ''}">3</span><b>Kết quả AI chấm</b>
         ${n > 1 ? `<span class="bv-lan">${t.bai.map((s, i) => `<button type="button" class="${open === s.MaNop ? 'on' : ''}" data-o="${s.MaNop}" title="${dt(s.ThoiDiem)}">Lần ${n - i}</button>`).join('')}</span>` : ''}</div>
@@ -4235,11 +4240,14 @@ route(/^\/baive\/(\w+)$/, async (params, maBV) => {
     if ($('#send')) $('#send').onclick = async () => {
       if (!navigator.onLine) { errBox($('#msg'), 'Cần có mạng để nộp ảnh và nhận kết quả AI'); return; }
       sending = true; draw();
-      try { const s = await api('submit_drawing', { maBV, image: img }); drwImgCache['n_' + s.MaNop] = img; t.bai.unshift(s); if (t.lamLai) t.lamLai = { max: Math.max(Number(t.lamLai.max) || 0, t.bai.length) }; img = null; open = s.MaNop; sending = false;
+      if (needHg && !hg.huong) { errBox($('#msg'), 'Chọn hướng chiếu đứng (bấm mũi tên trên hình đề ở bước 1) rồi mới nộp'); return; }
+      try { const s = await api('submit_drawing', Object.assign({ maBV, image: img }, needHg ? { huong: hg.huong, pp: hg.pp || 'goc1' } : {})); drwImgCache['n_' + s.MaNop] = img; t.bai.unshift(s); if (t.lamLai) t.lamLai = { max: Math.max(Number(t.lamLai.max) || 0, t.bai.length) }; img = null; open = s.MaNop; sending = false;
         if (location.hash.indexOf('#/baive/' + maBV) !== 0) { toast('AI đã chấm xong bài vẽ – mở lại bài để xem kết quả'); return; } draw(); toast(s.AI ? 'AI đã chấm xong' : aiQ(s) ? '📤 Đã nộp! AI sẽ chấm lần lượt – kết quả hiện ngay tại đây' : 'Đã nộp bài'); pump(); const k = $('.bv-kq'); k && k.scrollIntoView({ behavior: 'smooth', block: 'start' }); }
       catch (err) { sending = false; if (location.hash.indexOf('#/baive/' + maBV) !== 0) { toast(err.message || String(err)); return; } draw(); errBox($('#msg'), err); }
     };
     $$('[data-o]').forEach(b => b.onclick = () => { open = b.dataset.o; draw(); });
+    $$('[data-hg]').forEach(b => b.onclick = () => { hg.huong = b.dataset.hg; store.set('hg_' + maBV, hg); draw(); });
+    $$('[data-hpp]').forEach(b => b.onclick = () => { hg.pp = b.dataset.hpp; store.set('hg_' + maBV, hg); draw(); });
     if (open && $('#rv')) mountReview($('#rv'), t, t.bai.find(x => x.MaNop === open));
   };
   draw(); pump();
@@ -4327,6 +4335,7 @@ route(/^\/tuluyenve$/, async () => {
   const isHS = session.role === 'hs';
   let loai = store.get('tlv_loai', 'hinhchieu'); if (!DRAW_MAIN[loai]) loai = 'hinhchieu';
   const ppMap = store.get('tlv_pp', {}); let pp = null, rPp = null, rounds = [];   /* 29/11: HS phải tự chọn phương pháp mỗi lần vào trang */
+  let tlHg = '';
   let deTxt = '', deImg = null, baiImg = null, sentImg = null, result = null, rLoai = loai, busyNow = false, err = '', lanNop = 0, tasks = [], showTc = false, logAll = false;
   let ten = isHS ? session.user.HoTen : store.get('tlv_ten', ''), lop = isHS ? (session.user.TenLop || '') : store.get('tlv_lop', '');
   let srvLog = null;
@@ -4369,6 +4378,7 @@ route(/^\/tuluyenve$/, async () => {
           ${pp ? `<button type="button" class="vk-tcbtn${showTc ? ' on' : ''}" id="tcb">📋 Tiêu chí</button>` : ''}</div>
         ${showTc && pp ? `<div class="vk-tc2">${veTC(loai, pp).map(([t, d]) => `<span>${esc(t)} <b>${fmt(d)}đ</b></span>`).join('')}</div>` : ''}
         <div class="vk-up">${tile('vde', deImg, 3, '📄', 'Đề bài', needDe)}${tile('vbai', baiImg, 4, '✏️', 'Bài vẽ của em')}</div>
+        ${loai === 'hinhchieu' && deImg ? hgHtml(deImg, { huong: tlHg, pp: pp === 'goc3' ? 'goc3' : 'goc1' }).replace(/<div class="hg-pp">[\s\S]*?<\/div>/, '') : ''}
         <input id="vdt" class="vk-dt" type="text" maxlength="1500" value="${esc(deTxt)}" placeholder="✍️ Yêu cầu của đề (nếu có)">
         ${inAppNote()}<div id="msg">${err ? `<div class="err">${esc(err)}</div>` : ''}</div>
         <button class="btn block vk-go" id="go" ${busyNow || !pp || (needDe && !deImg) ? 'disabled' : ''}>${busyNow ? '<span class="tl-spin"></span> AI đang chấm lần ' + lan + '…' : !pp ? '🔒 Chọn phương pháp vẽ ở bước 2' : needDe && !deImg ? '🔒 Gửi ảnh đề bài ở ô 3' : `🤖 Nộp lần ${lan} · AI chấm`}</button>
@@ -4398,11 +4408,12 @@ route(/^\/tuluyenve$/, async () => {
 `);
     $$('[data-lo]').forEach(b => b.onclick = () => { loai = b.dataset.lo; store.set('tlv_loai', loai); pp = null; rounds = []; draw(); });
     $$('[data-pp]').forEach(b => b.onclick = () => { pp = b.dataset.pp; ppMap[loai] = pp; store.set('tlv_pp', ppMap); rounds = []; draw(); });
+    $$('[data-hg]').forEach(b => b.onclick = () => { tlHg = b.dataset.hg; rounds = []; draw(); });
     if ($('#tcb')) $('#tcb').onclick = () => { showTc = !showTc; draw(); };
     if ($('#logmore')) $('#logmore').onclick = () => { logAll = !logAll; draw(); };
     if ($('#vten')) { $('#vten').oninput = e => { ten = e.target.value; store.set('tlv_ten', ten); }; $('#vlop').oninput = e => { lop = e.target.value; store.set('tlv_lop', lop); }; }
     $('#vdt').oninput = e => { deTxt = e.target.value; };
-    const set = (id, v) => { if (id === 'vde') deImg = v; else { baiImg = v; } err = ''; draw(); };
+    const set = (id, v) => { if (id === 'vde') { deImg = v; tlHg = ''; } else { baiImg = v; } err = ''; draw(); };
     const take = async (id, f) => { if (!f) return; const z = $('#' + id); z && z.classList.add('loading'); try { const v = await readAnyFile(f, id === 'vbai' ? 2000 : 1600); if (id === 'vbai') { const c = await cropImg(v); if (!c) { z && z.classList.remove('loading'); return; } set(id, c); } else set(id, v); } catch (e) { z && z.classList.remove('loading'); if (e.text && id === 'vde') { deTxt = e.text; draw(); toast('Đã lấy nội dung đề bài từ tệp'); } else toast(e.message || 'Không đọc được tệp'); } };
     $$('[data-cam],[data-file]').forEach(i => i.onchange = e => take(i.dataset.cam || i.dataset.file, e.target.files[0]));
     ['vde', 'vbai'].forEach(id => {
@@ -4414,6 +4425,7 @@ route(/^\/tuluyenve$/, async () => {
     });
     $('#go').onclick = async () => {
       if (!pp) { err = 'Chọn phương pháp vẽ phù hợp với đề ở bước 2'; draw(); return; }
+      if (loai === 'hinhchieu' && deImg && !tlHg) { err = 'Bấm mũi tên trên hình đề để chọn hướng em nhìn vật thể khi vẽ hình chiếu đứng – AI chấm theo đúng hướng đó'; draw(); return; }
       if (!deImg) { err = 'Tự luyện cần gửi cả ảnh ĐỀ BÀI (ô 3) và ảnh BÀI VẼ (ô 4). Bài thầy cô giao thì mở ở mục "Bài thầy cô giao" – chỉ cần nộp ảnh bài vẽ.'; draw(); return; }
       if (!isHS && !String(ten).trim()) { err = 'Nhập họ tên học sinh ở ô trên cùng để lưu vào nhật ký'; draw(); return; }
       if (!deImg && !deTxt.trim()) { err = 'Gửi ảnh đề bài hoặc ghi yêu cầu của bài ở mục 2'; draw(); return; }
@@ -4425,7 +4437,7 @@ route(/^\/tuluyenve$/, async () => {
       busyNow = true; err = ''; result = null; sentImg = baiImg; rLoai = loai; rPp = pp; draw();
       const de = deTxt.trim() || ('Bài ' + veOne(loai, pp)[1].toLowerCase() + ' theo ảnh đề bài đính kèm.');
       let r;
-      try { r = await api('practice_drawing', Object.assign({ loai, deBai: de + '\n' + veDeNote(loai, pp), tieuChi: veCrit(loai, pp), image: baiImg, anhDe: deImg }, pv)); }
+      try { r = await api('practice_drawing', Object.assign({ loai, deBai: de + '\n' + veDeNote(loai, pp) + (loai === 'hinhchieu' && tlHg ? '\nHƯỚNG CHIẾU ĐỨNG HỌC SINH ĐÃ CHỌN (bắt buộc dùng, không tự đoán hướng khác): ' + HG_AI[tlHg] + '. Chấm hai bước: từ ảnh đề tự hình dung ba hình chiếu đúng theo hướng này, rồi so từng hình em vẽ với hình đúng; hình khác đường bao là sai.' : ''), tieuChi: veCrit(loai, pp), image: baiImg, anhDe: deImg }, pv)); }
       catch (e) { busyNow = false; err = e.network ? 'Mất kết nối khi AI đang chấm. Khi chờ, em giữ màn hình sáng và để nguyên trang này, rồi bấm Chấm bài vẽ lại.' : /không hợp lệ/i.test(e.message || '') && !/ảnh/i.test(e.message || '') ? 'Máy chủ đang cập nhật. Thử lại sau ít phút.' : (e.message || String(e)); if (here()) draw(); return; }
       busyNow = false; result = r; rounds.push({ total: r.doc_duoc === false ? null : veScore(rLoai, r, rPp).total });
       const phan = deTxt.trim() ? (de.length > 90 ? de.slice(0, 88) + '…' : de) : 'Đề ảnh #' + hashStr(deImg || '');
@@ -4435,7 +4447,7 @@ route(/^\/tuluyenve$/, async () => {
     };
     if (ai && $('#vrv')) mountReview($('#vrv'), { MaBV: 'TL', DeBai: deTxt, DiemToiDa: 10, CoAnhDe: false }, { MaNop: 'TL', AI: ai, AIDiem: null, TrangThai: 'tuluyen' }, { baiSrc: sentImg || baiImg });
     if ($('#again')) $('#again').onclick = () => { baiImg = null; draw(); const t = $('#vbai'); t && t.scrollIntoView({ behavior: 'smooth', block: 'center' }); };
-    if ($('#newde')) $('#newde').onclick = () => { deImg = null; deTxt = ''; baiImg = null; result = null; lanNop = 0; rounds = []; draw(); window.scrollTo(0, 0); };
+    if ($('#newde')) $('#newde').onclick = () => { deImg = null; deTxt = ''; tlHg = ''; baiImg = null; result = null; lanNop = 0; rounds = []; draw(); window.scrollTo(0, 0); };
   };
   draw();
   if (isHS) {
