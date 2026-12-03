@@ -1579,3 +1579,24 @@ body.modal-open{overflow:hidden}
 .dav-s img{max-width:100%;max-height:140px;border-radius:6px}
 .dav-x{position:absolute;right:4px;top:4px;border:0;background:#fee2e2;color:#b91c1c;border-radius:50%;width:24px;height:24px;cursor:pointer}
 .xb-gv select{max-width:240px}
+
+/* ===== Phiếu khảo sát dự án (04/12/2026) ===== */
+.ks{max-width:760px;margin:0 auto}
+.ks h2{font-size:17px;margin:20px 0 4px}
+.ks-lk{display:flex;flex-direction:column;gap:8px;margin-top:6px}
+.ks-it{border:1px solid var(--line);border-radius:12px;padding:10px 12px}
+.ks-q{font-size:15px;margin-bottom:8px}
+.ks-sc{display:flex;gap:6px;flex-wrap:wrap}
+.ks-sc label{margin:0;cursor:pointer}
+.ks-sc input{position:absolute;opacity:0;pointer-events:none}
+.ks-sc span{display:inline-flex;align-items:center;justify-content:center;min-width:44px;height:40px;padding:0 10px;border:1.5px solid var(--line2);border-radius:10px;font-weight:700;background:var(--card)}
+.ks-sc input:checked+span{background:var(--brand2);border-color:var(--brand2);color:#fff}
+.ks-sc input:focus-visible+span{outline:2.5px solid var(--brand2);outline-offset:2px}
+.ks-sc .na span{font-weight:500;font-size:13px}
+.ks textarea{width:100%}
+.ks-bar{height:9px;border-radius:6px;background:var(--line);overflow:hidden;min-width:80px;flex:1}
+.ks-bar i{display:block;height:100%;background:var(--brand2)}
+.ks-ch{margin-top:14px}
+.ks-cr{display:grid;grid-template-columns:minmax(120px,38%) 1fr 80px;gap:8px;align-items:center;font-size:14px;margin-top:4px}
+.ks-cr .n{text-align:right;font-variant-numeric:tabular-nums}
+.ks-op{margin-top:12px}.ks-op summary{cursor:pointer}.ks-op ol{margin:6px 0;padding-left:22px}

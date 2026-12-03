@@ -377,7 +377,7 @@ let tabDot = 0;
 function setTabDot(n) { tabDot = n; const d = $('#tabbar [data-dot]'); if (d) { d.textContent = n > 9 ? '9+' : n; d.hidden = !n; } }
 function renderNav(path) {
   const nav = $('#tabbar'); if (!nav) return;
-  const focus = /^\/(lambai|dangnhap|dangky|dangkygv|quenmk|doimk|gmail|cham\/)/.test(path) || (!session && !DEMO);
+  const focus = /^\/(lambai|dangnhap|dangky|dangkygv|quenmk|doimk|gmail|khaosat|cham\/)/.test(path) || (!session && !DEMO);
   document.body.classList.toggle('focus', focus);
   const items = isGV()
     ? [['#/gv', 'grid', 'Trang chủ', /^\/(gv|hcvg|hcat|hctd|hcpc|hinhchieu|gocchieu|trochoi|sgk|thitn|k11b18|k11b19|k11b20|k12b8|k12b9|k12b10|k12b15|k12b16|k12b17|k12b19|k12b20|k12b21|k12b22|k12b23|k10b13|k10b14|k10b15)$|^\/gv\/(matran|sinhde|dethi|baive|thietke|aisoancau|themcau|nganhang|thitn)/], ['#/gv/lop', 'home', 'Các lớp', /^\/gv\/(lop|hs|taolop)/], ['#/gv/diem', 'chart', 'Điểm', /^\/gv\/diem/], ['#/gv/giaobai', 'send', 'Giao bài', /^\/gv\/(giaobai|baigiao|bai\/)/]]
@@ -398,7 +398,7 @@ function renderMenu() {
   const hs = session.role === 'hs';
   m.innerHTML = `<div class="who"><b>${esc(u.HoTen)}</b>${hs ? esc(u.TenLop + ' · ' + u.Truong) : esc(u.Email + (session.role === 'admin' ? ' (Admin)' : ' (GV)'))}</div>
     <a href="#/">Trang chủ</a>
-    ${hs ? '<a href="#/hoso">Hồ sơ của em</a><a href="#/ketqua">Kết quả của em</a>' : '<a href="#/gv">👨‍🏫 Bàn làm việc Giáo viên</a><a href="#/?role=hs">🎓 Màn hình Học sinh</a><a href="#/gv/nganhang">Ngân hàng câu hỏi</a>' + (session.role === 'admin' ? '<a href="#/admin">Quản trị</a>' : '')}
+    ${hs ? '<a href="#/hoso">Hồ sơ của em</a><a href="#/ketqua">Kết quả của em</a>' : '<a href="#/gv">👨‍🏫 Bàn làm việc Giáo viên</a><a href="#/gv/khaosat">📊 Khảo sát dự án KHKT</a><a href="#/?role=hs">🎓 Màn hình Học sinh</a><a href="#/gv/nganhang">Ngân hàng câu hỏi</a>' + (session.role === 'admin' ? '<a href="#/admin">Quản trị</a>' : '')}
     <a href="#/doimk">Đổi mật khẩu</a>
     <button data-out>Đăng xuất</button>`;
   $('[data-out]', m).onclick = () => { m.hidden = true; logout(); };
@@ -417,10 +417,10 @@ function render() {
   const [path, qs] = hash.split('?');
   renderNav(path);
   const params = new URLSearchParams(qs || '');
-  if (!DEMO && !session && !/^\/(dangnhap|dangky|dangkygv|quenmk|baomat)/.test(path)) { if (path !== '/') store.set('next', location.hash); location.hash = '#/dangnhap' + (params.get('lop') ? '?lop=' + params.get('lop') : ''); return; }
+  if (!DEMO && !session && !/^\/(dangnhap|dangky|dangkygv|quenmk|baomat|khaosat)/.test(path)) { if (path !== '/') store.set('next', location.hash); location.hash = '#/dangnhap' + (params.get('lop') ? '?lop=' + params.get('lop') : ''); return; }
   if (session && session.role === 'hs' && session.user.DoiMK && path !== '/doimk') { location.hash = '#/doimk'; return; }
   // 03/12: HS bắt buộc đăng kí Gmail (để tự lấy lại mật khẩu). Mất mạng thì để sau; không chen ngang khi đang làm bài.
-  if (session && !DEMO && session.role === 'hs' && !session.user.Email && navigator.onLine && !/^\/(gmail|doimk|baomat|lambai|ketquabai|chonlop)/.test(path)) { if (path !== '/') store.set('next', location.hash); location.hash = '#/gmail'; return; }
+  if (session && !DEMO && session.role === 'hs' && !session.user.Email && navigator.onLine && !/^\/(gmail|doimk|baomat|lambai|ketquabai|chonlop|khaosat)/.test(path)) { if (path !== '/') store.set('next', location.hash); location.hash = '#/gmail'; return; }
   if (session && !DEMO && session.user && session.user.DongY !== true && path !== '/baomat' && path !== '/doimk') setTimeout(consentModal, 300);
   for (const [re, fn] of routes) {
     const m = re.exec(path);
@@ -8297,10 +8297,168 @@ route(/^\/gv\/thuchanh$/, async params => {
   const code = params && params.get('lop');
   setView(`<a href="${code ? '#/gv/lop/' + esc(code) : '#/gv/lop'}">← Lớp</a><h1>🧪 Lượt thực hành${code ? ' – lớp ' + esc(code) : ''}</h1><p class="sub">Số lần làm và điểm từng lần của học sinh ở các bài thực hành có ghi họ tên (HS đăng nhập khi làm bài).</p><div id="th"><div class="card empty">Đang tải…</div></div>`);
   try {
-    const l = await api('practice_logs', code ? { code } : {});
+    const l = (await api('practice_logs', code ? { code } : {})).filter(r => !/^KHAOSAT/.test(r.Bai || ''));
     const rows = l.map(r => ({ t: new Date(r.ThoiDiem).getTime(), bai: r.Bai, phan: r.Phan, ten: r.HoTen, lop: r.TenLop, diem: +r.Diem, max: +r.DiemToiDa || 10, soLoi: r.SoLoi === '' || r.SoLoi == null ? null : +r.SoLoi }));
     if ($('#th')) $('#th').innerHTML = thTable(rows, true);
   } catch (e) { if ($('#th')) errBox($('#th'), /không hợp lệ/i.test(e.message || '') ? 'Máy chủ chưa cài tệp cập nhật CapNhat_21_11.gs (xem hướng dẫn cập nhật).' : e); }
+});
+
+/* ================= 04/12/2026: PHIẾU KHẢO SÁT DỰ ÁN (không ghi tên, không cần đăng nhập) =================
+ * #/khaosat?p=tt|hs|gv : trả lời phiếu · #/gv/khaosat : thống kê (GV/Admin)
+ * Câu trả lời lưu ở trang ThucHanh của máy chủ (API practice_log), Bai = 'KHAOSAT:<phiếu>', gửi KHÔNG kèm mã đăng nhập nên không lưu tên. */
+const KS_LIKERT = ['Hoàn toàn không đồng ý', 'Không đồng ý', 'Phân vân', 'Đồng ý', 'Hoàn toàn đồng ý'];
+const KS = {
+  tt: { ten: 'Phiếu khảo sát thực trạng học tập', ai: 'học sinh chưa dùng ứng dụng', em: 'em',
+    gt: 'Nhằm tìm hiểu những khó khăn của học sinh khi học phần Vẽ kỹ thuật môn Công nghệ, nhóm nghiên cứu rất mong em dành khoảng 5 phút trả lời các câu hỏi dưới đây. Em không cần ghi tên. Mọi thông tin chỉ dùng cho mục đích nghiên cứu và không ảnh hưởng đến kết quả học tập của em.',
+    tt: [{ k: 'khoi', q: 'Em đang học khối', o: ['10', '11', '12'], req: 1 }],
+    lk: { q: 'Câu 1. Em hãy cho biết mức độ đồng ý của mình với các ý kiến sau', na: 0, it: [
+      ['1.1', 'Em khó hình dung vật thể khi chỉ nhìn hình vẽ trong sách giáo khoa.'],
+      ['1.2', 'Em hay xác định sai vị trí hình chiếu bằng và hình chiếu cạnh.'],
+      ['1.3', 'Em khó phân biệt khi nào vẽ nét liền đậm, khi nào vẽ nét đứt.'],
+      ['1.4', 'Vẽ xong, em không biết bài mình đúng hay sai nếu chưa được thầy cô nhận xét.'],
+      ['1.5', 'Em muốn có một công cụ để xoay xem vật thể và tự kiểm tra bài vẽ của mình.']] },
+    mc: [{ k: 'c2', q: 'Câu 2. Bài vẽ của em thường được thầy cô nhận xét sau bao lâu?', o: ['Ngay trong buổi học', 'Từ 1 đến 3 ngày', 'Trên 3 ngày', 'Không được nhận xét riêng'] },
+      { k: 'c3', q: 'Câu 3. Mỗi tuần em dành bao nhiêu thời gian để tự học môn Công nghệ?', o: ['Không tự học', 'Dưới 30 phút', 'Từ 30 đến 60 phút', 'Trên 60 phút'] },
+      { k: 'c4', q: 'Câu 4. Khi tự học, em thường dùng tài liệu nào? (có thể chọn nhiều)', o: ['Sách giáo khoa', 'Vở ghi', 'Đề cương của thầy cô', 'Video trên mạng', 'Ứng dụng khác'], multi: 1 },
+      { k: 'c5', q: 'Câu 5. Ở nhà, em có điện thoại hoặc máy tính nối mạng để học không?', o: ['Có, dùng thường xuyên', 'Thỉnh thoảng', 'Không có'] }],
+    op: [{ k: 'c6', q: 'Câu 6. Theo em, phần nào của môn Công nghệ khó học nhất? Vì sao?' }] },
+  hs: { ten: 'Phiếu học sinh đánh giá ứng dụng SmarttechCN 2026', ai: 'học sinh đã dùng ứng dụng', em: 'em',
+    gt: 'Sau thời gian sử dụng ứng dụng SmarttechCN 2026, nhóm nghiên cứu rất mong em cho biết cảm nhận của mình, kể cả những điểm em chưa hài lòng, để nhóm hoàn thiện ứng dụng. Phiếu không ghi tên, làm trong khoảng 7 phút; thông tin chỉ dùng cho mục đích nghiên cứu.',
+    tt: [{ k: 'khoi', q: 'Em đang học khối', o: ['10', '11', '12'], req: 1 }, { k: 'tb', q: 'Em thường dùng ứng dụng trên', o: ['Điện thoại', 'Máy tính'] }, { k: 'sl', q: 'Số lần em đã dùng ứng dụng', o: ['1–2 lần', '3–5 lần', 'Trên 5 lần'] }],
+    lk: { q: 'Câu 1. Em hãy cho biết mức độ đồng ý của mình với các ý kiến sau (chưa dùng chức năng nào thì chọn "Chưa dùng")', na: 1, it: [
+      ['1.1', 'Em tự đăng nhập và tìm được bài cần học mà không cần ai chỉ.'],
+      ['1.2', 'Mô hình 3D xoay được giúp em hình dung vật thể rõ hơn hình trong sách.'],
+      ['1.3', 'Phần mô phỏng chiếu và xoay mặt phẳng chiếu giúp em hiểu cách bố trí các hình chiếu.'],
+      ['1.4', 'Nhận xét của AI khi đánh giá bài vẽ giúp em tự tìm ra và sửa lỗi sai.'],
+      ['1.5', 'Điểm AI đánh giá bài vẽ đúng với chất lượng bài vẽ của em.'],
+      ['1.6', 'Phần luyện tập trắc nghiệm, đúng/sai giúp em ôn bài tốt hơn.'],
+      ['1.7', 'Ứng dụng chạy nhanh, ít bị lỗi trên máy của em.'],
+      ['1.8', 'Em sẽ tiếp tục dùng ứng dụng để tự học ở nhà.']] },
+    mc: [],
+    op: [{ k: 'c2', q: 'Câu 2. Khi dùng ứng dụng, em đã gặp lỗi hoặc khó khăn gì?' }, { k: 'c3', q: 'Câu 3. Em muốn ứng dụng có thêm hoặc sửa điều gì?' }] },
+  gv: { ten: 'Phiếu xin ý kiến giáo viên về ứng dụng SmarttechCN 2026', ai: 'giáo viên môn Công nghệ', em: 'thầy cô',
+    gt: 'Kính gửi quý thầy cô! Nhóm học sinh thực hiện dự án rất mong nhận được ý kiến của thầy cô sau khi dùng thử ứng dụng, để nhóm biết ứng dụng đã phù hợp với việc dạy và học hay chưa, cần sửa ở đâu. Phiếu không ghi tên, làm trong khoảng 5 phút; ý kiến chỉ dùng cho mục đích nghiên cứu.',
+    tt: [{ k: 'tn', q: 'Số năm giảng dạy môn Công nghệ', o: ['Dưới 5 năm', 'Từ 5 đến 15 năm', 'Trên 15 năm'] }, { k: 'kd', q: 'Khối lớp đang giảng dạy', o: ['10', '11', '12'], multi: 1 }],
+    lk: { q: 'Câu 1. Thầy cô vui lòng cho biết mức độ đồng ý với các ý kiến sau', na: 0, it: [
+      ['1.1', 'Nội dung trong ứng dụng đúng kiến thức sách giáo khoa và đúng quy ước vẽ kỹ thuật.'],
+      ['1.2', 'Mô hình 3D giúp giảm thời gian vẽ hình minh họa trên bảng.'],
+      ['1.3', 'Chức năng giao bài và xem điểm dễ sử dụng.'],
+      ['1.4', 'Kết quả AI đánh giá bài vẽ của học sinh (nhận xét và điểm) đủ tin cậy để học sinh tự luyện.'],
+      ['1.5', 'Có thể dùng ứng dụng trong giờ học với máy móc hiện có của nhà trường.'],
+      ['1.6', 'Thầy cô sẵn sàng dùng ứng dụng trong dạy học.']] },
+    mc: [],
+    op: [{ k: 'c2', q: 'Câu 2. Theo thầy cô, ứng dụng còn hạn chế gì lớn nhất?' }, { k: 'c3', q: 'Câu 3. Thầy cô có góp ý gì để nhóm hoàn thiện ứng dụng?' }] }
+};
+const ksLink = p => location.origin + location.pathname + '#/khaosat?p=' + p;
+/* gửi KHÔNG kèm mã đăng nhập → máy chủ không ghi mã HS, họ tên */
+async function ksSend(items) {
+  const res = await fetch(API, { method: 'POST', body: JSON.stringify({ action: 'practice_log', items }), redirect: 'follow' });
+  const j = await res.json(); if (!j.ok) throw new Error(j.error || 'Không gửi được');
+  return j.data;
+}
+route(/^\/khaosat$/, params => {
+  const p = params.get('p');
+  const F = KS[p];
+  if (!F) {
+    setView(`<div class="auth"><h1>Phiếu khảo sát</h1><p class="sub">Chọn phiếu cần trả lời:</p><div class="rows">
+      ${Object.entries(KS).map(([k, f]) => `<a href="#/khaosat?p=${k}"><span class="ic">📝</span><span class="tx"><b>${esc(f.ten)}</b><span>Dành cho ${esc(f.ai)}</span></span><span class="chev">›</span></a>`).join('')}</div></div>`);
+    return;
+  }
+  const sent = store.get('ks_sent_' + p, 0);
+  const radio = (name, opts, multi) => `<div class="checks">${opts.map(o => `<label class="chk"><input type="${multi ? 'checkbox' : 'radio'}" name="${name}" value="${esc(o)}"> ${esc(o)}</label>`).join('')}</div>`;
+  const lkRow = ([c, t]) => `<div class="ks-it"><div class="ks-q"><b>${c}.</b> ${esc(t)}</div><div class="ks-sc">${[1, 2, 3, 4, 5].map(v => `<label title="${KS_LIKERT[v - 1]}"><input type="radio" name="lk_${c}" value="${v}"><span>${v}</span></label>`).join('')}${F.lk.na ? `<label class="na"><input type="radio" name="lk_${c}" value="na"><span>Chưa dùng</span></label>` : ''}</div></div>`;
+  setView(`<div class="ks">
+    <h1>${esc(F.ten)}</h1>
+    <p class="sub">${esc(F.gt)}</p>
+    ${sent ? `<div class="card note">Máy này đã gửi phiếu này ${sent} lần. Nếu ${esc(F.em)} đã trả lời rồi thì không cần gửi lại.</div>` : ''}
+    <form id="ksf" class="card">
+      <label>${F.em === 'em' ? 'Em' : 'Thầy cô'} đã đọc phiếu đồng ý tham gia nghiên cứu và tự nguyện trả lời phiếu này?</label>
+      ${radio('dongy', ['Đồng ý tham gia', 'Không đồng ý'])}
+      <div id="ksbody" hidden>
+        <h2>Phần I. Thông tin chung</h2>
+        ${F.tt.map(x => `<label>${esc(x.q)}</label>${radio('tt_' + x.k, x.o, x.multi)}`).join('')}
+        <h2>Phần II. Nội dung</h2>
+        <label>${esc(F.lk.q)}</label>
+        <p class="hint">1 – Hoàn toàn không đồng ý · 2 – Không đồng ý · 3 – Phân vân · 4 – Đồng ý · 5 – Hoàn toàn đồng ý</p>
+        <div class="ks-lk">${F.lk.it.map(lkRow).join('')}</div>
+        ${F.mc.map(x => `<label>${esc(x.q)}</label>${radio('mc_' + x.k, x.o, x.multi)}`).join('')}
+        ${F.op.map(x => `<label for="op_${x.k}">${esc(x.q)}</label><textarea id="op_${x.k}" maxlength="600" rows="3"></textarea>`).join('')}
+        <div id="ksmsg"></div>
+        <button class="btn block" style="margin-top:14px">Gửi phiếu</button>
+      </div>
+      <div id="ksno" hidden><p>Cảm ơn ${esc(F.em)}. Phiếu sẽ không được ghi nhận.</p></div>
+    </form></div>`);
+  const f = $('#ksf');
+  $$('input[name=dongy]', f).forEach(r => r.onchange = () => { const ok = r.value === 'Đồng ý tham gia' && r.checked; $('#ksbody').hidden = !ok; $('#ksno').hidden = ok; });
+  const val = n => { const c = $$(`input[name="${n}"]:checked`, f).map(x => x.value); return c; };
+  f.onsubmit = async e => {
+    e.preventDefault();
+    const miss = F.tt.filter(x => x.req && !val('tt_' + x.k).length);
+    if (miss.length) return errBox($('#ksmsg'), 'Vui lòng chọn: ' + miss.map(x => x.q).join(', '));
+    const nLk = F.lk.it.filter(([c]) => val('lk_' + c).length).length;
+    if (nLk < Math.ceil(F.lk.it.length / 2)) return errBox($('#ksmsg'), 'Vui lòng trả lời ít nhất một nửa số ý ở Câu 1.');
+    const id = 'KS' + Date.now().toString(36) + Math.random().toString(36).slice(2, 7), t = Date.now(), bai = 'KHAOSAT:' + p, items = [];
+    const add = (phan, diem, max) => items.push({ id: id + '_' + items.length, t, bai, phan: String(phan).slice(0, 118), ten: '', lop: '', lan: 1, diem: diem == null ? '' : diem, max: max || 5 });
+    F.tt.forEach(x => { const v = val('tt_' + x.k); if (v.length) add(x.k + '=' + v.join(' + ')); });
+    F.lk.it.forEach(([c]) => { const v = val('lk_' + c)[0]; if (v) add('lk' + c + '=' + v, v === 'na' ? null : +v, 5); });
+    F.mc.forEach(x => { const v = val('mc_' + x.k); if (v.length) add(x.k + '=' + v.join(' + ')); });
+    F.op.forEach(x => { const w = ($('#op_' + x.k).value || '').trim().replace(/\s+/g, ' ').split(' ').filter(Boolean), ch = []; let cur = '';
+      w.forEach(t => { while (t.length > 100) { if (cur) { ch.push(cur); cur = ''; } ch.push(t.slice(0, 100)); t = t.slice(100); } if ((cur + ' ' + t).trim().length > 100) { ch.push(cur); cur = t; } else cur = (cur + ' ' + t).trim(); });
+      if (cur) ch.push(cur); ch.forEach((c, j) => add(x.k + '#' + (j + 1) + '=' + c)); });
+    await busy($('#ksf .btn'), async () => {
+      try {
+        await ksSend(items);
+        store.set('ks_sent_' + p, sent + 1);
+        setView(`<div class="auth" style="text-align:center"><h1>✅ Đã gửi phiếu</h1><p class="sub">Cảm ơn ${esc(F.em)} đã tham gia khảo sát!</p><a class="btn ghost" href="#/">Về trang chủ</a></div>`);
+      } catch (err) { errBox($('#ksmsg'), err); }
+    });
+  };
+});
+
+/* thống kê (GV/Admin) */
+function ksParse(rows) {
+  const subs = {};
+  rows.forEach(r => {
+    const m = /^KHAOSAT:(\w+)$/.exec(r.Bai || ''); if (!m) return;
+    const sid = String(r.MaLuot || '').replace(/_\d+$/, ''), p = m[1];
+    const s = subs[sid] || (subs[sid] = { p, t: new Date(r.ThoiDiem).getTime(), a: {} });
+    const ph = String(r.Phan || ''), i = ph.indexOf('='); if (i < 0) return;
+    const k = ph.slice(0, i), v = ph.slice(i + 1), mm = /^(\w+)#(\d+)$/.exec(k);
+    if (mm) { const o = s.a[mm[1]] || (s.a[mm[1]] = []); o[+mm[2] - 1] = v; } else s.a[k] = v;
+  });
+  Object.values(subs).forEach(s => Object.keys(s.a).forEach(k => { if (Array.isArray(s.a[k])) s.a[k] = s.a[k].join(' '); }));
+  return Object.values(subs);
+}
+route(/^\/gv\/khaosat$/, async params => {
+  if (!needGV()) return;
+  setView(`<a href="#/gv">← Bàn làm việc</a><h1>📊 Khảo sát dự án KHKT</h1><div id="ks"><div class="card empty">Đang tải…</div></div>`);
+  let rows;
+  try { rows = await api('practice_logs', { bai: 'KHAOSAT' }); } catch (e) { return errBox($('#ks'), e); }
+  const all = ksParse(rows);
+  const pct = (a, b) => b ? Math.round(a / b * 100) + '%' : '–';
+  const block = p => {
+    const F = KS[p], S = all.filter(s => s.p === p), n = S.length;
+    const cnt = (k, o) => S.filter(s => String(s.a[k] || '').split(' + ').includes(o)).length;
+    const lk = F.lk.it.map(([c, t]) => {
+      const v = S.map(s => s.a['lk' + c]).filter(x => x && x !== 'na').map(Number), na = S.filter(s => s.a['lk' + c] === 'na').length;
+      const avg = v.length ? (v.reduce((a, b) => a + b, 0) / v.length) : 0, ag = v.filter(x => x >= 4).length;
+      return `<tr><td>${c}</td><td>${esc(t)}</td><td class="n">${v.length}${na ? ` <span class="hint">(+${na} chưa dùng)</span>` : ''}</td><td class="n"><b>${v.length ? avg.toFixed(2) : '–'}</b></td><td class="n">${pct(ag, v.length)}</td><td style="min-width:110px"><div class="ks-bar"><i style="width:${v.length ? avg / 5 * 100 : 0}%"></i></div></td></tr>`;
+    }).join('');
+    const choice = [...F.tt, ...F.mc].map(x => `<div class="ks-ch"><b>${esc(x.q)}</b>${x.o.map(o => { const c = cnt(x.k, o); return `<div class="ks-cr"><span>${esc(o)}</span><div class="ks-bar"><i style="width:${n ? c / n * 100 : 0}%"></i></div><span class="n">${c} (${pct(c, n)})</span></div>`; }).join('')}</div>`).join('');
+    const open = F.op.map(x => { const l = S.map(s => s.a[x.k]).filter(Boolean); return `<details class="ks-op"><summary><b>${esc(x.q)}</b> <span class="hint">${l.length} ý kiến</span></summary><ol>${l.map(t => `<li>${esc(t)}</li>`).join('') || '<li class="hint">Chưa có</li>'}</ol></details>`; }).join('');
+    return `<div class="card"><div class="row"><h2 class="grow" style="margin:0">${esc(F.ten)}</h2><span class="pill">${n} phiếu</span></div>
+      <p class="hint">Link gửi ${esc(F.ai)}: <code>${esc(ksLink(p))}</code> <button class="btn ghost sm" data-cp="${p}">📋 Sao chép link</button> <button class="btn ghost sm" data-csv="${p}">⬇ Tải CSV</button></p>
+      ${n ? `<div class="tablewrap"><table><thead><tr><th>Mã</th><th>Ý kiến</th><th class="n">Số trả lời</th><th class="n">Điểm TB (1–5)</th><th class="n">Đồng ý (4–5)</th><th></th></tr></thead><tbody>${lk}</tbody></table></div>${choice}${open}` : '<p class="empty">Chưa có phiếu nào.</p>'}</div>`;
+  };
+  $('#ks').innerHTML = `<p class="sub">Phiếu không ghi tên, không cần đăng nhập. Gửi link cho học sinh, giáo viên sau khi đã có phiếu đồng ý (IVd). Mỗi lần mở trang này là số liệu mới nhất.</p>` + Object.keys(KS).map(block).join('');
+  $$('[data-cp]').forEach(b => b.onclick = async () => { try { await navigator.clipboard.writeText(ksLink(b.dataset.cp)); toast('Đã sao chép link'); } catch (e) { prompt('Sao chép link:', ksLink(b.dataset.cp)); } });
+  $$('[data-csv]').forEach(b => b.onclick = () => {
+    const p = b.dataset.csv, F = KS[p], S = all.filter(s => s.p === p);
+    const cols = [...F.tt.map(x => [x.k, x.q]), ...F.lk.it.map(([c]) => ['lk' + c, 'Câu ' + c]), ...F.mc.map(x => [x.k, x.q]), ...F.op.map(x => [x.k, x.q])];
+    const q = v => '"' + String(v == null ? '' : v).replace(/"/g, '""') + '"';
+    const csv = '﻿' + [['STT', 'Thời điểm', ...cols.map(c => c[1])].map(q).join(','), ...S.map((s, i) => [i + 1, new Date(s.t).toLocaleString('vi-VN'), ...cols.map(c => s.a[c[0]] === 'na' ? 'Chưa dùng' : s.a[c[0]])].map(q).join(','))].join('\r\n');
+    const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([csv], { type: 'text/csv' })); a.download = 'KhaoSat_' + p + '.csv'; a.click();
+  });
 });
 
 /* ================= Khởi động ================= */
