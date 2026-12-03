@@ -1,6 +1,33 @@
 <!doctype html>
 <html lang="vi">
-<head><script src="thuchanh.js"></script><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<head><script>
+/* SmarttechCN 2026 – ghi lượt thực hành (cập nhật 21/11/2026)
+   Bài học gọi STC_LOG({ bai, phan, ten, lop, diem, max, key }) mỗi khi HS chấm điểm / nộp bài.
+   Mở trong app: chuyển cho app (lưu + gửi thầy cô). Mở riêng tệp bài học: lưu trên máy này (localStorage). */
+(function () {
+  function local(o) {
+    try {
+      var k = 'stc_thuchanh', all = JSON.parse(localStorage.getItem(k) || '[]');
+      var n = function (v) { return String(v || '').replace(/\s+/g, ' ').trim(); };
+      var ten = n(o.ten) || 'Chưa ghi tên', bai = n(o.bai) || document.title, phan = n(o.phan);
+      var rec = o.key ? all.filter(function (r) { return r.key === o.key; })[0] : null;
+      if (rec) { rec.diem = +o.diem; rec.t = Date.now(); rec.sent = 0; }
+      else {
+        var lan = all.filter(function (r) { return r.bai === bai && r.phan === phan && n(r.ten).toLowerCase() === ten.toLowerCase(); }).length + 1;
+        all.push({ id: Date.now().toString(36) + Math.random().toString(36).slice(2, 7), key: o.key || '', t: Date.now(), bai: bai, phan: phan, ten: ten, lop: n(o.lop), diem: +o.diem, max: +o.max || 10, lan: lan, sent: 0 });
+      }
+      localStorage.setItem(k, JSON.stringify(all.slice(-800)));
+    } catch (e) {}
+  }
+  window.STC_LOG = function (o) {
+    o = o || {};
+    if (!isFinite(+o.diem)) return;
+    try { if (window.parent && window.parent !== window && window.parent.STC_LOG) return window.parent.STC_LOG(o); } catch (e) {}
+    local(o);
+  };
+})();
+
+</script><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Bài 15 – Điện trở, tụ điện và cuộn cảm</title>
 <meta name="claude:viewport-fit-sides" content="cover">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -1437,10 +1464,274 @@ body.b15{background:#f4f6f9}
 .cfill.pick .cftrow .cfc.t .cfn{font-size:clamp(9.5px,.82vw,12px);padding:0}
 
 </style>
+<style>
+/* ===== BÀI 15 – BỐ CỤC MỚI (12/2026): tab Kí hiệu → linh kiện · Công dụng · 3 bước Cách đọc – Em tự đọc – Thử thách ===== */
+.ktabs{display:flex;align-items:center;gap:4px;padding:6px 8px;flex:none;overflow-x:auto;scrollbar-width:thin}
+.ktab{display:inline-flex;align-items:center;gap:7px;border:1.5px solid var(--b15-line);background:#fff;border-radius:999px;padding:4px 14px 4px 4px;font:700 14px var(--f-display);color:var(--b15-ink);cursor:pointer;white-space:nowrap;transition:background .15s,border-color .15s,box-shadow .15s;flex:none}
+.ktab .kn{width:26px;height:26px;border-radius:50%;display:grid;place-items:center;background:var(--accs);color:var(--acc);font:800 13px var(--f-mono);flex:none}
+.ktab .kn svg{width:15px;height:15px}
+.ktab small{font:700 11.5px var(--f-mono);color:var(--b15-mut)}
+.ktab:hover{border-color:var(--acc)}
+.ktab.on{background:linear-gradient(135deg,var(--acc),var(--acc2));border-color:transparent;color:#fff;box-shadow:0 4px 12px color-mix(in srgb,var(--acc) 35%,transparent)}
+.ktab.on .kn{background:#fff;color:var(--acc)}
+.ktab.on small{color:#fff}
+.ktab.ok:not(.on) small{color:var(--ok)}
+.ktab.lock{color:#94a3b8;background:#f8fafc;border-style:dashed}
+.ktab.lock .kn{background:#eef2f6;color:#94a3b8}
+.karr{color:#c0c8d4;font:800 18px var(--f-body);flex:none;line-height:1}
+.useb{display:flex;align-items:center;gap:12px;padding:8px 14px;flex:none;border-left:5px solid var(--acc)}
+.useb .ui{font:800 12px var(--f-display);text-transform:uppercase;letter-spacing:.06em;color:#fff;background:linear-gradient(135deg,var(--acc),var(--acc2));border-radius:8px;padding:4px 10px;flex:none}
+.useb p{margin:0;font-size:15px;line-height:1.4}
+.useb p b{color:var(--acc)}
+/* Kí hiệu: khung phải gọn */
+.xtray .xhint{font-size:13.5px;line-height:1.5;color:var(--b15-ink)}
+.tiles[hidden]{display:none}
+.tfin:empty{display:none}
+.tdone{display:flex;flex-direction:column;gap:10px;align-items:flex-start;background:var(--oks);border:1.5px solid #86d3a1;border-radius:12px;padding:12px;color:var(--ok);font-size:14px}
+.tdone .b15btn{white-space:normal;text-align:left}
+/* linh kiện: 3D | các bước */
+.det2{flex:1;min-height:0;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.3fr);gap:10px}
+.tool2{display:flex;flex-direction:column;min-height:0;padding:0;overflow:hidden}
+.wsteps{display:flex;gap:6px;padding:8px 10px;border-bottom:1px solid #eef1f5;flex:none}
+.wst{flex:1;display:flex;align-items:center;justify-content:center;gap:7px;border:1.5px solid var(--b15-line);background:#fff;border-radius:12px;padding:7px 8px;font:700 14.5px var(--f-display);cursor:pointer;color:var(--b15-ink);white-space:nowrap;min-width:0;transition:background .15s,border-color .15s}
+.wst .wn{width:22px;height:22px;border-radius:50%;background:#eef2f6;color:#64748b;display:grid;place-items:center;font:800 12px var(--f-mono);flex:none}
+.wst:hover{border-color:var(--acc)}
+.wst.on{border-color:var(--acc);background:var(--accs);color:var(--acc);box-shadow:inset 0 -3px 0 var(--acc)}
+.wst.on .wn{background:var(--acc);color:#fff}
+.wst small{color:var(--ok);font-weight:800;font-size:14px}
+.wpanes{flex:1;min-height:0;overflow:auto;padding:10px 12px 104px;scrollbar-width:thin}
+.wpane{display:flex;flex-direction:column;gap:9px}
+.wpane[hidden]{display:none}
+.tool2 .dval{padding:0;min-height:0;grid-template-columns:repeat(3,minmax(0,1fr))}
+.chhost{display:flex;flex-direction:column;gap:9px}
+.wnext:empty{display:none}
+.wnext{display:flex;justify-content:flex-end}
+.chal > .bt1,.chal > .slots,.chal > .cfill,.chal > .chslide{flex:1 1 100%}
+.chslide .rng{display:flex;flex-direction:column;gap:4px}
+.chslide input[type=range]{width:100%}
+/* bước 1: hướng dẫn từng bước */
+.wtop{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.wtop .wex{font:700 12px var(--f-mono);color:var(--b15-mut);margin-left:auto}
+.wvis{border:1.5px solid var(--accl);border-radius:14px;background:#fff;padding:6px 8px;display:grid;place-items:center;min-height:120px}
+.wvis > svg{width:100%;height:auto;max-height:235px;display:block}
+.wpills{display:flex;gap:5px;flex-wrap:wrap}
+.wp{display:inline-flex;align-items:center;gap:6px;border:1.5px solid var(--b15-line);background:#fff;border-radius:999px;padding:3px 11px 3px 3px;font:600 12.5px var(--f-body);cursor:pointer;color:var(--b15-mut)}
+.wp b{width:22px;height:22px;border-radius:50%;display:grid;place-items:center;background:#eef2f6;font:800 11.5px var(--f-mono);color:#64748b}
+.wp.past{color:var(--b15-ink)}
+.wp.past b{background:var(--accl);color:var(--acc)}
+.wp.on{border-color:var(--acc);color:var(--acc);background:var(--accs)}
+.wp.on b{background:var(--acc);color:#fff}
+.wrow{display:grid;grid-template-columns:minmax(0,1.2fr) minmax(0,1fr);gap:9px;align-items:stretch}
+.wcard{border:1.5px solid var(--accl);border-left:5px solid var(--acc);border-radius:12px;background:#fff;padding:9px 12px;display:flex;flex-direction:column;gap:6px}
+.wch{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.wch .wbn{font:800 11px var(--f-mono);text-transform:uppercase;letter-spacing:.05em;color:#fff;background:var(--acc);border-radius:6px;padding:2px 7px}
+.wch b{font:800 16.5px var(--f-display);color:var(--b15-ink)}
+.wcard p{margin:0;font-size:15px;line-height:1.55}
+.wcard p small{font-size:13px;color:var(--b15-mut)}
+.wcard p b{color:var(--b15-ink)}
+.sw{display:inline-block;width:15px;height:15px;border-radius:4px;border:1px solid rgba(0,0,0,.28);vertical-align:-2px;margin-right:4px}
+.weqs{border-radius:12px;background:linear-gradient(135deg,color-mix(in srgb,var(--acc) 7%,#fff),#fff);border:1.5px dashed var(--accl);padding:8px 12px;display:flex;flex-direction:column;gap:5px;justify-content:flex-start}
+.weqs .weqh{font:700 10.5px var(--f-mono);letter-spacing:.08em;text-transform:uppercase;color:var(--b15-mut)}
+.weq{font:700 16px/1.35 var(--f-mono);color:#64748b}
+.weq b{color:inherit}
+.weq.now{color:var(--acc)}
+.weq.wait{font:500 13px var(--f-body);color:#94a3b8}
+.weq.big{font-size:22px;color:#fff;background:linear-gradient(135deg,var(--acc),var(--acc2));border-radius:10px;padding:4px 12px;align-self:flex-start;box-shadow:0 4px 12px color-mix(in srgb,var(--acc) 30%,transparent)}
+.weq .k{font:600 12px var(--f-body);color:var(--b15-mut);margin-right:6px}
+.wnav{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.wnav .b15btn{padding:7px 16px}
+.wnav .b15btn.pri{margin-left:auto}
+.wnav .b15btn.pri ~ .b15btn.pri{margin-left:0}
+.wextra:empty{display:none}
+.wextra{display:flex;flex-direction:column;gap:8px}
+/* điện trở vẽ phẳng */
+.rdia .rd-dir text{font:700 12px var(--f-body);fill:#a3acb9}
+.rdia .rd-dir path{stroke:#cbd5e1;stroke-width:2.5;fill:none}
+.rdia .rd-dir path.ah{fill:#cbd5e1;stroke:none}
+.rdia .rd-dir.on text{fill:var(--acc)}.rdia .rd-dir.on path{stroke:var(--acc)}.rdia .rd-dir.on path.ah{fill:var(--acc)}
+.rdia .rd-cn{font:600 11.5px var(--f-body);fill:#64748b}
+.rdia .rd-cn.on{fill:var(--acc);font-weight:800}
+.rdia .rd-hl{fill:none;stroke:var(--acc);stroke-width:3;filter:drop-shadow(0 0 4px color-mix(in srgb,var(--acc) 55%,transparent))}
+.rdia .rd-v{font:800 15px var(--f-mono);fill:#b6bfcb}
+.rdia .rd-v.on{fill:#1b2433}
+.rdia .rd-g path{stroke:#cbd5e1;stroke-width:2;fill:none}
+.rdia .rd-g text{font:700 13px var(--f-display);fill:#a3acb9}
+.rdia .rd-g.on path{stroke:var(--acc)}.rdia .rd-g.on text{fill:var(--acc)}
+.rdia .rd-gap path{stroke:var(--acc);stroke-width:2;fill:none}
+.rdia .rd-gap text{font:700 11px var(--f-body);fill:var(--acc)}
+/* mã in trên thân */
+.cbx{display:flex;align-items:flex-start;justify-content:center;gap:18px;padding:6px 4px 4px;flex-wrap:wrap;width:100%}
+.cbx .ccap{width:100%;text-align:center;font-size:13px;color:var(--b15-mut)}
+.cbx .ccap b{font-family:var(--f-mono);color:var(--b15-ink)}
+.cg{display:flex;flex-direction:column;align-items:center;gap:5px;transition:opacity .2s}
+.cg .cbs{display:flex;gap:4px;padding:5px;border-radius:12px;border:2.5px solid transparent;transition:border-color .2s,box-shadow .2s}
+.cg .cbs span{min-width:54px;height:66px;padding:0 4px;box-sizing:border-box;border-radius:9px;background:#1f2937;color:#fff;font:800 40px/66px var(--f-mono);text-align:center;box-shadow:inset 0 -4px 0 rgba(0,0,0,.28)}
+.cg small{font:700 12px var(--f-display);color:var(--b15-mut);text-transform:uppercase;letter-spacing:.04em}
+.cg b{font:800 15.5px var(--f-body);color:var(--acc);min-height:20px}
+.cg.on .cbs{border-color:var(--acc);box-shadow:0 0 0 5px color-mix(in srgb,var(--acc) 16%,transparent)}
+.cg.on small{color:var(--acc)}
+.cg.dim{opacity:.35}
+/* tụ hoá, tụ xoay, quang trở */
+.cpdia .leg{stroke:#9aa1aa;stroke-width:5;stroke-linecap:round}
+.cpdia .leg.on{stroke:var(--acc)}
+.cpdia .hlr,.cvdia .hlr{fill:none;stroke:var(--acc);stroke-width:3;filter:drop-shadow(0 0 4px color-mix(in srgb,var(--acc) 55%,transparent))}
+.cpdia .cp-ld{stroke:#cbd5e1;stroke-width:2;fill:none}
+.cpdia .cp-ld.on{stroke:var(--acc)}
+.cpdia .cp-l text{font:700 17px var(--f-display);fill:#a3acb9}
+.cpdia .cp-l text.v{font:800 17px var(--f-body)}
+.wvis > svg.cpdia{max-height:300px}
+.wvis > svg.cvdia{max-height:260px}
+.cpdia .cp-l.on text{fill:var(--acc)}
+.cpdia .cp-l.on text.v{fill:#1b2433}
+.rldia .rl-p{opacity:.35;transition:opacity .2s}
+.rldia .rl-p.on{opacity:1}
+.rldia .rl-t{font:700 13px var(--f-display);fill:var(--acc)}
+.xlv{display:flex;flex-direction:column;gap:10px;align-items:center;width:100%;padding:6px 0}
+.xlf{font:800 32px var(--f-mono);color:#1b2433}
+.xlf span{display:inline-block;padding:0 6px;border-radius:8px;transition:background .2s}
+.xlf span.on{background:var(--acc);color:#fff}
+.xlg{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;width:100%}
+.xlg > div{border:1.5px solid var(--b15-line);border-radius:12px;padding:6px 10px;text-align:center;display:flex;flex-direction:column;gap:2px}
+.xlg > div.on{border-color:var(--acc);background:var(--accs)}
+.xlg small{font-size:12px;color:var(--b15-mut)}
+.xlg b{font:800 18px var(--f-mono)}
+.xlg em{font:700 13px var(--f-mono);font-style:normal;color:var(--acc)}
+/* bảng mã màu tra cứu + ghi chú */
+.cref{border:1.5px solid var(--accl);border-radius:12px;padding:8px 9px;background:#fff}
+.cref .crh{display:flex;gap:8px;align-items:baseline;font-size:12.5px;color:var(--b15-mut);margin-bottom:3px}
+.cref .crh b{font:700 14px var(--f-display);color:var(--acc)}
+.crwrap{overflow-x:auto}
+.creft{width:100%;min-width:620px;border-collapse:separate;border-spacing:3px;table-layout:fixed}
+.creft th{font:700 11.5px var(--f-display);color:var(--b15-mut);text-align:left;width:78px;white-space:nowrap}
+.creft td{text-align:center;font:700 12.5px var(--f-mono);border-radius:6px;padding:3px 0;background:#f6f8fb;white-space:nowrap}
+.creft td.csw{font:700 10.5px var(--f-body);height:26px;padding:0 1px;overflow:hidden;text-overflow:ellipsis;border:1px solid rgba(0,0,0,.12)}
+.cref .mn{font-size:13.5px;line-height:1.5;margin:5px 2px 0}
+.gnote{border:1.5px solid var(--accl);border-radius:12px;padding:8px 12px;background:#fff;font-size:14px;line-height:1.55}
+.gnote h4{margin:0 0 3px;font:700 13.5px var(--f-display);color:var(--acc)}
+.gnote ul{margin:0;padding-left:18px}
+.gnote .bchips{display:inline-flex;flex-wrap:wrap;gap:4px;vertical-align:middle}
+.ulad{display:flex;align-items:center;gap:8px;flex-wrap:wrap;font:700 14px var(--f-mono);margin:3px 0}
+.ulad span{background:var(--accs);border:1px solid var(--accl);border-radius:8px;padding:2px 9px}
+/* nút Bước trước / Bước tiếp luôn nhìn thấy (dính đáy khung), đặt bên trái để không bị vòng điểm che */
+.wnav{position:sticky;bottom:-104px;z-index:4;background:linear-gradient(to top,#fff 78%,rgba(255,255,255,0));padding:10px 0 6px;margin-top:-4px}
+.wnav .b15btn.pri{margin-left:0}
+@media (max-width:1500px){.wp:not(.on) span{display:none}.wp:not(.on){padding:3px}}
+@media (max-height:820px){.wvis > svg{max-height:175px}.wvis > svg.cpdia{max-height:230px}.wvis > svg.cvdia{max-height:200px}.cg .cbs span{height:56px;line-height:56px;font-size:34px;min-width:46px}.useb{padding:6px 12px}.wcard p{font-size:14.5px}}
+@media (max-width:1100px){.wrow{grid-template-columns:1fr}.useb p{font-size:14px}}
+@media (max-width:1100px){.det2{grid-template-columns:minmax(0,.8fr) minmax(0,1.2fr)}.ktab{font-size:13px;padding-right:11px}.wst{font-size:13px}.wst .wi{display:none}}
+@media (max-width:900px){
+  .det2{grid-template-columns:minmax(0,1fr)}.det2 > *,.wpane > *,.wextra > *{min-width:0}.det2 .view3d{min-height:320px}
+  .wnav{bottom:0}
+  /* bảng kí hiệu trên điện thoại: bảng ở trên, kho kí hiệu dính đáy màn hình, kéo ngang để chọn */
+  .tbwrap{grid-template-columns:minmax(0,1fr)!important}
+  .sgktab .cap{flex-wrap:wrap;font-size:13.5px}
+  .stab{grid-template-rows:none!important;grid-auto-rows:auto}
+  .stab .c{min-height:92px}.stab .c.nm{font-size:13.5px;padding-left:8px}
+  .stab .c.xph img{max-height:84px}
+  .dz{min-height:70px;font-size:11px;text-align:center;padding:2px}
+  .xtray{position:sticky;bottom:6px;z-index:30;padding:8px 82px 8px 10px;gap:6px;box-shadow:0 -6px 24px rgba(16,24,40,.18)}
+  .xtray h3{font-size:14px}.xtray .xhint{font-size:12px;line-height:1.35}
+  .tiles{display:flex;flex-wrap:nowrap;overflow-x:auto;gap:6px;flex:none;padding-bottom:4px}
+  .tile{flex:0 0 92px;height:50px}
+  .b15hud{right:8px;bottom:8px;gap:6px}.b15hud .ring,.b15hud .xscore{width:64px;height:64px}.b15hud .xscore .v b{font-size:18px}.b15hud .xscore .v b em{font-size:10px}.b15hud .ring .v small{font-size:7px}.b15hud .clock .v b{font-size:13px}
+  /* thanh trên cùng: xuống dòng cho vừa màn hình nhỏ */
+  .b15top{height:auto;flex-wrap:wrap;padding:6px 10px;row-gap:6px}
+  .b15steps{order:3;flex:1 1 100%;justify-content:flex-start;overflow-x:auto;scrollbar-width:none;padding-bottom:2px}
+  .b15steps .sep{display:none}
+  .b15who{margin-left:auto}.b15who input{width:120px!important}.b15who #hs-lop{width:54px!important}
+  .tool2{overflow:visible}.wpanes{overflow:visible;padding:10px 10px 112px}
+  .useb{align-items:flex-start;flex-direction:column;gap:6px}
+  .cg .cbs span{min-width:42px;height:54px;font-size:32px;line-height:54px}
+  .xlf{font-size:26px}
+  .tool2 .dval{grid-template-columns:1fr}
+}
+@media (max-width:560px){.wst{flex-direction:column;gap:2px;padding:5px 4px;font-size:12.5px}.wp span{display:none}.wp{padding:3px}.ktab .kt{max-width:150px;overflow:hidden;text-overflow:ellipsis}.weq.big{font-size:18px}.wcard p{font-size:14px}}
+
+/* ===== Bài 15: hướng dẫn đọc điện trở (bảng mã màu 2 hàng, mũi tên, luyện tập) ===== */
+.cgd{border:1.5px solid var(--accl);border-radius:12px;background:#fff;padding:8px 10px;display:flex;flex-direction:column;gap:6px}
+.cgd-h{display:flex;gap:8px;align-items:baseline}.cgd-h b{font:700 14px var(--f-display)}.cgd-h span{font-size:12px;color:var(--b15-mut)}
+.cgd-r{display:grid;grid-template-columns:82px 1fr;gap:6px;align-items:start}
+.cgd-l{font:700 12.5px var(--f-display);color:var(--acc);padding-top:4px}.cgd-l small{display:block;font:500 10.5px var(--f-body);color:var(--b15-mut)}
+.cgd-g{display:grid;grid-template-columns:repeat(10,minmax(0,1fr));gap:4px}.cgd-g.t{grid-template-columns:repeat(4,minmax(0,1fr))}
+.cgd-c{display:flex;flex-direction:column;align-items:center;gap:2px;min-width:0}
+.cgd-c i{font-style:normal;font-size:11px;font-weight:700;width:100%;text-align:center;border-radius:6px;padding:4px 0;border:1px solid rgba(0,0,0,.2);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.cgd-c b{font:800 17px var(--f-mono);color:#1b2433}.cgd-c small{font-size:10.5px;color:var(--b15-mut)}
+.cgd-n{margin:0;font-size:12.5px;color:var(--b15-mut)}
+.gh{display:flex;align-items:center;gap:8px;margin:4px 0 0;font:700 14.5px var(--f-display)}
+.rfres .xeq{font-size:17px;font-weight:700;padding:6px 10px;border-radius:10px;background:var(--accl)}
+.rfp{display:flex;flex-direction:column;gap:9px}
+.rfin{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:8px}
+.rfc{display:flex;flex-direction:column;gap:3px;border:1.5px solid var(--accl);border-radius:10px;padding:6px 8px;background:#fff}
+.rfc i{height:14px;border-radius:5px;border:1px solid rgba(0,0,0,.25);display:block}.rfc span{font:700 12.5px var(--f-display)}.rfc small{font-size:11px;color:var(--b15-mut)}
+.rfc input,.rfc select,.rfval input,.rfval select{height:34px;font-size:15px;border:1.5px solid var(--b15-line);border-radius:8px;padding:0 8px;width:100%;box-sizing:border-box;background:#fff}
+.rfm{display:flex;align-items:center;gap:4px;font:800 16px var(--f-mono)}.rfm input{width:64px}
+.rfc input.bad,.rfval input.bad{border-color:#dc2626;background:#fef2f2}.rfc input.good,.rfval input.good{border-color:#22a55a;background:#f0fdf4}
+.rfval{display:flex;align-items:flex-end;gap:10px;flex-wrap:wrap}.rfval .vf{flex:1;min-width:180px}.rfval .vin{display:flex;gap:4px}
+.sgkbox{display:flex;flex-direction:column;gap:8px;margin-top:14px}.sgkbox .rgrid{grid-template-columns:1fr}.rfp .wvis > svg{max-height:150px}.rfref summary{cursor:pointer;font-weight:700;font-size:13px;margin-bottom:6px}
+@media (max-width:900px){.cgd-g{grid-template-columns:repeat(5,minmax(0,1fr))}.cgd-r{grid-template-columns:1fr}}
+
+/* 12/2026 gọn */
+.cgd{padding:5px 8px;gap:3px}.cgd-h span{font-size:11.5px}
+.cgd-r{grid-template-columns:62px 1fr;gap:4px;align-items:center}.cgd-l{padding-top:0;font-size:12px}.cgd-l small{display:none}
+.cgd-g{gap:3px}.cgd-c{gap:0}.cgd-c i{padding:2px 0;font-size:10.5px}.cgd-c b{font-size:14px;line-height:1.15}.cgd-c small{font-size:9.5px;line-height:1}
+.rfbare{min-height:0;padding:4px 8px}.rfbare > svg{max-height:120px}
+.rfdots{display:flex;gap:4px;margin-left:auto}.rfdots span{width:24px;height:24px;border-radius:50%;display:grid;place-items:center;font:800 11.5px var(--f-mono);background:#eef2f6;color:#64748b}
+.rfdots span.cur{background:var(--acc);color:#fff}.rfdots span.ok{background:#22a55a;color:#fff}.rfdots span.no{background:#dc2626;color:#fff}
+.rfn{font-size:12px;color:var(--b15-mut);background:#f1f5f9;border-radius:999px;padding:2px 9px}
+.rfans{font-style:normal;font-size:12px;font-weight:700;color:#dc2626;min-height:0}.rfans:empty{display:none}
+.rfc select:disabled,.rfc input:disabled,.rfval input:disabled,.rfval select:disabled{opacity:1;color:#1b2433}
+.rfsum{display:flex;flex-direction:column;align-items:center;gap:10px;padding:22px 10px;text-align:center;border:1.5px solid var(--accl);border-radius:14px;background:#fff}
+.rfsum > b{font:800 20px var(--f-display)}.rfsum p{margin:0;color:var(--b15-mut)}.rfsum .rfdots{margin:0}
+.xsum{display:grid;grid-template-columns:150px 1fr;gap:12px;border:1.5px solid var(--accl);border-radius:14px;background:#fff;padding:10px}
+.xsym{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;background:var(--accs);border-radius:10px;padding:8px}
+.xsymg{display:flex;flex-direction:column;gap:6px;width:100%;color:#1b2433}.xsymg svg{width:100%;height:auto;max-height:58px}
+.xsym small{font:700 12px var(--f-display);color:var(--acc);text-transform:uppercase;letter-spacing:.04em}
+.xsumr{display:flex;flex-direction:column;gap:8px;justify-content:center;min-width:0}
+.xsumh{display:flex;align-items:center;gap:8px;flex-wrap:wrap;font-size:13px;color:var(--b15-mut)}
+.xsum .cbx{padding:0;gap:12px}.xsum .cg .cbs span{min-width:40px;height:50px;font-size:30px;line-height:50px}
+.xsumv{font-size:15px;text-align:center}.xsumv b{color:var(--acc)}.xsumv small{color:var(--b15-mut);font-size:12.5px}.xsumv.big{font-size:17px}
+.xrow2{display:grid;grid-template-columns:180px 1fr;gap:12px;align-items:center}.xcol{display:flex;flex-direction:column;gap:8px}
+.xtip{margin:0;font-size:12.5px;color:var(--b15-mut)}
+.xchart{max-width:520px;margin:0 auto;width:100%}
+.lxr input[type=range]{accent-color:#f59e0b}
+
+.xu{color:#dc2626 !important;font-weight:900;background:#fee2e2;border-radius:5px;padding:0 4px}
+.cnw{display:flex;flex-direction:column;gap:5px}
+.cnu{font-size:13.5px;text-align:center;background:#fff7ed;border:1px dashed var(--accl);border-radius:8px;padding:4px 8px}
+.cnl{display:flex;align-items:baseline;gap:8px;flex-wrap:wrap;font:600 16px var(--f-body)}
+.cnl > span:first-child{font:700 11.5px var(--f-display);text-transform:uppercase;color:var(--acc);min-width:70px}
+.cnl small{color:var(--b15-mut);font-weight:500;font-size:12px}
+
+.fgal{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:10px}
+.fgal img{width:100%;height:200px;object-fit:contain;background:#fff;border:1.5px solid var(--accl);border-radius:12px;padding:8px;box-sizing:border-box;cursor:zoom-in}
+
+.serq{font-size:14px}.sercode{font:900 34px var(--f-mono);text-align:center;letter-spacing:.06em;background:#1f2937;color:#fff;border-radius:12px;padding:6px 14px;margin:8px auto 0;width:max-content;max-width:100%}
+.serq .wvis{margin-top:6px}
+.serf{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:10px}
+.serf .vf{display:flex;flex-direction:column;gap:4px;border:1.5px solid var(--accl);border-radius:10px;padding:8px;background:#fff}
+.serf .vf > span:first-child{font:700 13px var(--f-display)}
+.serf .vin{display:flex;gap:4px;align-items:center}.serf input,.serf select{height:36px;font-size:15px;border:1.5px solid var(--b15-line);border-radius:8px;padding:0 8px;box-sizing:border-box;background:#fff;min-width:0}
+.serf input{flex:1}.serf input.bad,.serf select.bad{border-color:#dc2626;background:#fef2f2}.serf input.good,.serf select.good{border-color:#22a55a;background:#f0fdf4}
+.serf select:disabled,.serf input:disabled{opacity:1;color:#1b2433}
+
+.rfp{gap:6px}.rfbare > svg{max-height:84px}
+.rfin{gap:6px}.rfc{padding:4px 6px;gap:2px}.rfc i{height:9px}.rfc small{font-size:10.5px;line-height:1.1}
+.rfc input,.rfc select,.rfval input,.rfval select{height:32px}
+.sercode{font-size:28px;padding:3px 12px;margin-top:4px}.serf .vf{padding:6px}
+.rfp .wvis.rfbare{padding:2px 6px}.rfp .wvis.rfbare > svg{max-height:68px}.rfval .vf > span:first-child{font-size:13px}
+
+.tolt{border:1.5px solid var(--accl);border-radius:12px;background:#fff;padding:7px 10px;display:flex;flex-direction:column;gap:6px;margin-top:8px}
+.tolh{font:800 13px var(--f-display);color:var(--acc);text-transform:uppercase;letter-spacing:.04em}
+.tolr{display:flex;align-items:center;gap:6px;flex-wrap:wrap}
+.toll{font:700 12.5px var(--f-display);color:var(--b15-mut);min-width:110px}
+.tolc{display:inline-flex;align-items:center;gap:5px;background:var(--accs);border:1px solid var(--accl);border-radius:8px;padding:3px 9px;font-size:13.5px}
+.tolc b{font:900 15px var(--f-mono);color:#1b2433}.tolc i{width:16px;height:14px;border-radius:4px;border:1px solid rgba(0,0,0,.25);display:inline-block}
+.tolx{font-size:12.5px;color:var(--b15-mut)}
+</style>
 <header class="b15top">
   <div class="b15brand"><span class="b15badge">BÀI 15</span><h1>Điện trở, tụ điện và cuộn cảm<small>Công nghệ 12 · Chủ đề Linh kiện điện tử</small></h1></div>
   <nav class="b15steps" id="b15steps" aria-label="Các phần của bài học"></nav>
-  <div class="b15who"><input id="hs-ten" placeholder="Họ và tên học sinh" aria-label="Họ và tên"><input id="hs-lop" placeholder="Lớp" aria-label="Lớp"><span id="savechip" class="savechip" role="status">Bài làm tự lưu trên máy</span></div>
+  <div class="b15who"><input id="hs-ten" placeholder="Họ và tên học sinh" aria-label="Họ và tên"><input id="hs-lop" placeholder="Lớp" aria-label="Lớp"><span id="savechip" class="savechip" role="status">Bài làm không được lưu</span></div>
 </header>
 <main class="wrap" id="main"></main>
 <script>
@@ -1506,7 +1797,7 @@ const near = (a, b, tol = 0.02) => isFinite(a) && Math.abs(a - b) <= Math.abs(b)
 const SKEY = 'cn12-bai15-gem-v1';
 let S;
 function loadState() {
-  try { S = JSON.parse(localStorage.getItem(SKEY)) || {}; } catch (e) { S = {}; }
+  S = {}; try { localStorage.removeItem(SKEY); } catch (e) {} /* bài làm HS không được lưu */
   S.seed = S.seed || (Math.random() * 1e9) | 0;
   S.seed16 = S.seed16 || (Math.random() * 1e9) | 0;
   S.q = S.q || {};          // quiz best scores
@@ -1516,7 +1807,7 @@ function loadState() {
   S.done = S.done || {};
 }
 let saveT;
-function save() { clearTimeout(saveT); saveT = setTimeout(() => { let okS = true; try { localStorage.setItem(SKEY, JSON.stringify(S)); } catch (e) { okS = false; } const c = document.getElementById('savechip'); if (c) { const t = new Date(); c.textContent = okS ? `✓ Đã lưu bài lúc ${String(t.getHours()).padStart(2, '0')}:${String(t.getMinutes()).padStart(2, '0')}` : '⚠ Trình duyệt chặn lưu – hãy sao chép báo cáo'; c.classList.toggle('bad', !okS); } }, 200); }
+function save() { /* không lưu bài làm: tải lại trang là làm lại từ đầu */ }
 
 /* ===== symbols ===== */
 function arrowHead(x1, y1, x2, y2, s = 7) {
@@ -1538,8 +1829,8 @@ const SYM = {
   r_eu: `<path d="${RECT}"/><rect x="35" y="20" width="50" height="20"/>`,
   pot_us: `<path d="${ZZ}"/>` + arrowHead(60, 2, 60, 19),
   pot_eu: `<path d="${RECT}"/><rect x="35" y="22" width="50" height="16"/>` + arrowHead(60, 2, 60, 21),
-  ntc_us: `<path d="${ZZ}"/><path d="M32 48H40L82 10"/>`,
-  ntc_eu: `<path d="${RECT}"/><rect x="35" y="20" width="50" height="20"/><path d="M30 50H40L84 8"/>`,
+  ntc_us: `<path d="${ZZ}"/><path d="M32 48H40L82 10"/><text x="13" y="61" font-size="17" font-weight="700" fill="currentColor" stroke="none" font-family="Arial,sans-serif">th</text>`,
+  ntc_eu: `<path d="${RECT}"/><rect x="35" y="20" width="50" height="20"/><path d="M30 50H40L84 8"/><text x="13" y="61" font-size="17" font-weight="700" fill="currentColor" stroke="none" font-family="Arial,sans-serif">th</text>`,
   ldr_us: `<path d="M5 30H38L41 24L47 36L53 24L59 36L65 24L71 36L77 24L80 30H115"/><circle cx="59" cy="30" r="24"/>` + arrowHead(18, 0, 34, 12, 6) + arrowHead(28, -2, 44, 10, 6),
   ldr_eu: `<path d="M5 30H40M78 30H115"/><rect x="40" y="23" width="38" height="14"/><circle cx="59" cy="30" r="24"/>` + arrowHead(18, 0, 34, 12, 6) + arrowHead(28, -2, 44, 10, 6),
   c_np: `<path d="M5 30H55M65 30H115M55 12V48M65 12V48"/>`,
@@ -1929,18 +2220,18 @@ function makeThumbs(list, done) {
 /* ===== component library data ===== */
 const LIB = [
   // Bài 15
-  { key: 'res', les: 15, grp: 'Điện trở', name: 'Điện trở cố định', model: 'res', opts: { bands: [5, 6, 3, 10] }, syms: [['r_us', 'Kí hiệu Mỹ'], ['r_eu', 'Kí hiệu Châu Âu']],
+  { key: 'res', les: 15, grp: 'Điện trở', name: 'Điện trở cố định', model: 'res', opts: { bands: [5, 6, 3, 10] }, syms: [['r_us', 'Kí hiệu 1'], ['r_eu', 'Kí hiệu 2']],
     use: 'Hạn chế hoặc điều chỉnh dòng điện và phân chia điện áp trong mạch điện, điện tử.',
     spec: 'Giá trị điện trở (đơn vị ohm, Ω): mức độ cản trở dòng điện. Công suất định mức (W): công suất tiêu hao mà điện trở làm việc lâu dài không bị cháy, đứt.',
     read: 'Đọc theo vạch màu (4 hoặc 5 vạch) hoặc mã chữ số in trên thân. Mẫu 3D: lục – lam – cam – nhũ vàng = 56·10³ Ω ± 5% = 56 kΩ.' },
-  { key: 'pot', les: 15, grp: 'Điện trở', name: 'Biến trở', model: 'pot', syms: [['pot_us', 'Kí hiệu Mỹ'], ['pot_eu', 'Kí hiệu Châu Âu']],
+  { key: 'pot', les: 15, grp: 'Điện trở', name: 'Biến trở', model: 'pot', syms: [['pot_us', 'Kí hiệu 1'], ['pot_eu', 'Kí hiệu 2']],
     use: 'Thay đổi được trị số điện trở khi xoay/trượt con chạy (chân giữa). Dùng để điều chỉnh âm lượng, độ sáng, phân chia điện áp thay đổi được.',
     spec: 'Trị số điện trở lớn nhất giữa hai chân ngoài (ví dụ 10 kΩ), công suất định mức.',
     read: 'Trị số thường in trên vỏ, ví dụ B10K = 10 kΩ.' },
-  { key: 'ntc', les: 15, grp: 'Điện trở', name: 'Điện trở nhiệt', model: 'ntc', syms: [['ntc_us', 'Kí hiệu Mỹ'], ['ntc_eu', 'Kí hiệu Châu Âu']],
+  { key: 'ntc', les: 15, grp: 'Điện trở', name: 'Điện trở nhiệt', model: 'ntc', syms: [['ntc_us', 'Kí hiệu 1'], ['ntc_eu', 'Kí hiệu 2']],
     use: 'Trị số điện trở thay đổi theo nhiệt độ: loại NTC giảm khi nhiệt độ tăng, loại PTC tăng khi nhiệt độ tăng. Dùng trong mạch cảm biến nhiệt, bảo vệ quá nhiệt.',
     spec: 'Trị số ở 25 °C (ví dụ 10 kΩ), hệ số nhiệt.', read: 'Trên thân ghi NTC hoặc PTC kèm trị số.' },
-  { key: 'ldr', les: 15, grp: 'Điện trở', name: 'Điện trở quang', model: 'ldr', syms: [['ldr_us', 'Kí hiệu Mỹ'], ['ldr_eu', 'Kí hiệu Châu Âu']],
+  { key: 'ldr', les: 15, grp: 'Điện trở', name: 'Điện trở quang', model: 'ldr', syms: [['ldr_us', 'Kí hiệu 1'], ['ldr_eu', 'Kí hiệu 2']],
     use: 'Trị số điện trở giảm khi ánh sáng chiếu vào mạnh lên. Dùng trong mạch cảm biến ánh sáng, ví dụ đèn tự bật khi trời tối.',
     spec: 'Điện trở khi tối (cỡ MΩ) và khi sáng (cỡ vài trăm Ω đến vài kΩ).', read: 'Mặt trên có đường zíc zắc bằng vật liệu nhạy sáng.' },
   { key: 'cer', les: 15, grp: 'Tụ điện', name: 'Tụ không phân cực (tụ gốm)', model: 'cer', opts: { code: '104' }, syms: [['c_np', 'Kí hiệu']],
@@ -3890,15 +4181,15 @@ const P16 = [
   { k: 'q5', t: 'IC 74LS32 (Hình 16.6)', type: 'inputs', prompt: 'Quan sát IC 74LS32 và ghi:', rows: [{ lab: 'IC', model: 'dip', opts: { label: 'SN74LS32N' }, fields: [['n', 'Số chân', v => +v === 14], ['vcc', 'Chân VCC', v => +v === 14], ['gnd', 'Chân GND', v => +v === 7], ['g', 'Số cổng OR', v => +v === 4]], ans: '14 chân, VCC chân 14, GND chân 7, 4 cổng OR' }] },
   { k: 'q6', t: 'Chọn IC (Hình 16.1)', type: 'pick', prompt: 'Trên bo mạch có các linh kiện sau. Chọn tất cả các IC:', items: [{ model: 'dip', opts: { label: '74LS04' } }, { model: 'to92', opts: { label: 'C945\n331' } }, { model: 'sip', opts: { label: 'AN5743' } }, { model: 'elec', opts: { text: '10µF\n50V', color: '#20409a' } }, { model: 'diode', opts: { label: 'SR5100' } }], correct: [0, 2], ans: '(1) và (3) là IC: nhiều chân xếp thành hàng.' },
 ];
-function actPractice(host, les) {
-  const tasks = les === 15 ? P15 : P16; S.pr = S.pr || {};
+function actPractice(host, les, only) {
+  const allT = les === 15 ? P15 : P16, tasks = allT.filter(t => !only || only.includes(t.k)); S.pr = S.pr || {};
   const list = h('div', { class: 'slist' }), box = h('div', { class: 'panel' });
-  host.append(h('div', { class: 'rgrid' }, h('div', { class: 'panel' }, h('h3', {}, 'Luyện tập SGK'), list), box));
+  host.append(h('div', { class: 'rgrid' }, tasks.length > 1 || !only ? h('div', { class: 'panel' }, h('h3', {}, 'Luyện tập SGK'), list) : '', box));
   let cur = tasks[0].k;
   const drawList = () => { list.innerHTML = ''; tasks.forEach((t, i) => list.append(h('button', { class: 'sitem' + (t.k === cur ? ' on' : ''), onclick: () => { cur = t.k; drawList(); task(); } }, `${i + 1}. ${t.t}`, S.pr[les + t.k] ? h('span', { class: 'tick' }, '✓') : ''))); };
   function task() {
     const T = tasks.find(t => t.k === cur); box.innerHTML = '';
-    const fb = h('div', { class: 'statusbar' }, 'Làm xong bấm “Kiểm tra”. Bài làm được tự lưu trên máy.'); S.prIn = S.prIn || {}; const key = les + cur; const saved = S.prIn[key] = S.prIn[key] || {}; const st = {};
+    const fb = h('div', { class: 'statusbar' }, 'Làm xong bấm “Kiểm tra”. Bài làm không được lưu.'); S.prIn = S.prIn || {}; const key = les + cur; const saved = S.prIn[key] = S.prIn[key] || {}; const st = {};
     box.append(h('h3', {}, T.t), h('p', { class: 'qq' }, T.prompt));
     if (T.note) box.append(h('div', { class: 'tablewrap', html: T.note }));
     let marks = [];
@@ -3918,7 +4209,7 @@ function actPractice(host, les) {
       let all = true;
       if (T.type === 'pick') { marks.forEach((c, i) => { const want = T.correct.includes(i), got = st.sel.has(i); c.classList.toggle('good', want && got); c.classList.toggle('bad', want !== got); if (want !== got) all = false; }); }
       else T.rows.forEach((r, i) => { const okr = r.fields.every(([k, , f]) => f(st[i][k] ?? '')); all = all && okr; const m = $('.pmk', marks[i]); m.textContent = okr ? '✓' : '✗'; m.className = 'pmk ' + (okr ? 'ok' : 'no'); });
-      if (all) { fb.innerHTML = `<b style="color:var(--good)">Tuyệt vời! Chính xác.</b> ${T.ans || ''}`; S.pr[les + cur] = 1; save(); drawList(); if (tasks.every(t => S.pr[les + t.k])) { ok('prac' + les, 10); celebrate('Em đã hoàn thành toàn bộ phần luyện tập.'); } }
+      if (all) { fb.innerHTML = `<b style="color:var(--good)">Tuyệt vời! Chính xác.</b> ${T.ans || ''}`; S.pr[les + cur] = 1; save(); drawList(); if (allT.every(t => S.pr[les + t.k])) { ok('prac' + les, 10); celebrate('Em đã hoàn thành toàn bộ phần luyện tập.'); } }
       else fb.innerHTML = '<b style="color:var(--bad)">Chưa đúng hết.</b> Sửa các mục được đánh dấu rồi kiểm tra lại.';
     };
     const showAns = () => { fb.innerHTML = 'Đáp án: ' + (T.ans || T.rows.map(r => `${r.lab} ${r.ans}`).join('; ')); };
@@ -5070,9 +5361,7 @@ function renderReport() {
 }
 function route() {
   disposeViewers(); PICKED = null; const hs = location.hash.replace('#', '') || 'bai15'; window.scrollTo(0, 0);
-  if (hs === 'bai17') return renderB17();
-  const mm = hs.match(/^bai(15|16)$/); if (mm) return renderLes(+mm[1]);
-  renderLes(15);
+  renderLes(15); /* bản trọn gói: chỉ Bài 15 */
 }
 function boot() {
   loadState(); S.jobs = S.jobs || {};
@@ -5562,7 +5851,7 @@ const MD = (() => {
     ['l_air_pcb', 'la', 'Bảng 15.3'], ['l_air_grp', 'la', 'Bảng 15.3'], ['l_tor_g', 'lf', 'Bảng 15.3'], ['l_tor_y', 'lf', 'Bảng 15.3'], ['l_rod_h', 'lf', 'Bảng 15.3'], ['l_rod_a', 'lf', 'Bảng 15.3'], ['l_iron', 'li', 'Bảng 15.3'],
     ['l1511a', 'lf', 'Hình 15.11'], ['l1511b', 'lf', 'Hình 15.11'], ['l1512a', 'lf', 'Hình 15.12'], ['l1512b', 'lf', 'Hình 15.12'],
     ['l1513a', 'la', 'Hình 15.13'], ['l1513b', 'rf', 'Hình 15.13'], ['l1513c', 'rf', 'Hình 15.13'], ['l1513d', 'cp', 'Hình 15.13'], ['l1513e', 'lf', 'Hình 15.13'], ['l1513g', 'lf', 'Hình 15.13']].filter(x => PH[x[0]]);
-  const SYMNAME = { r_us: 'điện trở cố định (kiểu Mỹ)', r_eu: 'điện trở cố định (kiểu châu Âu)', pot_us: 'biến trở (kiểu Mỹ)', pot_eu: 'biến trở (kiểu châu Âu)', ntc_us: 'điện trở nhiệt (kiểu Mỹ)', ntc_eu: 'điện trở nhiệt (kiểu châu Âu)', ldr_us: 'điện trở quang (kiểu Mỹ)', ldr_eu: 'điện trở quang (kiểu châu Âu)', c_np: 'tụ không phân cực', c_var: 'tụ xoay', c_pol: 'tụ phân cực (tụ hoá)', l_air: 'cuộn cảm lõi không khí', l_fer: 'cuộn cảm lõi ferrite', l_iron: 'cuộn cảm lõi sắt' };
+  const SYMNAME = { r_us: 'điện trở cố định', r_eu: 'điện trở cố định', pot_us: 'biến trở', pot_eu: 'biến trở', ntc_us: 'điện trở nhiệt', ntc_eu: 'điện trở nhiệt', ldr_us: 'điện trở quang', ldr_eu: 'điện trở quang', c_np: 'tụ không phân cực', c_var: 'tụ xoay', c_pol: 'tụ phân cực (tụ hoá)', l_air: 'cuộn cảm lõi không khí', l_fer: 'cuộn cảm lõi ferrite', l_iron: 'cuộn cảm lõi sắt' };
   const TB = {
     dt: { h: 'Tìm hiểu về điện trở', title: 'Bảng 15.1. Một số loại điện trở thông dụng', two: true, decoys: ['c_np', 'l_air'], rows: [
       { k: 'rf', name: 'Điện trở cố định', ph: ['res_grp'], sym: ['r_us', 'r_eu'] }, { k: 'rv', name: 'Biến trở', ph: ['pot_rot', 'pot_trim', 'pot_small'], sym: ['pot_us', 'pot_eu'] },
@@ -5627,7 +5916,7 @@ const MD = (() => {
     read: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round"><path d="M3 5h7a2 2 0 0 1 2 2v13a2 2 0 0 0-2-2H3zM21 5h-7a2 2 0 0 0-2 2v13a2 2 0 0 1 2-2h7z"/></svg>',
     meas: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round"><rect x="5" y="2" width="14" height="20" rx="3"/><rect x="8" y="5" width="8" height="5" rx="1"/><circle cx="12" cy="16" r="2.6"/></svg>',
     prac: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round" stroke-linecap="round"><path d="M4 20l4-1L19 8l-3-3L5 16zM14 7l3 3"/></svg>' };
-  const STEPS = [['nd', 'Nhận diện'], ['dt', 'Điện trở'], ['td', 'Tụ điện'], ['cc', 'Cuộn cảm'], ['read', 'Đọc số liệu'], ['meas', 'Thực hành đo'], ['prac', 'Luyện tập SGK']];
+  const STEPS = [['nd', 'Nhận diện'], ['dt', 'Điện trở'], ['td', 'Tụ điện'], ['cc', 'Cuộn cảm'], ['read', 'Đọc số liệu'], ['meas', 'Thực hành đo']];
   const SC = { nd: '#ea580c', dt: '#ea580c', td: '#1d5fd6', cc: '#0f766e', read: '#7c3aed', meas: '#7c3aed', prac: '#7c3aed' };
   let curStep = 'nd';
   function drawSteps(step) { const nav = document.getElementById('b15steps'); if (!nav) return; nav.innerHTML = ''; const a = S.act || {};
@@ -5700,45 +5989,44 @@ const MD = (() => {
         if (gh) { gh.remove(); const d = at(ev); if (d) onDrop(d, t); } else { $$('.tile.picked').forEach(x => x !== t && x.classList.remove('picked')); t.classList.toggle('picked'); picked = t.classList.contains('picked') ? { t, onDrop } : null; } };
       document.addEventListener('pointermove', mv); document.addEventListener('pointerup', up); });
     return t; }
-  function pageTable(m, pg) { const b = B(); const root = h('div', { class: 'b15page pg-' + pg }); m.append(root); const k = b.view[pg]; if (k && TB[pg].rows.some(r => r.k === k && rowDone(r))) detailView(root, pg, k); else tableView(root, pg); }
+  function pageTable(m, pg) { const b = B(); const root = h('div', { class: 'b15page pg-' + pg }); m.append(root); const k = b.view[pg]; tableView(root, pg); }
   function tableView(root, pg) {
-    G3.disposeAll(); const b = B(), T = TB[pg]; b.view[pg] = null; save(); root.innerHTML = ''; picked = null;
+    G3.disposeAll(); const b = B(), T = TB[pg]; b.view[pg] = null; save(); root.innerHTML = ''; picked = null; window.__b15fit = null;
     const nCells = cellsOf(pg).length;
+    let bar = tabBar(root, pg, 'sym'); root.append(bar);
     const wrap = h('div', { class: 'tbwrap' }); root.append(wrap);
     const sec = h('div', { class: 'xpcard sgktab' }); wrap.append(sec);
     sec.append(h('div', { class: 'cap' }, T.title, h('em', {}, '(theo SGK – ảnh bấm để phóng to)')));
-    const two = !!T.two, cols = two ? '1.05fr 2.3fr 1fr 1fr .95fr' : '1.2fr 2.6fr 1.25fr .95fr';
-    const tab = h('div', { class: 'stab', style: `grid-template-columns:${cols};grid-template-rows:${two ? 'auto auto' : 'auto'} repeat(${T.rows.length},minmax(0,1fr))` }); sec.append(tab);
+    const two = !!T.two, cols = two ? '1.05fr 2.3fr 1.1fr 1.1fr' : '1.2fr 2.6fr 1.45fr';
+    const tab = h('div', { class: 'stab', style: `grid-template-columns:${cols};grid-template-rows:auto repeat(${T.rows.length},minmax(0,1fr))` }); sec.append(tab);
     const hd = (t, st = '', sub) => h('div', { class: 'hd' + (sub ? ' xsub' : ''), style: st }, t);
-    if (two) tab.append(hd('Tên gọi', 'grid-row:span 2'), hd('Hình dạng', 'grid-row:span 2'), hd('Kí hiệu', 'grid-column:span 2'), hd('Tìm hiểu', 'grid-row:span 2'), hd('Mỹ', '', 1), hd('Châu Âu', '', 1));
-    else tab.append(hd('Tên gọi'), hd('Hình dạng'), hd('Kí hiệu'), hd('Tìm hiểu'));
-    const goCells = {};
+    if (two) tab.append(hd('Tên gọi'), hd('Hình dạng'), hd('Kí hiệu', 'grid-column:span 2'));
+    else tab.append(hd('Tên gọi'), hd('Hình dạng'), hd('Kí hiệu'));
     T.rows.forEach(r => {
       tab.append(h('div', { class: 'c nm' }, r.name));
       const pc = h('div', { class: 'c xph', style: `--n:${r.ph.length}` }); r.ph.forEach(p => { const im = el(phImg(p)); im.onclick = () => zoom(p, `${T.title.split('.')[0]}. ${T.title.split('. ')[1]} – ${r.name}`); pc.append(im); }); tab.append(pc);
       r.sym.forEach((sid, i) => { const key = r.k + i, dz = h('div', { class: 'dz', 'data-key': key, 'data-want': sid });
         if (b.sym[key]) { dz.classList.add('filled'); dz.innerHTML = sym(sid); } else dz.textContent = 'Thả kí hiệu vào đây';
         dz.addEventListener('click', () => { if (picked && !dz.classList.contains('filled')) { const p = picked; picked = null; p.t.classList.remove('picked'); p.onDrop(dz, p.t); } });
-        tab.append(h('div', { class: 'c' }, dz)); });
-      const gc = h('div', { class: 'c' }); goCells[r.k] = gc; tab.append(gc); });
+        tab.append(h('div', { class: 'c' }, dz)); }); });
+    /* khung bên phải: chỉ có kí hiệu và yêu cầu kéo thả */
     const side = h('div', { class: 'xpcard xtray' }); wrap.append(side);
-    const tiles = h('div', { class: 'tiles' }), prog = h('div', { class: 'prog' });
-    side.append(h('h3', {}, 'Kho kí hiệu'), h('p', { class: 'xhint', html: '<b>Bước 1:</b> kéo kí hiệu thả vào đúng ô (có kí hiệu “gây nhiễu”; đặt sai ô nào thì ô đó không tính điểm).<br><b>Bước 2:</b> bấm <b>Tìm hiểu ›</b> để học thông số, cách đọc và xem mô hình 3D.' }), tiles, prog);
+    const tiles = h('div', { class: 'tiles' }), fin = h('div', { class: 'tfin' });
+    side.append(h('h3', {}, 'Kho kí hiệu'), h('p', { class: 'xhint' }, 'Kéo kí hiệu thả vào đúng ô trong bảng. Có kí hiệu gây nhiễu – đặt sai ô nào, ô đó không được tính điểm.'), tiles, fin);
     const placed = new Set(T.rows.flatMap(r => r.sym.filter((s, i) => b.sym[r.k + i])));
     const pool = shuffle([...T.rows.flatMap(r => r.sym), ...T.decoys], rnd(pg.length * 11 + 5)).filter(s => !placed.has(s));
-    function onDrop(dz, t) { const want = dz.dataset.want, got = t.dataset.sym, key = dz.dataset.key;
+    function onDrop(dz, t) { if (dz.dataset.want !== t.dataset.sym) { const sib = [...tab.querySelectorAll('.dz:not(.filled)')].find(o => o !== dz && o.dataset.key.slice(0, 2) === dz.dataset.key.slice(0, 2) && o.dataset.want === t.dataset.sym); if (sib) { const k0 = dz.dataset.key, w0 = dz.dataset.want; dz.dataset.key = sib.dataset.key; dz.dataset.want = sib.dataset.want; sib.dataset.key = k0; sib.dataset.want = w0; } }
+      const want = dz.dataset.want, got = t.dataset.sym, key = dz.dataset.key;
       if (want === got) { b.sym[key] = 1; dz.classList.add('filled'); dz.innerHTML = sym(want); t.remove(); if (!b.err[key]) { pop(dz, '+' + vn(5 / nCells, 2)); beep(1500, .08); } else beep(1100, .06);
-        const r = T.rows.find(x => x.k === key.slice(0, 2)); if (rowDone(r)) toast(`Đã mở bài “${r.name}” – bấm Tìm hiểu.`); }
+        const r = T.rows.find(x => x.k === key.slice(0, 2)); if (rowDone(r)) toast(`Đã mở “${r.name}” – bấm vào tab ở trên để học tiếp.`); }
       else { b.err[key] = 1; dz.classList.remove('wrong'); void dz.offsetWidth; dz.classList.add('wrong'); setTimeout(() => dz.classList.remove('wrong'), 450); t.classList.remove('back'); void t.offsetWidth; t.classList.add('back'); beep(280, .14);
         toast(`Chưa đúng: đó là kí hiệu ${SYMNAME[got] || 'của linh kiện khác'}.`); }
-      save(); drawGo(); hudUpdate(); finishCheck(pg); }
+      save(); upd(); hudUpdate(); finishCheck(pg); }
     pool.forEach(s => tiles.append(tile(s, onDrop)));
-    function drawGo() { prog.innerHTML = ''; T.rows.forEach(r => { const g = goCells[r.k]; g.innerHTML = ''; const dn = rowDone(r), ch = b.ch[r.k];
-        if (!dn) g.append(h('div', { class: 'go' }, '🔒', 'Đặt đúng kí hiệu để mở'));
-        else g.append(h('div', { class: 'go' + (b.seen[r.k] ? '' : ' open') }, h('button', { class: 'b15btn ' + (ch ? '' : 'pri'), onclick: () => detailView(root, pg, r.k) }, ch ? 'Xem lại' : 'Tìm hiểu ›'), ch ? h('span', { class: 'xdone' }, '✓ Đã hoàn thành') : ''));
-        prog.append(h('div', { class: 'ln' }, h('span', {}, r.name), h('span', { class: 'st ' + (ch ? 'ok' : dn ? 'go2' : '') }, ch ? '✓ xong' : dn ? 'mở bài' : r.sym.filter((s, i) => b.sym[r.k + i]).length + '/' + r.sym.length + ' kí hiệu'))); });
-      prog.prepend(h('div', { class: 'ln' }, h('b', {}, 'Tiến độ'), h('b', {}, vn(scoreOf(pg), 2) + '/10'))); }
-    drawGo();
+    function upd() { const nb = tabBar(root, pg, 'sym'); bar.replaceWith(nb); bar = nb; fin.innerHTML = '';
+      if (cellsOf(pg).every(c => b.sym[c])) { tiles.innerHTML = ''; tiles.hidden = true; const r0 = T.rows[0];
+        fin.append(h('div', { class: 'tdone' }, h('b', {}, '✓ Em đã đặt đúng tất cả kí hiệu.'), h('button', { class: 'b15btn pri', onclick: () => detailView(root, pg, r0.k) }, 'Học tiếp: ' + r0.name + ' ›'))); } }
+    upd();
   }
 
   /* ---------- trình xem 3D ---------- */
@@ -5785,15 +6073,15 @@ const MD = (() => {
       if (st.rev === key) { fb.className = 'xfb ok'; fb.textContent = '✓ Đúng rồi! Xem thông số ở hàng dưới.'; }
       box.append(h('button', { class: 'b15btn pri', onclick: chk }, 'Kiểm tra'), fb); };
     build(); ctx.resUpd = () => { if (box.isConnected && box.dataset.key !== R.key(st)) build(); }; host.append(box); }
-  function challenge(host, ctx, q, build, check, okMsg) { resultRow(host, ctx);
-    const b = B(), k = ctx.k, box = h('div', { class: 'chal' + (b.ch[k] ? ' done' : '') }), fb = h('div', { class: 'xfb' });
+  function challenge(host, ctx, q, build, check, okMsg) { if (!ctx.skipRes) resultRow(host, ctx); ctx.skipRes = false;
+    const b = B(), k = ctx.k, H = ctx.chHost || host, box = h('div', { class: 'chal' + (b.ch[k] ? ' done xdone' : '') }), fb = h('div', { class: 'xfb' }); if (ctx.chHost) ctx.chHost.innerHTML = '';
     box.append(h('div', { class: 'q', html: '🎯 Thử thách: ' + q })); const get = build(box);
     const btn = h('button', { class: 'b15btn pri', onclick: () => { const [good, msg] = check(get()); b.chTry[k] = (b.chTry[k] || 0) + 1;
       if (good) { const pts = b.chTry[k] === 1 ? 1 : .5; if (!b.ch[k] || b.ch[k] < pts) { b.ch[k] = pts; pop(btn, '+' + vn(5 / TB[ctx.pg].rows.length * pts, 2)); } box.classList.add('xdone'); fb.className = 'xfb ok'; fb.innerHTML = '✓ Chính xác! ' + (okMsg || msg || ''); beep(1500, .08); }
       else { fb.className = 'xfb xno'; fb.innerHTML = '✗ ' + (msg || 'Chưa đúng, em xem lại cách đọc và thử lại.') + (b.chTry[k] >= 1 && !b.ch[k] ? ' <i>(làm đúng ở lần sau được nửa số điểm)</i>' : ''); beep(280, .12); }
       save(); hudUpdate(); ctx.head(); finishCheck(ctx.pg); } }, 'Kiểm tra');
     box.append(h('div', { class: 'row2' }, btn), fb); if (b.ch[k]) { fb.className = 'xfb ok'; fb.innerHTML = '✓ Em đã hoàn thành thử thách này' + (b.ch[k] < 1 ? ' (đúng ở lần sau).' : '.'); }
-    host.append(box); return box; }
+    H.append(box); return box; }
   const mcq = (opts) => (box) => { let sel = null; const o = h('div', { class: 'xopts' }); opts.forEach((t, i) => o.append(h('button', { onclick: (e) => { sel = i; $$('button', o).forEach(x => x.classList.remove('on')); e.currentTarget.classList.add('on'); } }, t))); box.append(o); return () => sel; };
   const numQ = (units) => (box) => { const i = numIn(), u = unitSel(units); box.append(h('div', { class: 'row2' }, i, u)); return () => readNum(i, u); };
   const close = (a, b, tol = .02) => isFinite(a) && Math.abs(a - b) <= Math.abs(b) * tol;
@@ -5823,10 +6111,11 @@ const MD = (() => {
   function bandTool(host, ctx, o) { // bảng mã màu (bấm để chọn) → vạch → ghi giá trị → mới hiện kết quả ở hàng dưới
     const st = ctx.st, unit = o.unit || 'Ω';
     const tbl = h('div', { class: 'cfill pick' }), head1 = h('div', { class: 'bt1' }), slots = h('div', { class: 'slots' }), vt = h('div', { class: 'vrow' });
-    if (!o.noHead) head1.append(h('h3', { html: '<span class="xn">1</span><span>Thử nghiệm: chọn màu để đọc</span>' }));
+    if (!o.noHead) head1.append(h('h3', { html: '<span class="xn">1</span><span>' + (o.title || 'Thử nghiệm: chọn màu để đọc') + '</span>' }));
     if (!o.only4) head1.append(segBox([['4', '4 vạch'], ['5', '5 vạch']], st.five ? '5' : '4', v => { st.five = v === '5'; st.slot = 0; save(); draw(); ctx.refresh(); }));
     if (o.samples) head1.append(...o.samples.map(([t, b5, bands]) => h('button', { class: 'b15btn sm', onclick: () => { st.five = b5; st[b5 ? 'b5' : 'b4'] = bands.slice(); st.slot = 0; save(); draw(); ctx.refresh(); } }, t)));
-    host.append(tbl, head1, slots, h('h3', { html: `<span class="xn">${o.noHead ? 2 : 2}</span><span>Ghi giá trị đọc được</span>` }), vt);
+    if (o.rand) head1.append(h('button', { class: 'b15btn sm', title: 'Lấy một điện trở bất kì để đọc', onclick: () => { const r = Math.random, nd = st.five ? 3 : 2, bb = [1 + Math.floor(r() * 9)]; for (let i = 1; i < nd; i++) bb.push(Math.floor(r() * 10)); bb.push(pick(r, st.five ? [0, 1, 2, 3, 10] : [0, 1, 2, 3, 4, 5, 10])); bb.push(pick(r, st.five ? [1, 2, 5, 6] : [10, 10, 11, 1, 2])); st[st.five ? 'b5' : 'b4'] = bb; st.slot = 0; save(); draw(); ctx.refresh(); } }, '🎲 Điện trở khác'));
+    host.append(head1, slots, tbl); if (!o.noValue) host.append(h('h3', { html: `<span class="xn">2</span><span>Ghi giá trị đọc được</span>` }), vt);
     const TOLR = [[1, '±1%'], [2, '±2%'], [5, '±0,5%'], [6, '±0,25%'], [7, '±0,1%'], [8, '±0,05%'], [10, '±5%'], [11, '±10%']];
     function drawTable(bands, n, labs) { tbl.innerHTML = ''; const kind = st.slot < n - 2 ? 'd' : st.slot === n - 2 ? 'm' : 't', cur = bands[st.slot];
       const okRow1 = (ci) => kind === 'd' || kind === 'm', okRow2 = (ci) => kind === 't' || (kind === 'm' && ci >= 10);
@@ -5853,9 +6142,9 @@ const MD = (() => {
       vt.append(h('label', { class: 'vf' }, h('span', {}, 'Giá trị'), h('span', { class: 'vin' }, inp, us)), h('label', { class: 'vf' }, h('span', {}, 'Sai số'), ts), h('button', { class: 'b15btn pri', onclick: chk }, 'Kiểm tra'), fb); }
     function draw() { const bands = st.five ? st.b5 : st.b4, n = bands.length, labs = st.five ? ['Vạch 1', 'Vạch 2', 'Vạch 3', 'Hệ số nhân', 'Sai số'] : ['Vạch 1', 'Vạch 2', 'Hệ số nhân', 'Sai số'];
       slots.innerHTML = ''; bands.forEach((ci, i) => slots.append(h('button', { class: 'slot' + (i === st.slot ? ' on' : ''), title: 'Bấm để chọn ô này, rồi bấm màu trong bảng mã màu', onclick: () => { st.slot = i; draw(); } }, h('i', { style: `background:${cbg(COLORS[ci])}` }), h('span', {}, labs[i]), h('b', {}, i < n - 2 ? String(COLORS[ci].d) : i === n - 2 ? '10' + supN(expOf(ci)) : '±' + String(COLORS[ci].t).replace('.', ',') + '%'))));
-      drawTable(bands, n, labs); drawVT(); }
+      drawTable(bands, n, labs); if (!o.noValue) drawVT(); }
     draw(); return draw; }
-  const VAL_LOCK = ['<div class="vlock">🔒 Chọn màu các vạch</div>', '<div class="vlock">🔒 Ghi giá trị vào bảng</div>', '<div class="vlock">Bấm <b>Kiểm tra</b> ở bảng giá trị để hiện thông số</div>'];
+  const VAL_LOCK = ['<div class="vlock">🔒 Đọc số liệu trên linh kiện</div>', '<div class="vlock">🔒 Ghi giá trị vào ô</div>', '<div class="vlock">Bấm <b>Kiểm tra</b> để hiện thông số</div>'];
   function bandVal(st, unit) { if (st.rev !== bandsKey(st)) return VAL_LOCK; const bands = st.five ? st.b5 : st.b4, n = bands.length, nd = n - 2; const digits = bands.slice(0, nd).map(c => COLORS[c].d).join(''); const r = valueFromBands(bands);
     const v = unit === 'µH' ? r.v * 1e-6 : r.v; const U = unit === 'µH' ? 'H' : 'Ω';
     const A = `<div class="bchips">${bands.map((c, i) => `<span>${swatch(c)}${cname(c)} <b>${i < nd ? COLORS[c].d : i === nd ? '×10' + supN(expOf(c)) : '±' + String(COLORS[c].t).replace('.', ',') + '%'}</b></span>`).join('')}</div>`;
@@ -5956,17 +6245,17 @@ const MD = (() => {
           const upd = (md) => { sv.innerHTML = svgLampC(md, false); m.innerHTML = md === 'ac' ? `Nguồn xoay chiều: tụ <b>cho dòng điện xoay chiều đi qua</b> nên đèn sáng. Điện dung càng lớn, tần số càng cao thì X<sub>C</sub> = 1/(2πfC) càng nhỏ, đèn càng sáng.` : 'Nguồn một chiều: tụ <b>ngăn dòng điện một chiều</b> nên đèn không sáng.'; };
           box.append(segBox([['dc', 'Nguồn một chiều 12 V'], ['ac', 'Nguồn xoay chiều 12 V – 50 Hz']], 'dc', upd), sv, m); upd('dc'); }); },
       vars: [['cer', 'Tụ gốm'], ['film', 'Tụ màng (polyester)']], varOf: st => st.var, setVar(st, v) { st.var = v; },
-      model: (st) => { const code = `${st.d1}${st.d2}${st.d3}`; return st.var === 'film' ? MD.film({ code: code + 'J\n100V' }) : MD.cer({ code: code + (st.kv ? '\n2KV' : ''), color: st.kv ? '#2f6fc0' : '#e8740c', fg: st.kv ? '#ffffff' : '#1a1a1a' }); },
-      label: (st) => ['Tụ không phân cực', st.var === 'film' ? `Tụ màng ghi ${st.d1}${st.d2}${st.d3}J 100V` : `Tụ gốm ghi ${st.d1}${st.d2}${st.d3}${st.kv ? ' 2KV' : ''}`],
+      model: (st) => { const code = `${st.d1}${st.d2}${st.d3}`; return st.var === 'film' ? MD.film({ code: code + (st.tl || 'J') + '\n100V' }) : MD.cer({ code: code + (st.tl || '') + (st.kv ? '\n2KV' : ''), color: st.kv ? '#2f6fc0' : '#e8740c', fg: st.kv ? '#ffffff' : '#1a1a1a' }); },
+      label: (st) => ['Tụ không phân cực', st.var === 'film' ? `Tụ màng ghi ${st.d1}${st.d2}${st.d3}${st.tl || 'J'} 100V` : `Tụ gốm ghi ${st.d1}${st.d2}${st.d3}${st.tl || ''}${st.kv ? ' 2KV' : ''}`],
       tool(c, ctx) { const st = ctx.st; c.append(h('h3', {}, h('span', { class: 'xn' }, '1'), 'Đọc mã 3 chữ số trên tụ (đơn vị pF)'));
-        c.append(h('div', { class: 'codes' }, [['104', 1, 0, 4, false], ['103', 1, 0, 3, false], ['101', 1, 0, 1, false], ['102 2KV', 1, 0, 2, true], ['473', 4, 7, 3, false]].map(([t, a, b2, e, kv]) => h('button', { onclick: () => { Object.assign(st, { d1: a, d2: b2, d3: e, kv }); save(); c.innerHTML = ''; DET.cn.tool(c, ctx); ctx.refresh(); } }, t))));
-        digitTool(c, ctx, { extra: h('label', {}, 'Điện áp', h('select', { onchange: (e) => { st.kv = e.target.value === '1'; save(); ctx.refresh(); } }, h('option', { value: '0', selected: !st.kv }, '(không ghi)'), h('option', { value: '1', selected: st.kv }, '2KV'))) });
+        c.append(h('div', { class: 'codes' }, [['104', 1, 0, 4, false, ''], ['103', 1, 0, 3, false, ''], ['101', 1, 0, 1, false, ''], ['102 2KV', 1, 0, 2, true, ''], ['104K', 1, 0, 4, false, 'K'], ['473J', 4, 7, 3, false, 'J'], ['222M', 2, 2, 2, false, 'M']].map(([t, a, b2, e, kv, tl]) => h('button', { onclick: () => { Object.assign(st, { d1: a, d2: b2, d3: e, kv, tl, var: tl === 'J' ? 'film' : 'cer' }); save(); ctx.syncVars(); c.innerHTML = ''; DET.cn.tool(c, ctx); ctx.refresh(); } }, t))));
+        digitTool(c, ctx, { extra: h('label', {}, 'Điện áp', h('select', { onchange: (e) => { st.kv = e.target.value === '1'; save(); ctx.refresh(); } }, h('option', { value: '0', selected: !st.kv }, '(không ghi)'), h('option', { value: '1', selected: st.kv }, '2KV'))) }); c.querySelector('.digs').append(h('label', {}, 'Chữ cái sai số', h('select', { onchange: (e) => { st.tl = e.target.value; save(); ctx.refresh(); } }, [['', '(không ghi)'], ['J', 'J'], ['K', 'K'], ['M', 'M']].map(([v, t]) => h('option', { value: v, selected: (st.tl || '') === v }, t)))));
         c.append(h('h3', { html: '<span class="xn">2</span><span>Dung kháng X<sub>C</sub> theo tần số</span>' })); const xc = h('div', { class: 'meters' });
         const dx = () => { const C = CODE_VAL(st.d1, st.d2, st.d3) * 1e-12; xc.innerHTML = [50, 1e3, 1e5, 1e6].map(f => `<div style="${f === st.f ? 'outline:2px solid var(--acc)' : ''}"><small>f = ${fmt(f, 'Hz')}</small><b>${fmt(1 / (2 * PI * f * C), 'Ω', 3)}</b></div>`).join(''); }; c.append(xc); dx(); ctx.redrawTool = dx;
         challenge(c, ctx, 'Tụ gốm ghi <b>473</b> có điện dung bằng bao nhiêu?', numQ(['pF', 'nF', 'µF']), v => close(v, 47e-9, .001) ? [true, '473 = 47·10³ pF = 47 000 pF = 47 nF.'] : [false, 'Hai số đầu là giá trị, số thứ ba là số mũ của 10, đơn vị pF.']); },
       valH: ['Đọc mã trên thân', 'Cách viết giá trị', 'Kết quả'],
-      val(st) { const pF = CODE_VAL(st.d1, st.d2, st.d3), C = pF * 1e-12; return [`<div class="bchips"><span>Số thứ nhất <b>${st.d1}</b></span><span>Số thứ hai <b>${st.d2}</b></span><span>Hệ số nhân <b>10${supN(st.d3)}</b></span>${st.kv ? '<span>Uđm <b>2 kV</b></span>' : ''}</div>`,
-        `<div class="xeq">C = ${st.d1}${st.d2}·10${supN(st.d3)} pF</div>`, `<div class="xbig">${vn(pF, 0)} pF = ${fmt(C, 'F', 3)}</div><small style="color:var(--b15-mut)">${C >= 1e-9 ? '= ' + vn(C * 1e9, 3) + ' nF = ' + vn(C * 1e6, 4) + ' µF' : ''}${st.kv ? ' · Điện áp định mức 2 000 V' : ''}</small>`]; } },
+      val(st) { const pF = CODE_VAL(st.d1, st.d2, st.d3), C = pF * 1e-12; return [`<div class="bchips"><span>Số thứ nhất <b>${st.d1}</b></span><span>Số thứ hai <b>${st.d2}</b></span><span>Hệ số nhân <b>10${supN(st.d3)}</b></span>${st.tl ? `<span>Chữ <b>${st.tl}</b> ±${TLV[st.tl]}%</span>` : ''}${st.kv ? '<span>Uđm <b>2 kV</b></span>' : ''}</div>`,
+        `<div class="xeq">C = ${st.d1}${st.d2}·10${supN(st.d3)} <b class="xu">pF</b></div>`, `<div class="xbig">${vn(pF, 0)} <b class="xu">pF</b> = ${fmt(C, 'F', 3)}${st.tl ? ' ± ' + TLV[st.tl] + '%' : ''}</div><small style="color:var(--b15-mut)">${C >= 1e-9 ? '= ' + vn(C * 1e9, 3) + ' nF = ' + vn(C * 1e6, 4) + ' µF' : ''}${st.kv ? ' · Điện áp định mức 2 000 V' : ''}</small>`]; } },
     /* ---- Tụ xoay ---- */
     cv: { init: { ang: 40 }, example: () => ['Cách tính', 'Lá động lồng hết (θ = 0°) → C<sub>max</sub> = <b>270 pF</b>; xoay ra hết (θ = 180°) → C<sub>min</sub> = <b>12 pF</b>.<br>Ở góc θ (giả sử điện dung giảm đều theo góc xoay): <b>C = C<sub>max</sub> − (C<sub>max</sub> − C<sub>min</sub>)·θ/180°</b>'],
       info(c) { c.append(info(`<div><h4>Đặc điểm</h4><p>Tụ có điều chỉnh (tụ xoay) có điện dung <b>thay đổi được</b>. Gồm các lá kim loại cố định (lá tĩnh) và các lá gắn trên trục (lá động) xen kẽ nhau, cách điện với nhau.</p></div>
@@ -6057,46 +6346,588 @@ const MD = (() => {
     for (let i = 0; i < 6 && col.scrollHeight > col.clientHeight; i++) { z = Math.max(.66, z * (col.clientHeight - pad) / (col.scrollHeight - pad) * .995); inn.style.zoom = z; if (z <= .66) break; } }
   window.addEventListener('resize', () => window.__b15fit && window.__b15fit());
   function detailView(root, pg, k) {
-    G3.disposeAll(); root.innerHTML = ''; const b = B(), T = TB[pg], r = T.rows.find(x => x.k === k), D = DET[k];
+    G3.disposeAll(); root.innerHTML = ''; window.__b15fit = null; const b = B(), T = TB[pg], r = T.rows.find(x => x.k === k), D = DET[k];
     const st = b.d[k] = b.d[k] || {}; Object.entries(D.init || {}).forEach(([x, v]) => { if (st[x] === undefined) st[x] = Array.isArray(v) ? v.slice() : v; });
     b.view[pg] = k; b.seen[k] = 1; save();
-    const head = h('div', { class: 'xpcard dhead' }); root.append(head);
-    const det = h('div', { class: 'det' }), grid = h('div', { class: 'dgrid' }), c1 = h('section', { class: 'xpcard dcol' }), c2 = h('section', { class: 'xpcard view3d' }), c3 = h('section', { class: 'xpcard dcol tool' }), dval = h('div', { class: 'xpcard dval' });
-    grid.append(c1, c2, c3); det.append(grid, dval); root.append(det); const pre = h('div', { class: 'prebox' }), tbox = h('div', { class: 'tbox' }), f3 = h('div', { class: 'fitin' }, pre, tbox); c3.append(f3);
+    let bar = tabBar(root, pg, k); root.append(bar);
+    /* lí thuyết: chỉ nêu công dụng, đặt trên đầu linh kiện */
+    root.append(h('div', { class: 'xpcard useb' }, h('span', { class: 'ui' }, 'Công dụng'), h('p', { html: USE[k] || '' })));
+    const det = h('div', { class: 'det2' }), c2 = h('section', { class: 'xpcard view3d' }), c3 = h('section', { class: 'xpcard tool tool2' });
+    det.append(c2, c3); root.append(det);
+    const seg = h('div', { class: 'wsteps', role: 'tablist', 'aria-label': 'Các bước học' }), panes = h('div', { class: 'wpanes' });
+    const pG = h('div', { class: 'wpane pg-g' }), pT = h('div', { class: 'wpane pg-t' }), pC = h('div', { class: 'wpane pg-c' });
+    const tbox = h('div', { class: 'tbox' }), dval = h('div', { class: 'xpcard dval' }), chHost = h('div', { class: 'chhost' }), nextBox = h('div', { class: 'wnext' });
+    const FORM = ['la', 'li', 'cv'].includes(k); if (['rv', 'rt', 'rl', 'la', 'li', 'cv'].includes(k)) seg.style.display = 'none'; else if (['rf', 'cn', 'cv', 'cp', 'lf'].includes(k)) pT.append(tbox); else pT.append(tbox, dval); panes.append(pG, pT); c3.append(seg, panes, nextBox);
     const V = viewer3d(c2); const varBar = h('div', { class: 'v3var' }); if (D.vars) c2.append(varBar);
-    const ctx = { st, k, pg, v: V.v,
-      head() { head.innerHTML = ''; head.append(h('button', { class: 'b15btn', onclick: () => tableView(root, pg) }, '← ' + T.title.match(/^Bảng 15\.\d/)[0]), h('h2', {}, r.name));
-        const chips = h('div', { class: 'chips' }); T.rows.forEach(x => chips.append(h('button', { class: 'xchip' + (x.k === k ? ' on' : ''), disabled: !rowDone(x), title: rowDone(x) ? '' : 'Cần đặt đúng kí hiệu ở bảng trước', onclick: () => detailView(root, pg, x.k) }, (b.ch[x.k] ? '✓ ' : '') + x.name))); head.append(chips);
-        head.append(h('div', { class: 'chst' }, b.ch[k] ? h('span', { class: 'tagx', style: 'background:#16a34a' }, '✓ Đã xong thử thách') : h('span', { class: 'tagx' }, '🎯 Còn thử thách ở cột phải'))); },
-      setModel(keep) { const m = D.model(st); V.v.set(m, keep); const [t, s] = D.label(st); V.lab(t, s); },
-      live() { if (D.live) D.live(st, V.v); },
-      renderVal() { if (ctx.resUpd) ctx.resUpd(); const R = RES[k], v = R && st.rev !== R.key(st) ? VAL_LOCK : D.val(st), hh = D.valH || ['Đọc', 'Viết', 'Kết quả'], lk = v === VAL_LOCK, was = dval.classList.contains('locked'); dval.innerHTML = '';
+    const L3 = ['Cách đọc', 'Luyện tập'], single = ['rv', 'rt', 'rl', 'la', 'li', 'cv'].includes(k);
+    const ctx = { st, k, pg, row: r, v: V.v, mode: 'g', single, chHost, gst: null, cst: null, lastKey: '',
+      head() { const nb = tabBar(root, pg, k); bar.replaceWith(nb); bar = nb; drawSeg(); drawNext(); },
+      src() { return ctx.mode === 'g' && ctx.gst ? Object.assign({}, st, ctx.gst) : ctx.mode === 'c' && ctx.cst ? Object.assign({}, st, ctx.cst) : st; },
+      setModel(keep) { const s = ctx.src(); V.v.set(D.model(s), keep); const [t, s2] = D.label(s); V.lab(t, s2); },
+      live() { if (D.live) D.live(ctx.src(), V.v); },
+      complete() { if (b.ch[k]) return; b.ch[k] = 1; b.chTry[k] = 1; pop(c3, '+' + vn(5 / T.rows.length, 2)); beep(1500, .08); save(); hudUpdate(); ctx.head(); finishCheck(pg); },
+      renderVal() { if (ctx.resUpd) ctx.resUpd(); if (RES[k] && st.rev === RES[k].key(st)) setTimeout(() => ctx.complete(), 0); const R = RES[k], v = R && st.rev !== R.key(st) ? VAL_LOCK : D.val(st), hh = D.valH || ['Đọc', 'Viết', 'Kết quả'], lk = v === VAL_LOCK, was = dval.classList.contains('locked'); dval.innerHTML = '';
         v.forEach((x, i) => dval.append(h('div', {}, h('h5', {}, h('i', {}, String(i + 1)), hh[i]), h('div', { html: x })))); dval.classList.toggle('locked', lk);
         if (was && !lk) { dval.classList.remove('reveal'); void dval.offsetWidth; dval.classList.add('reveal'); } if (ctx.afterVal) ctx.afterVal(); },
       refresh(keep = true) { ctx.setModel(keep); ctx.renderVal(); save(); },
       syncVars() { if (!D.vars) return; varBar.innerHTML = ''; varBar.append(h('span', { style: 'font-size:12px;color:var(--b15-mut);align-self:center' }, 'Mẫu:'));
-        D.vars.forEach(([v, t]) => varBar.append(h('button', { class: 'xchip' + (D.varOf(st) === v ? ' on' : ''), onclick: () => { D.setVar(st, v); save(); ctx.syncVars(); tbox.innerHTML = ''; D.tool(tbox, ctx); ctx.pre(); ctx.refresh(false); } }, t))); },
-      pre() { pre.innerHTML = ''; if (D.fill && D.fill(st)) colorFill(pre, ctx); const ex = D.example && D.example(st); if (ex) exampleBox(pre, ex[0], ex[1]); } };
-    ctx.head(); D.info(c1, ctx); ctx.pre(); D.tool(tbox, ctx); ctx.syncVars();
-    // cột trái: tách “Khám phá” thành thẻ riêng để vừa một màn hình
-    const kp = [...c1.querySelectorAll('.info')].find(x => /Khám phá/.test(x.textContent) && x.querySelector('.box'));
-    const f1 = h('div', { class: 'fitin' });
-    if (kp) { const A = h('div', { class: 'ltab' }, ...[...c1.children].filter(x => x !== kp)), Bk = h('div', { class: 'ltab', hidden: true }, kp); const ttl = (kp.querySelector('h4') || {}).textContent || 'Khám phá';
-      f1.append(h('div', { class: 'ltabs' }, segBox([['a', '📘 Thông tin'], ['b', '🔎 ' + ((ttl.match(/Hình\s*[\d.]+/) || ['Khám phá'])[0])]], 'a', v => { A.hidden = v !== 'a'; Bk.hidden = v !== 'b'; fitAll(); })), A, Bk); }
-    else f1.append(...c1.children);
-    c1.innerHTML = ''; c1.append(f1);
-    if (!kp) { fitCol(c1); if (parseFloat(f1.style.zoom || 1) < .9) { // màn hình nhỏ: chia thông tin thành 2 thẻ cho chữ đủ to
-      const secs = [...f1.querySelectorAll(':scope > .info > div')].filter(d => d.querySelector('h4'));
-      if (secs.length >= 3) { const inf = (arr) => { const d = h('div', { class: 'info' }); arr.forEach(x => d.append(x)); return d; };
-        const A = h('div', { class: 'ltab' }, inf(secs.slice(0, 2))), Bk = h('div', { class: 'ltab', hidden: true }, inf(secs.slice(2)));
-        const t2 = secs[2].querySelector('h4').textContent.replace(/^⚠\s*/, ''); f1.innerHTML = ''; f1.style.zoom = '';
-        f1.append(h('div', { class: 'ltabs' }, segBox([['a', '📘 Thông tin'], ['b', '📖 ' + t2]], 'a', v => { A.hidden = v !== 'a'; Bk.hidden = v !== 'b'; fitAll(); })), A, Bk); } } }
-    let fitRaf = 0; const fitAll = () => { cancelAnimationFrame(fitRaf); fitRaf = requestAnimationFrame(() => [c1, c3].forEach(fitCol)); };
-    [c1, c3].forEach(c => new MutationObserver(fitAll).observe(c, { childList: true, subtree: true, characterData: true })); window.__b15fit = fitAll; fitAll(); setTimeout(fitAll, 120);
+        D.vars.forEach(([v, t]) => varBar.append(h('button', { class: 'xchip' + (D.varOf(st) === v ? ' on' : ''), onclick: () => { D.setVar(st, v); save(); ctx.syncVars(); tbox.innerHTML = ''; D.tool(tbox, ctx); ctx.refresh(false); } }, t))); showVars(); },
+      pre() {},
+      go(m) { setMode(m); } };
+    function showVars() { varBar.hidden = !D.vars || ctx.mode === 'c' || (ctx.mode === 'g' && !!ctx.gst); }
+    function drawSeg() { seg.innerHTML = '';
+      ['g', 't'].forEach((m, i) => seg.append(h('button', { class: 'wst' + (ctx.mode === m ? ' on' : '') + (m === 'c' && b.ch[k] ? ' ok' : ''), role: 'tab', 'aria-selected': ctx.mode === m ? 'true' : 'false', onclick: () => setMode(m) },
+        h('span', { class: 'wn' }, String(i + 1)), h('span', { class: 'wi' }, STEPI[i]), h('span', { class: 'wl' }, L3[i]), m === 'c' && b.ch[k] ? h('small', {}, '✓') : ''))); }
+    function drawNext() { nextBox.innerHTML = ''; if (!b.ch[k]) return; const i = T.rows.findIndex(x => x.k === k), nx = T.rows[i + 1];
+      if (nx) nextBox.append(h('button', { class: 'b15btn pri', onclick: () => { if (!rowDone(nx)) { toast(`Hãy đặt đúng kí hiệu của “${nx.name}” ở tab Kí hiệu trước.`); return; } detailView(root, pg, nx.k); } }, 'Học tiếp: ' + nx.name + ' ›'));
+      else { const np = { dt: 'td', td: 'cc', cc: 'read' }[pg]; nextBox.append(h('button', { class: 'b15btn pri', onclick: () => go(np) }, 'Sang phần tiếp theo: ' + (PAGE_NAME[np] || 'Đọc số liệu') + ' ›')); } }
+    function setMode(m) { const prev = ctx.mode; ctx.mode = m; st.mode = m; save(); pG.hidden = m !== 'g'; pT.hidden = m !== 't'; pC.hidden = m !== 'c'; drawSeg(); panes.scrollTop = 0; showVars();
+      if (D.resync && prev !== m && m !== 'g') { tbox.innerHTML = ''; D.tool(tbox, ctx); }
+      ctx.setModel(true); ctx.live(); if (ctx.redrawTool && ctx.glow) ctx.redrawTool(); }
+    /* bước 1: hướng dẫn cách đọc · bước 2: em tự đọc · bước 3: thử thách */
+    if (FORM) { formsView(pG, ctx); setTimeout(() => ctx.complete(), 300); } else if (GUIDE[k]) GUIDE[k](pG, ctx);
+    if (!FORM) D.tool(tbox, ctx);
+    if (single && !FORM) { pG.append(tbox); ['input', 'click'].forEach(ev => tbox.addEventListener(ev, () => ctx.complete())); }
+    ctx.syncVars();
     if (ctx.glowCss) { ctx.glow = h('div', { class: 'glow', style: `background:${ctx.glowCss};opacity:0` }); V.box.append(ctx.glow); if (ctx.redrawTool) ctx.redrawTool(); }
+    pG.hidden = ctx.mode !== 'g'; pT.hidden = ctx.mode !== 't'; pC.hidden = ctx.mode !== 'c'; drawSeg(); drawNext(); showVars();
     ctx.refresh(false); ctx.live();
   }
 
+  /* =====================================================================
+     BỐ CỤC MỚI (12/2026)
+     – Thanh tab trên đầu: Kí hiệu → từng linh kiện (mở khi đặt đúng kí hiệu).
+     – Lí thuyết chỉ nêu CÔNG DỤNG, đặt trên đầu mỗi linh kiện.
+     – Mỗi linh kiện học theo 3 bước: Cách đọc (hướng dẫn từng bước) → Em tự đọc → Thử thách.
+     ===================================================================== */
+  const USE = {
+    rf: 'Hạn chế dòng điện và phân chia điện áp trong mạch điện, điện tử. Trị số <b>không thay đổi</b>.',
+    rv: 'Điều chỉnh dòng điện, điện áp trong mạch: chỉnh âm lượng, độ sáng đèn, tốc độ quạt…',
+    rt: 'Làm cảm biến nhiệt độ; bảo vệ quá nhiệt, chống quá dòng trong thiết bị điện (nồi cơm điện, bàn là, bộ sạc…).',
+    rl: 'Làm cảm biến ánh sáng: đèn đường tự bật khi trời tối, tự chỉnh độ sáng màn hình…',
+    cn: 'Ngăn dòng điện một chiều, cho dòng điện xoay chiều đi qua; dùng để ghép tín hiệu, lọc nhiễu, tạo mạch cộng hưởng với cuộn cảm.',
+    cv: 'Thay đổi điện dung để chọn sóng (dò đài) trong máy thu thanh – kết hợp với cuộn cảm tạo thành mạch cộng hưởng.',
+    cp: 'Lọc nguồn điện một chiều, tích trữ năng lượng điện (điện dung lớn, <b>phải mắc đúng cực</b>).',
+    la: 'Dẫn dòng điện một chiều, cản trở dòng điện cao tần; dùng trong mạch cao tần (máy thu, máy phát sóng).',
+    lf: 'Dẫn dòng điện một chiều, cản trở dòng điện cao tần; dùng trong mạch nguồn, mạch lọc nhiễu.',
+    li: 'Dẫn dòng điện một chiều, cản trở dòng điện xoay chiều; dùng ở tần số thấp: lọc nguồn, chấn lưu đèn huỳnh quang.',
+  };
+  const STEPL = { def: ['Cách đọc', 'Em tự đọc', 'Thử thách'], rt: ['Cách đọc', 'Em thử nghiệm', 'Thử thách'], rl: ['Cách đo', 'Em thử nghiệm', 'Thử thách'], cv: ['Cách đọc', 'Em thử', 'Thử thách'], la: ['Cách tính', 'Em tự tính', 'Thử thách'], li: ['Cách tính', 'Em tự tính', 'Thử thách'] };
+  const STEPI = ['📖', '✍️', '🎯'];
+  const IC_SYM = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="16" rx="3"/><path d="M3 10h18M10 10v10"/></svg>';
+  const dec = (x) => String(x).replace('.', ',');
+
+  /* ---------- thanh tab trên đầu ---------- */
+  function tabBar(root, pg, cur) {
+    const b = B(), T = TB[pg], cs = cellsOf(pg), nOk = cs.filter(c => b.sym[c]).length, full = nOk === cs.length;
+    const bar = h('nav', { class: 'xpcard ktabs', 'aria-label': 'Các mục của phần ' + PAGE_NAME[pg] });
+    bar.append(h('button', { class: 'ktab' + (cur === 'sym' ? ' on' : '') + (full ? ' ok' : ''), title: 'Kéo thả kí hiệu vào bảng SGK', onclick: () => { if (cur !== 'sym') tableView(root, pg); } },
+      h('span', { class: 'kn', html: IC_SYM }), h('span', { class: 'kt' }, 'Kí hiệu'), h('small', {}, full ? '✓' : nOk + '/' + cs.length)));
+    T.rows.forEach((r, i) => { const open = rowDone(r), done = !!b.ch[r.k];
+      bar.append(h('span', { class: 'karr', 'aria-hidden': 'true' }, '›'));
+      bar.append(h('button', { class: 'ktab' + (cur === r.k ? ' on' : '') + (open ? '' : ' lock') + (done ? ' ok' : ''), title: open ? r.name : 'Đặt đúng kí hiệu của linh kiện này ở tab “Kí hiệu” để mở',
+        onclick: () => { if (!open) { toast(`Hãy đặt đúng kí hiệu của “${r.name}” ở tab Kí hiệu trước.`); beep(300, .1); return; } if (cur !== r.k) detailView(root, pg, r.k); } },
+        h('span', { class: 'kn' }, String(i + 1)), h('span', { class: 'kt' }, r.name), !open ? h('small', {}, '🔒') : done ? h('small', {}, '✓') : '')); });
+    return bar; }
+
+  /* ---------- hướng dẫn từng bước (dùng chung cho mọi linh kiện) ----------
+     o.list(st) → [{ vis(hl, si) → html, steps: [{ t, d, hl, eq, big }], gst }]  */
+  function walker(host, ctx, o) {
+    const st = ctx.st; let ei = st.gi || 0, si = 0;
+    const top = h('div', { class: 'wtop' }), vis = h('div', { class: 'wvis' }), pills = h('div', { class: 'wpills' }), card = h('div', { class: 'wcard' }), eqb = h('div', { class: 'weqs' }), row = h('div', { class: 'wrow' }, card, eqb), nav = h('div', { class: 'wnav' }), extra = h('div', { class: 'wextra' });
+    host.append(top, vis, pills, row, nav, extra);
+    const reset = () => { ei = 0; si = 0; st.gi = 0; save(); draw(); };
+    function draw() { const L = o.list(st); if (ei >= L.length) ei = 0; const ex = L[ei], S = ex.steps; if (si >= S.length) si = 0; const s = S[si];
+      top.innerHTML = ''; if (o.top) o.top(top, reset);
+      top.append(h('span', { class: 'wex' }, L.length > 1 ? `Ví dụ ${ei + 1}/${L.length}` : 'Ví dụ'));
+      if (L.length > 1) top.append(h('button', { class: 'b15btn sm', onclick: () => { ei = (ei + 1) % L.length; st.gi = ei; si = 0; save(); draw(); } }, '⟳ Ví dụ khác'));
+      vis.innerHTML = ex.vis(s.hl || [], si);
+      pills.innerHTML = ''; S.forEach((x, i) => pills.append(h('button', { class: 'wp' + (i === si ? ' on' : '') + (i < si ? ' past' : ''), title: x.t, onclick: () => { si = i; draw(); } }, h('b', {}, i < si ? '✓' : String(i + 1)), h('span', {}, x.t))));
+      card.innerHTML = ''; card.append(h('div', { class: 'wch' }, h('span', { class: 'wbn' }, `Bước ${si + 1}/${S.length}`), h('b', {}, s.t)), h('p', { html: s.d }));
+      eqb.innerHTML = ''; eqb.append(h('div', { class: 'weqh' }, 'Kết quả từng bước'));
+      S.slice(0, si + 1).forEach((x, i) => { if (x.eq) eqb.append(h('div', { class: 'weq' + (i === si ? ' now' : '') + (x.big ? ' big' : ''), html: x.eq })); });
+      if (eqb.children.length === 1) eqb.append(h('div', { class: 'weq wait' }, 'Bấm “Bước tiếp” để đọc từng phần…'));
+      nav.innerHTML = ''; nav.append(h('button', { class: 'b15btn', disabled: si === 0, onclick: () => { si--; draw(); } }, '◀ Bước trước'));
+      if (si < S.length - 1) nav.append(h('button', { class: 'b15btn pri', onclick: () => { si++; draw(); } }, 'Bước tiếp ▶'));
+      else nav.append(h('button', { class: 'b15btn', onclick: () => { si = 0; draw(); } }, '↺ Xem lại từ đầu'), ctx.single ? '' : h('button', { class: 'b15btn pri', onclick: () => ctx.go('t') }, '✍️ Luyện tập ›'));
+      const key = JSON.stringify(ex.gst || null); ctx.gst = ex.gst || null; if (ctx.exChange) ctx.exChange(ex); if (key !== ctx.lastKey) { ctx.lastKey = key; if (ctx.mode === 'g') ctx.setModel(true); } }
+    if (o.extra) o.extra(extra); draw(); return draw; }
+
+  /* ---------- hình vẽ minh hoạ ---------- */
+  let UID = 0;
+  const mulTxt = (ci) => { const e = expOf(ci); return e >= 0 ? '×10' + supN(e) : e === -1 ? '×0,1' : '×0,01'; };
+  const swc = (ci) => `<i class="sw" style="background:${cbg(COLORS[ci])}"></i><b>${cname(ci)}</b>`;
+  // điện trở vẽ phẳng, có nhãn từng vạch; hl: chỉ số vạch, 'dir' (chiều đọc), 'gap' (khoảng cách tới vạch sai số) hoặc 'all'
+  function resDia(bands, hl) {
+    const id = 'rd' + (++UID), n = bands.length, five = n === 5, X = five ? [190, 240, 280, 320, 440] : [196, 258, 302, 440], nd = n - 2;
+    const all = hl === 'all', H = Array.isArray(hl) ? hl : [], on = i => all || H.includes(i), any = all || H.some(x => typeof x === 'number');
+    const body = 'M150 80C150 46 160 38 188 38H214C230 38 236 48 252 48H388C404 48 410 38 426 38H452C480 38 490 46 490 80C490 114 480 122 452 122H426C410 122 404 112 388 112H252C236 112 230 122 214 122H188C160 122 150 114 150 80Z';
+    const bc = five ? ['#d6e8f8', '#93bde3', '#5d8dbd'] : ['#f6e6c4', '#e2c58f', '#bf9d63'];
+    const fill = (ci) => COLORS[ci].metal ? `url(#${id}${ci === 10 ? 'g' : 's'})` : COLORS[ci].c;
+    const valOf = (i) => i < nd ? String(COLORS[bands[i]].d) : i === nd ? mulTxt(bands[i]) : '±' + dec(COLORS[bands[i]].t) + '%';
+    let s = `<svg viewBox="0 0 640 192" class="rdia" role="img" aria-label="Điện trở ${n} vạch màu"><defs><clipPath id="${id}c"><path d="${body}"/></clipPath>
+<linearGradient id="${id}b" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${bc[0]}"/><stop offset=".45" stop-color="${bc[1]}"/><stop offset="1" stop-color="${bc[2]}"/></linearGradient>
+<linearGradient id="${id}h" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff" stop-opacity=".6"/><stop offset=".32" stop-color="#fff" stop-opacity="0"/><stop offset="1" stop-color="#000" stop-opacity=".14"/></linearGradient>
+<linearGradient id="${id}g" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#6b4a00"/><stop offset=".35" stop-color="#d9b44a"/><stop offset=".55" stop-color="#8f6508"/><stop offset=".8" stop-color="#f1d98a"/><stop offset="1" stop-color="#6b4a00"/></linearGradient>
+<linearGradient id="${id}s" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#7a7f87"/><stop offset=".4" stop-color="#f5f7f9"/><stop offset=".6" stop-color="#a7acb3"/><stop offset=".85" stop-color="#fff"/><stop offset="1" stop-color="#878c94"/></linearGradient></defs>`;
+    s += `<g class="rd-dir${H.includes('dir') ? ' on' : ''}"><text x="170" y="15" text-anchor="end">Chiều đọc</text><path d="M180 11H450"/><path d="M448 5l13 6-13 6z" class="ah"/></g>`;
+    s += `<line x1="14" y1="80" x2="626" y2="80" stroke="#9aa1aa" stroke-width="5" stroke-linecap="round"/><path d="${body}" fill="url(#${id}b)" stroke="${five ? '#4f7aa6' : '#9c7b45'}" stroke-width="1.5"/>`;
+    s += `<g clip-path="url(#${id}c)">${bands.map((ci, i) => `<rect x="${X[i] - 10}" y="30" width="20" height="100" fill="${fill(ci)}" opacity="${any && !on(i) ? .38 : 1}"${ci === 9 ? ' stroke="#a3aab3" stroke-width="1.2"' : ''}/>`).join('')}<path d="${body}" fill="url(#${id}h)"/></g>`;
+    s += bands.map((ci, i) => `<text x="${X[i]}" y="31" text-anchor="middle" class="rd-cn${any && on(i) ? ' on' : ''}">${cname(ci)}</text>`).join('');
+    if (!all) s += bands.map((ci, i) => on(i) ? `<rect x="${X[i] - 15}" y="34" width="30" height="92" rx="9" class="rd-hl"/>` : '').join('');
+    if (H.includes('gap')) s += `<g class="rd-gap"><path d="M${X[nd] + 26} 142H${X[n - 1] - 22}"/><path d="M${X[nd] + 26} 137v10M${X[n - 1] - 22} 137v10"/><text x="${(X[nd] + X[n - 1]) / 2 + 2}" y="136" text-anchor="middle">tách xa</text></g>`;
+    s += bands.map((ci, i) => `<text x="${X[i]}" y="148" text-anchor="middle" class="rd-v${!any || on(i) ? ' on' : ''}">${valOf(i)}</text>`).join('');
+    const x0 = X[0] - 12, x1 = X[nd - 1] + 12, gOn = any && [...Array(nd).keys()].some(on);
+    s += `<g class="rd-g${gOn ? ' on' : ''}"><path d="M${x0} 156v6H${x1}v-6"/><text x="${(x0 + x1) / 2}" y="180" text-anchor="middle">Chữ số</text></g>`;
+    s += `<g class="rd-g${any && on(nd) ? ' on' : ''}"><path d="M${X[nd]} 156v8"/><text x="${X[nd] + 12}" y="180" text-anchor="middle">Hệ số nhân</text></g>`;
+    s += `<g class="rd-g${any && on(n - 1) ? ' on' : ''}"><path d="M${X[n - 1]} 156v8"/><text x="${X[n - 1]}" y="180" text-anchor="middle">Sai số</text></g>`;
+    return s + '</svg>'; }
+  // mã chữ số in trên thân (biến trở, tụ, cuộn cảm, điện trở nhiệt): groups [{ s, lab, val, at }]
+  function codeVis(groups, hl, si, cap) {
+    const all = hl === 'all', H = Array.isArray(hl) ? hl : [];
+    return `<div class="cbx">${cap ? `<div class="ccap">${cap}</div>` : ''}${groups.map((g, i) => { const on = all || H.includes(i), dim = !all && H.length && !on;
+      return `<div class="cg${on ? ' on' : ''}${dim ? ' dim' : ''}"><div class="cbs">${[...g.s].map(ch => `<span>${ch}</span>`).join('')}</div><small>${g.lab}</small><b>${g.val && si >= (g.at || 0) ? g.val : '&nbsp;'}</b></div>`; }).join('')}</div>`; }
+  // tụ hoá vẽ phẳng
+  function cpDia(c, u, col, hl) {
+    const H = hl === 'all' ? ['c', 'u', 'pol'] : hl, on = x => H.includes(x);
+    const bodyC = { green: '#1d6b3c', black: '#1c1d22', blue: '#1f4fa8' }[col] || '#1d6b3c', fg = col === 'green' ? '#f4d675' : '#e9edf2', stripe = col === 'green' ? '#c9d1c8' : '#9aa3ad';
+    const lab = (x, y1, y2, t, v, cls) => `<g class="cp-l${cls ? ' on' : ''}"><text x="${x}" y="${y1}">${t}</text><text x="${x}" y="${y2}" class="v">${v}</text></g>`;
+    return `<svg viewBox="0 0 560 300" class="cpdia" role="img" aria-label="Tụ hoá ghi ${c} ${u}">
+<line x1="204" y1="214" x2="204" y2="258" class="leg${on('pol') ? ' on' : ''}"/><line x1="256" y1="214" x2="256" y2="290" class="leg${on('pol') ? ' on' : ''}"/>
+<rect x="170" y="18" width="120" height="200" rx="16" fill="${bodyC}"/><path d="M186 18H208V218H186A16 16 0 0 1 170 202V34A16 16 0 0 1 186 18Z" fill="${stripe}"/>
+${[60, 100, 140, 180].map(y => `<text x="189" y="${y}" text-anchor="middle" font-size="26" font-weight="900" fill="${bodyC}">−</text>`).join('')}
+<rect x="170" y="18" width="120" height="14" rx="7" fill="#fff" opacity=".18"/>
+<text x="249" y="104" text-anchor="middle" font-size="21" font-weight="800" fill="${fg}" font-family="var(--f-mono)">${c}</text><text x="249" y="140" text-anchor="middle" font-size="21" font-weight="800" fill="${fg}" font-family="var(--f-mono)">${u}</text>
+${on('c') ? '<rect x="211" y="80" width="76" height="32" rx="7" class="hlr"/>' : ''}${on('u') ? '<rect x="211" y="116" width="76" height="32" rx="7" class="hlr"/>' : ''}${on('pol') ? '<rect x="166" y="14" width="46" height="208" rx="12" class="hlr"/>' : ''}
+<path d="M290 96H334M290 132H334" class="cp-ld"/><path d="M162 118H140M210 252H186M262 284H334" class="cp-ld${on('pol') ? ' on' : ''}"/>
+${lab(340, 92, 113, 'Điện dung', 'C = ' + c, on('c'))}${lab(340, 136, 157, 'Điện áp định mức', 'U<tspan font-size="12" dy="3">đm</tspan><tspan dy="-3"> = ' + u + '</tspan>', on('u'))}
+<g class="cp-l r${on('pol') ? ' on' : ''}"><text x="134" y="108" text-anchor="end">Vạch sọc “−”</text><text x="134" y="130" text-anchor="end" class="v">cực âm (−)</text><text x="180" y="248" text-anchor="end">Chân ngắn</text><text x="180" y="268" text-anchor="end" class="v">cực (−)</text></g>
+${lab(340, 280, 300 - 2, 'Chân dài → cực dương (+)', '', on('pol'))}</svg>`; }
+  // tụ xoay nhìn từ trên xuống
+  const cvDia = (ang) => `<svg viewBox="0 0 320 226" class="cvdia" role="img" aria-label="Tụ xoay, góc ${ang} độ"><path d="M70 120A90 90 0 0 1 250 120Z" fill="#d4c08a" opacity=".9"/><g transform="rotate(${-ang} 160 120)"><path d="M78 120A82 82 0 0 1 242 120Z" fill="#9aa3ad" opacity=".75" stroke="#475569" stroke-width="1.5"/></g><circle cx="160" cy="120" r="6" fill="#d9b04c" stroke="#7c5c12"/>
+<path d="M210 120A50 50 0 0 0 ${160 + 50 * Math.cos(-ang * PI / 180)} ${120 + 50 * Math.sin(-ang * PI / 180)}" fill="none" stroke="var(--acc)" stroke-width="2.5" stroke-dasharray="4 3"/><text x="214" y="112" font-size="13" font-weight="800" fill="var(--acc)">θ = ${ang}°</text>
+<text x="8" y="18" font-size="12" font-weight="700" fill="#7c5c12">■ lá tĩnh</text><text x="8" y="36" font-size="12" font-weight="700" fill="#475569">■ lá động</text><text x="160" y="220" font-size="12" fill="#64748b" text-anchor="middle">Phần chồng lên nhau (đối diện) càng lớn → C càng lớn</text></svg>`;
+  // công thức cảm kháng
+  function xlDia(L, f, hl, si) { const on = x => hl === 'all' || hl.includes(x);
+    return `<div class="xlv"><div class="xlf">X<sub>L</sub> = 2 · π · <span class="${on('f') ? 'on' : ''}">f</span> · <span class="${on('L') ? 'on' : ''}">L</span></div>
+<div class="xlg"><div class="${on('L') ? 'on' : ''}"><small>L – điện cảm</small><b>${fmt(L, 'H')}</b><em>${si >= 0 ? '= ' + vn(L, 6) + ' H' : '&nbsp;'}</em></div><div class="${on('f') ? 'on' : ''}"><small>f – tần số</small><b>${fmt(f, 'Hz')}</b><em>${si >= 1 ? '= ' + vn(f, 0) + ' Hz' : '&nbsp;'}</em></div><div class="${on('pi') ? 'on' : ''}"><small>π</small><b>≈ 3,14</b><em>&nbsp;</em></div></div></div>`; }
+  // quang trở + đồng hồ vạn năng
+  function rlDia(hl) { const on = x => hl === 'all' || hl.includes(x);
+    return `<svg viewBox="0 0 560 210" class="rldia" role="img" aria-label="Đo quang trở bằng đồng hồ vạn năng">
+<g class="rl-p${on('ldr') ? ' on' : ''}"><line x1="122" y1="140" x2="122" y2="196" stroke="#9aa1aa" stroke-width="4"/><line x1="158" y1="140" x2="158" y2="196" stroke="#9aa1aa" stroke-width="4"/><circle cx="140" cy="96" r="50" fill="#efe6d2" stroke="#b9a77f" stroke-width="3"/><path d="M108 76H172M108 76v8H172v8H108v8H172v8H108v8H172" fill="none" stroke="#c2410c" stroke-width="5" stroke-linejoin="round"/><text x="140" y="26" text-anchor="middle" class="rl-t">Không có mã trên thân</text></g>
+<g class="rl-p${on('m') ? ' on' : ''}"><path d="M158 196C210 200 300 206 372 190" fill="none" stroke="#111" stroke-width="3"/><path d="M122 196C180 210 330 214 420 190" fill="none" stroke="#dc2626" stroke-width="3"/>
+<rect x="350" y="20" width="150" height="176" rx="16" fill="#f5c518" stroke="#b48a00" stroke-width="2"/><rect x="368" y="36" width="114" height="46" rx="6" fill="#d7ead6" stroke="#6b7f6a"/><text x="425" y="68" text-anchor="middle" font-size="22" font-weight="800" font-family="var(--f-mono)" fill="#1b2433">? Ω</text>
+<circle cx="425" cy="128" r="28" fill="#2a2d31"/><path d="M425 128L425 104" stroke="#fff" stroke-width="4" stroke-linecap="round"/><text x="425" y="96" text-anchor="middle" font-size="13" font-weight="800" fill="#1b2433">Ω</text><circle cx="392" cy="178" r="7" fill="#111"/><circle cx="458" cy="178" r="7" fill="#dc2626"/><text x="425" y="16" text-anchor="middle" class="rl-t">Thang đo Ω</text></g>
+<g class="rl-p${on('cmp') ? ' on' : ''}"><circle cx="40" cy="60" r="18" fill="#1e293b"/><circle cx="48" cy="54" r="15" fill="#fff"/><text x="40" y="96" text-anchor="middle" class="rl-t">Che tối</text>
+<circle cx="250" cy="60" r="14" fill="#facc15"/>${[0, 45, 90, 135, 180, 225, 270, 315].map(a => `<line x1="${250 + 19 * Math.cos(a * PI / 180)}" y1="${60 + 19 * Math.sin(a * PI / 180)}" x2="${250 + 26 * Math.cos(a * PI / 180)}" y2="${60 + 26 * Math.sin(a * PI / 180)}" stroke="#f59e0b" stroke-width="3" stroke-linecap="round"/>`).join('')}<text x="250" y="104" text-anchor="middle" class="rl-t">Chiếu sáng</text></g></svg>`; }
+  // bảng mã màu tra cứu (Hình 15.3)
+  function colorRef() {
+    const tc = (c) => ['Vàng', 'Trắng', 'Cam'].includes(c.n) || c.metal ? '#111' : '#fff';
+    const head = COLORS.map(c => `<td class="csw" style="background:${cbg(c)};color:${tc(c)}">${c.n.split(' (')[0]}</td>`).join('');
+    const dig = COLORS.map(c => `<td>${c.d != null ? c.d : ''}</td>`).join('');
+    const mul = COLORS.map((c, i) => `<td>${mulTxt(i)}</td>`).join('');
+    const tol = COLORS.map(c => `<td>${c.t != null ? '±' + dec(c.t) + '%' : ''}</td>`).join('');
+    return h('div', { class: 'cref', html: `<div class="crh"><b>Bảng mã màu</b><span>(Hình 15.3 – dùng để tra khi đọc)</span></div>
+<div class="crwrap"><table class="creft"><tr><th>Màu</th>${head}</tr><tr><th>Chữ số</th>${dig}</tr><tr><th>Hệ số nhân</th>${mul}</tr><tr><th>Sai số</th>${tol}</tr></table></div>
+<p class="mn">💡 <b>Mẹo nhớ chữ số:</b> Đen 0 – Nâu 1, tiếp theo là 6 màu cầu vồng <b>Đỏ 2 – Cam 3 – Vàng 4 – Lục 5 – Lam 6 – Tím 7</b>, cuối cùng Xám 8 – Trắng 9.</p>` }); }
+  const gnote = () => h('div', { hidden: true }); // bỏ các khung lí thuyết dài
+
+  /* ---------- nội dung hướng dẫn từng linh kiện ---------- */
+  const RF_EX = { 4: [[2, 2, 1, 10], [5, 6, 3, 10], [1, 0, 2, 10], [3, 3, 1, 11], [4, 7, 10, 10]], 5: [[4, 7, 0, 2, 1], [1, 2, 0, 1, 1], [1, 5, 0, 2, 2], [3, 9, 0, 0, 1]] };
+  function rfSteps(bands) {
+    const n = bands.length, nd = n - 2, dg = bands.slice(0, nd), mi = bands[nd], ti = bands[n - 1];
+    const num = dg.map(c => COLORS[c].d).join(''), e = expOf(mi), R = (+num) * 10 ** e, tol = COLORS[ti].t;
+    const mulEx = e > 0 ? `nhân với 10${supN(e)}, tức là <b>viết thêm ${e} chữ số 0</b> vào sau số ${num}` : e === 0 ? 'nhân với 10⁰ = 1, tức là <b>không thêm chữ số 0 nào</b>' : e === -1 ? 'nhân với <b>0,1</b> (dời dấu phẩy sang trái 1 chữ số)' : 'nhân với <b>0,01</b> (dời dấu phẩy sang trái 2 chữ số)';
+    return [
+      { t: 'Đặt đúng chiều', hl: [n - 1, 'dir', 'gap'], d: `Xoay điện trở sao cho vạch <b>sai số</b> (ở đây là ${swc(ti)}) nằm ở <b>bên phải</b>. Vạch này ${nd === 2 ? 'thường là nhũ vàng hoặc nhũ bạc' : 'thường là nâu hoặc đỏ'} và nằm <b>tách xa</b> các vạch khác. Sau đó đọc các vạch từ <b>trái sang phải</b>.<br><small>Mẹo: vạch đầu tiên không bao giờ là nhũ vàng hay nhũ bạc.</small>` },
+      { t: `Đọc ${nd} vạch chữ số`, hl: dg.map((_, i) => i), d: `${nd} vạch đầu cho ${nd} chữ số (tra bảng mã màu): ${dg.map(c => `${swc(c)} = <b>${COLORS[c].d}</b>`).join(', ')}.<br>Viết liền các chữ số được số <b>${num}</b>.`, eq: `<span class="k">Các chữ số:</span>${num}` },
+      { t: 'Đọc vạch hệ số nhân', hl: [nd], d: `Vạch thứ ${nd + 1} là <b>hệ số nhân</b>: ${swc(mi)} → ${mulEx}.`, eq: `${num} × ${e >= 0 ? '10' + supN(e) : e === -1 ? '0,1' : '0,01'} = <b>${vn(R, 2)} Ω</b>` },
+      { t: 'Đọc vạch sai số', hl: [n - 1], d: `Vạch cuối là <b>sai số</b>: ${swc(ti)} = <b>±${dec(tol)}%</b>.`, eq: `<span class="k">Sai số:</span>± ${dec(tol)}%` },
+      { t: 'Viết kết quả', hl: 'all', big: true, d: `Viết giá trị kèm sai số, đổi đơn vị cho gọn: <b>1&nbsp;kΩ&nbsp;=&nbsp;1&nbsp;000&nbsp;Ω</b>; <b>1&nbsp;MΩ&nbsp;=&nbsp;1&nbsp;000&nbsp;000&nbsp;Ω</b>.<br><small>Giá trị thực của điện trở nằm trong khoảng ${fmt(R * (1 - tol / 100), 'Ω', 4)} … ${fmt(R * (1 + tol / 100), 'Ω', 4)}.</small>`, eq: `R = ${fmt(R, 'Ω')} ± ${dec(tol)}%` }];
+  }
+  function numCode(code, unit, cap, extraLast) { // mã 3 chữ số: 2 số đầu + hệ số nhân
+    const [d1, d2, e] = [...code].map(Number), N = 10 * d1 + d2, V = N * 10 ** e;
+    const groups = [{ s: `${d1}${d2}`, lab: '2 chữ số đầu', val: String(N), at: 0 }, { s: String(e), lab: 'Hệ số nhân', val: '×10' + supN(e), at: 1 }];
+    const steps = [
+      { t: 'Đọc 2 chữ số đầu', hl: [0], d: `Hai chữ số đầu <b>${d1}</b> và <b>${d2}</b> viết liền nhau được số <b>${N}</b>.`, eq: `<span class="k">Hai chữ số đầu:</span>${N}` },
+      { t: 'Đọc chữ số thứ ba', hl: [1], d: `Chữ số thứ ba là <b>hệ số nhân</b>: ${e} → nhân với 10${supN(e)}, tức là ${e ? `<b>viết thêm ${e} chữ số 0</b>` : '<b>không thêm chữ số 0</b>'}.`, eq: `${N} × 10${supN(e)} = <b>${vn(V, 0)}</b>` }];
+    return { groups, steps, V, cap };
+  }
+  const capPretty = (pF) => pF >= 1000 ? `${vn(pF / 1000, 3)} nF${pF >= 1e4 ? ' = ' + vn(pF / 1e6, 4) + ' µF' : ''}` : `${vn(pF, 0)} pF = ${vn(pF / 1000, 3)} nF`;
+  const indPretty = (uH) => uH >= 1000 ? `${vn(uH / 1000, 3)} mH` : uH >= 100 ? `${vn(uH, 0)} µH = ${vn(uH / 1000, 3)} mH` : `${vn(uH, 2)} µH`;
+  function potEx(code) {
+    const m = code.match(/^([AB]?)(\d{3})$/), Lt = m[1], c = numCode(m[2]), o = Lt ? 1 : 0, R = c.V;
+    const groups = (Lt ? [{ s: Lt, lab: 'Chữ cái', val: Lt === 'B' ? 'tuyến tính' : 'loga', at: 0 }] : []).concat(c.groups.map(g => Object.assign({}, g, { at: g.at + o })));
+    const steps = (Lt ? [{ t: 'Đọc chữ cái đầu', hl: [0], d: Lt === 'B' ? 'Chữ <b>B</b> → biến trở <b>tuyến tính</b>: trị số thay đổi đều theo góc xoay.' : 'Chữ <b>A</b> → biến trở <b>loga</b>: hay dùng để chỉnh âm lượng.' }] : [])
+      .concat(c.steps.map(s => Object.assign({}, s, { hl: s.hl.map(x => x + o) })))
+      .concat([{ t: 'Ghi đơn vị Ω', hl: 'all', d: 'Mã số trên biến trở tính theo đơn vị <b>ohm (Ω)</b>. Đổi cho gọn: 1 kΩ = 1 000 Ω.', eq: `R = ${vn(R, 0)} Ω = ${fmt(R, 'Ω')}` },
+        { t: 'Hiểu trị số vừa đọc', hl: 'all', big: true, d: 'Đây là trị số <b>lớn nhất</b>, đo giữa <b>hai chân ngoài</b> (chân 1 – chân 3). Chân giữa (2) nối với con chạy: xoay trục thì R<sub>1-2</sub> và R<sub>2-3</sub> thay đổi, nhưng luôn có <b>R<sub>1-2</sub> + R<sub>2-3</sub> = R<sub>1-3</sub></b>.', eq: `R<sub>1-3</sub> = ${fmt(R, 'Ω')}` }]);
+    return { vis: (hl, si) => codeVis(groups, hl, si, `Mã in trên thân biến trở: <b>${code}</b>`), steps, gst: { code, var: Lt ? 'pot' : 'trim' } };
+  }
+  function capEx(code) {
+    const c = numCode(code), pF = c.V, [d1, d2, d3] = [...code].map(Number);
+    const steps = c.steps.concat([{ t: 'Ghi đơn vị pF', hl: 'all', d: 'Mã 3 chữ số trên tụ luôn tính theo đơn vị <b>picôfara (pF)</b>.', eq: `C = ${vn(pF, 0)} pF` },
+      { t: 'Đổi đơn vị cho gọn', hl: 'all', big: true, d: '<b>1&nbsp;nF&nbsp;=&nbsp;1&nbsp;000&nbsp;pF</b>; <b>1&nbsp;µF&nbsp;=&nbsp;1&nbsp;000&nbsp;nF&nbsp;=&nbsp;1&nbsp;000&nbsp;000&nbsp;pF</b>.', eq: `C = ${capPretty(pF)}` }]);
+    return { vis: (hl, si) => codeVis(c.groups, hl, si, `Mã in trên thân tụ: <b>${code}</b>`), steps, gst: { var: 'cer', d1, d2, d3, kv: false } };
+  }
+  function indEx(code) {
+    if (/R/.test(code)) { const [a, b2] = code.split('R'), v = a + ',' + b2;
+      const groups = [{ s: a, lab: 'Phần nguyên', val: a, at: 1 }, { s: 'R', lab: 'Dấu phẩy', val: ',', at: 0 }, { s: b2, lab: 'Sau dấu phẩy', val: b2, at: 1 }];
+      return { vis: (hl, si) => codeVis(groups, hl, si, `Mã in trên thân cuộn cảm: <b>${code}</b>`), gst: { var: 'smd', d1: a, d2: 'R', d3: b2 }, steps: [
+        { t: 'Tìm chữ R', hl: [1], d: 'Chữ <b>R</b> nằm giữa các chữ số thay cho <b>dấu phẩy</b>.' },
+        { t: 'Đọc số', hl: 'all', d: `Thay R bằng dấu phẩy: ${code} → <b>${v}</b>.`, eq: `${code} → ${v}` },
+        { t: 'Ghi đơn vị µH', hl: 'all', big: true, d: 'Mã trên cuộn cảm tính theo đơn vị <b>microhenry (µH)</b>.', eq: `L = ${v} µH` }] }; }
+    const c = numCode(code), uH = c.V, [d1, d2, d3] = [...code].map(Number);
+    const steps = c.steps.concat([{ t: 'Ghi đơn vị µH', hl: 'all', d: 'Mã 3 chữ số trên cuộn cảm tính theo đơn vị <b>microhenry (µH)</b>.', eq: `L = ${vn(uH, 0)} µH` },
+      { t: 'Đổi đơn vị cho gọn', hl: 'all', big: true, d: '<b>1&nbsp;mH&nbsp;=&nbsp;1&nbsp;000&nbsp;µH</b>; <b>1&nbsp;H&nbsp;=&nbsp;1&nbsp;000&nbsp;mH</b>.', eq: `L = ${indPretty(uH)}` }]);
+    return { vis: (hl, si) => codeVis(c.groups, hl, si, `Mã in trên thân cuộn cảm: <b>${code}</b>`), steps, gst: { var: 'smd', d1, d2, d3 } };
+  }
+  function xlEx(L, f) { const XL = 2 * 3.14 * f * L, inH = L >= 1, inHz = f < 1000;
+    return { vis: (hl, si) => xlDia(L, f, hl, si), steps: [
+      { t: 'Đổi L ra henry (H)', hl: ['L'], d: inH ? 'L đã tính bằng henry (H), giữ nguyên.' : '<b>1&nbsp;mH&nbsp;=&nbsp;0,001&nbsp;H</b>; <b>1&nbsp;µH&nbsp;=&nbsp;0,000&nbsp;001&nbsp;H</b>.', eq: `L = ${fmt(L, 'H')}${inH ? '' : ' = ' + vn(L, 6) + ' H'}` },
+      { t: 'Đổi f ra hertz (Hz)', hl: ['f'], d: inHz ? 'f đã tính bằng hertz (Hz), giữ nguyên.' : '<b>1&nbsp;kHz&nbsp;=&nbsp;1&nbsp;000&nbsp;Hz</b>; <b>1&nbsp;MHz&nbsp;=&nbsp;1&nbsp;000&nbsp;000&nbsp;Hz</b>.', eq: `f = ${fmt(f, 'Hz')}${inHz ? '' : ' = ' + vn(f, 0) + ' Hz'}` },
+      { t: 'Thay số vào công thức', hl: 'all', d: 'Lấy <b>π ≈ 3,14</b>, thay f (Hz) và L (H) vào công thức X<sub>L</sub> = 2πfL.', eq: `X<sub>L</sub> = 2 · 3,14 · ${vn(f, 0)} · ${vn(L, 6)}` },
+      { t: 'Tính kết quả', hl: 'all', big: true, d: 'Kết quả có đơn vị <b>ohm (Ω)</b>. Tần số càng cao thì X<sub>L</sub> càng lớn.', eq: `X<sub>L</sub> ≈ ${vn(XL, 2)} Ω${XL >= 1000 ? ' ≈ ' + fmt(XL, 'Ω') : ''}` }] }; }
+  const XL_NOTE = () => gnote('Bảng đổi đơn vị', '<div class="ulad"><span>1 H</span>=<span>1 000 mH</span>=<span>1 000 000 µH</span></div><div class="ulad"><span>1 MHz</span>=<span>1 000 kHz</span>=<span>1 000 000 Hz</span></div>');
+
+  const GUIDE = {
+    rf(host, ctx) { const st = ctx.st;
+      walker(host, ctx, { list: s => RF_EX[s.gFive ? 5 : 4].map(bands => ({ vis: hl => resDia(bands, hl), steps: rfSteps(bands), gst: bands.length === 5 ? { five: true, b5: bands } : { five: false, b4: bands } })),
+        top: (top, reset) => top.append(segBox([['4', '4 vạch màu'], ['5', '5 vạch màu']], st.gFive ? '5' : '4', v => { st.gFive = v === '5'; reset(); })),
+        extra: ex => ex.append(colorRef()) }); },
+    rv(host, ctx) { const st = ctx.st; ctx.exChange = (ex) => { if (ex.gst && ex.gst.code) { st.code = ex.gst.code; if (ctx.redrawTool) ctx.redrawTool(); ctx.renderVal(); } }; walker(host, ctx, { list: () => ['B104', 'B503', 'A103', '502'].map(potEx) }); },
+    rt(host, ctx) { walker(host, ctx, { list: () => [{ gst: { var: 'ntc' }, vis: (hl, si) => codeVis([{ s: 'NTC', lab: 'Loại', val: 'hệ số nhiệt âm', at: 0 }, { s: '103', lab: 'Trị số', val: '10 kΩ', at: 2 }], hl, si, 'Chữ in trên thân điện trở nhiệt: <b>NTC 103</b>'), steps: [
+      { t: 'Đọc loại', hl: [0], d: '<b>NTC</b> là điện trở nhiệt có hệ số nhiệt <b>âm</b>; <b>PTC</b> là điện trở nhiệt có hệ số nhiệt <b>dương</b>.' },
+      { t: 'Đọc mã trị số', hl: [1], d: 'Mã <b>103</b> đọc giống mã biến trở: hai số đầu là 10, số thứ ba là hệ số nhân 10³, đơn vị Ω.', eq: '10 × 10³ Ω = 10 000 Ω' },
+      { t: 'Trị số đo ở 25 °C', hl: 'all', big: true, d: 'Trị số ghi trên thân là điện trở ở nhiệt độ <b>25 °C</b>. Khi nhiệt độ thay đổi, trị số sẽ thay đổi – kéo thanh <b>nhiệt độ</b> bên dưới để quan sát.', eq: 'R (25 °C) = 10 kΩ' }] }] }); },
+    rl(host, ctx) { walker(host, ctx, { list: () => [{ vis: hl => rlDia(hl), steps: [
+      { t: 'Không có mã', hl: ['ldr'], d: 'Quang trở <b>không ghi trị số</b> trên thân vì trị số của nó thay đổi theo ánh sáng chiếu vào.' },
+      { t: 'Dùng đồng hồ vạn năng', hl: ['m'], d: 'Xoay núm đồng hồ về <b>thang Ω</b>, chạm hai que đo vào <b>hai chân</b> quang trở và đọc số chỉ.' },
+      { t: 'Đo 2 lần rồi so sánh', hl: ['cmp', 'ldr'], d: 'Đo một lần khi <b>che tối</b> mặt quang trở, một lần khi <b>chiếu sáng</b>, rồi so sánh hai số đo. Kéo thanh <b>độ sáng</b> bên dưới để làm thử.' }] }] }); },
+    cn(host, ctx) { walker(host, ctx, { list: () => ['104', '103', '101', '222'].map(capEx),
+      extra: ex => ex.append(gnote('Các cách ghi khác trên tụ', '<ul><li>Ghi trực tiếp, ví dụ <b>10V 0.1uF</b> (Hình 15.7b) → U<sub>đm</sub> = 10 V; C = 0,1 µF.</li><li>Ghi thêm <b>2KV</b> → điện áp định mức 2 000 V.</li></ul>'), gnote('Sai số ghi bằng chữ cái sau mã', '<div class="bchips"><span><b>J</b> ±5%</span><span><b>K</b> ±10%</span><span><b>M</b> ±20%</span></div><p style="margin:4px 0 0">Ví dụ <b>104K</b>: C = 100 000 pF = 0,1 µF, sai số ±10%. Giá trị thực nằm trong khoảng C × (1 − sai số) đến C × (1 + sai số).</p>'), gnote('Chú ý đơn vị', '<div class="ulad"><span>1 µF</span>=<span>1 000 nF</span>=<span>1 000 000 pF</span></div><p style="margin:4px 0 0">Mã 3 chữ số trên tụ luôn tính theo <b>pF</b>; ghi trực tiếp (vd. 0.1uF, 470µF) thì đọc đúng đơn vị đã ghi.</p>')) }); },
+    cv(host, ctx) { walker(host, ctx, { list: () => [{ gst: { ang: 90 }, vis: (hl, si) => si === 0 ? codeVis([{ s: '12', lab: 'C nhỏ nhất (pF)', val: 'C<sub>min</sub>', at: 0 }, { s: '270', lab: 'C lớn nhất (pF)', val: 'C<sub>max</sub>', at: 0 }], hl, si, 'Số liệu ghi trên tụ xoay: <b>12 – 270 pF</b>') : cvDia(si === 1 ? 30 : 90), steps: [
+      { t: 'Đọc số liệu', hl: 'all', d: 'Trên tụ xoay ghi điện dung <b>nhỏ nhất</b> và <b>lớn nhất</b>.', eq: 'C<sub>min</sub> = 12 pF ; C<sub>max</sub> = 270 pF' },
+      { t: 'Xoay trục', hl: 'all', d: 'Lá động lồng hết vào lá tĩnh (θ = 0°) → C lớn nhất. Xoay ra hết (θ = 180°) → C nhỏ nhất.' },
+      { t: 'Tính C ở góc θ', hl: 'all', big: true, d: 'Coi điện dung giảm đều theo góc xoay: <b>C = C<sub>max</sub> − (C<sub>max</sub> − C<sub>min</sub>) · θ/180°</b>. Ví dụ θ = 90°:', eq: 'C = 270 − 258 · 90/180 = 141 pF' }] }] }); },
+    cp(host, ctx) { walker(host, ctx, { extra: ex => ex.append(gnote('Chú ý đơn vị', '<div class="ulad"><span>1 µF</span>=<span>1 000 nF</span>=<span>1 000 000 pF</span></div><p style="margin:4px 0 0">Mã 3 chữ số trên tụ luôn tính theo <b>pF</b>; ghi trực tiếp (vd. 0.1uF, 470µF) thì đọc đúng đơn vị đã ghi.</p>')), list: () => [['8,2µF', '400V', 'green'], ['470µF', '25V', 'black']].map(([c, u, col]) => ({ gst: { c, u, col }, vis: hl => cpDia(c, u, col, hl), steps: [
+      { t: 'Đọc điện dung', hl: ['c'], d: `Số có đơn vị <b>µF</b> là <b>điện dung</b>: C = ${c.replace('µF', ' µF')}.`, eq: `C = ${c.replace('µF', ' µF')}` },
+      { t: 'Đọc điện áp định mức', hl: ['u'], d: `Số có đơn vị <b>V</b> là <b>điện áp định mức</b> – điện áp lớn nhất được phép đặt vào tụ: U<sub>đm</sub> = ${u.replace('V', ' V')}.`, eq: `U<sub>đm</sub> = ${u.replace('V', ' V')}` },
+      { t: 'Nhận biết cực', hl: ['pol'], d: 'Phía có <b>vạch sọc in dấu “−”</b> và <b>chân ngắn</b> là cực âm (−). <b>Chân dài</b> là cực dương (+).' },
+      { t: 'Mắc đúng cách', hl: 'all', big: true, d: 'Mắc đúng cực và chỉ dùng ở mạch có điện áp <b>nhỏ hơn U<sub>đm</sub></b>. Mắc ngược cực hoặc quá điện áp → tụ phồng, có thể nổ.', eq: `${c.replace('µF', ' µF')} – ${u.replace('V', ' V')}` }] })) }); },
+    la(host, ctx) { walker(host, ctx, { list: () => [xlEx(2e-3, 1e6), xlEx(10e-6, 1e5)], extra: ex => ex.append(XL_NOTE()) }); },
+    li(host, ctx) { walker(host, ctx, { list: () => [xlEx(1, 50), xlEx(2, 50)], extra: ex => ex.append(XL_NOTE()) }); },
+    lf(host, ctx) { walker(host, ctx, { list: () => ['220', '101', '102', '4R7'].map(indEx),
+      extra: ex => ex.append(gnote('Cuộn cảm sơn vạch màu (Hình 15.12b)', `Đọc giống <b>điện trở 4 vạch</b>, nhưng đơn vị là <b>µH</b>. Ví dụ <span class="bchips">${chipB(1, '1')}${chipB(0, '0')}${chipB(1, '×10¹')}${chipB(11, '±10%')}</span> → 10 × 10¹ = <b>100 µH ± 10%</b>.<br>`), gnote('Sai số ghi bằng chữ cái sau mã', '<div class="bchips"><span><b>J</b> ±5%</span><span><b>K</b> ±10%</span><span><b>M</b> ±20%</span></div>'), XL_NOTE()) }); },
+  };
+
+  /* ---------- điện trở cố định: luyện đọc có nút lấy điện trở bất kì; thử thách có bảng chọn màu riêng ---------- */
+  DET.rf.init = { five: false, b4: [2, 7, 2, 10], b5: [3, 3, 0, 1, 1], slot: 0 };
+  Object.assign(DET.cn.init, { d1: 3, d2: 3, d3: 1 }); Object.assign(DET.lf.init, { d1: 1, d2: 5, d3: 1 }); // mẫu luyện đọc khác ví dụ ở bước Cách đọc
+  DET.rf.tool = function (c, ctx) {
+    ctx.redrawTool = bandTool(c, ctx, { unit: 'Ω', rand: true, title: 'Chọn màu các vạch (hoặc bấm 🎲)' });
+    const T = [[4700, 5, 4], [220, 5, 4], [10000, 1, 5], [1500, 2, 4], [68, 10, 4], [330000, 5, 4], [2200, 1, 5]][Math.floor(rnd(21)() * 7)];
+    const st = ctx.st; st.cb = st.cb || { five: T[2] === 5, b4: [1, 0, 0, 10], b5: [1, 0, 0, 0, 1], slot: 0 }; ctx.cst = st.cb;
+    const cctx = { st: st.cb, refresh: () => { save(); if (ctx.mode === 'c') ctx.setModel(true); }, renderVal() {} };
+    challenge(c, ctx, `Chọn màu các vạch cho điện trở <b>${fmt(T[0], 'Ω')} ± ${T[1]}%</b> (loại ${T[2]} vạch). Mô hình 3D đổi màu theo lựa chọn của em.`,
+      (box) => { bandTool(box, cctx, { unit: 'Ω', noValue: true, noHead: true }); return () => st.cb; },
+      (s) => { const bands = s.five ? s.b5 : s.b4; if ((s.five ? 5 : 4) !== T[2]) return [false, `Cần chọn loại ${T[2]} vạch màu.`]; const r = valueFromBands(bands); if (!close(r.v, T[0], .001)) return [false, `Giá trị đang tạo là ${fmt(r.v, 'Ω')}, chưa đúng ${fmt(T[0], 'Ω')}.`]; if (r.tol !== T[1]) return [false, 'Giá trị đúng rồi, nhưng vạch sai số chưa đúng.']; return [true, `Mã màu: ${bands.map(cname).join(' – ')}.`]; }); };
+  /* ---------- tụ xoay: thử thách có thanh xoay riêng ---------- */
+  const cvToolOld = DET.cv.tool;
+  DET.cv.resync = true;
+  DET.cv.tool = function (c, ctx) { const st = ctx.st; const keep = ctx.chHost; ctx.chHost = h('div'); cvToolOld(c, ctx); ctx.chHost = keep;
+    ctx.skipRes = true; challenge(c, ctx, 'Dùng công thức ở bước <b>Cách đọc</b>, tính góc xoay để điện dung bằng khoảng <b>150 pF</b>. Kéo thanh trượt đến góc đó (sai lệch không quá 10 pF) rồi bấm Kiểm tra.',
+      (box) => { box.append(h('div', { class: 'chslide' }, rangeBox('Góc xoay của lá động', 0, 180, 1, st.ang, x => x + '°', x => { st.ang = x; save(); ctx.live(); }))); return () => st.ang; },
+      a => Math.abs(cvC(a) - 150) <= 10 ? [true, `Điện dung hiện tại ≈ ${vn(cvC(a), 0)} pF.`] : [false, `Điện dung hiện tại ≈ ${vn(cvC(a), 0)} pF. ${cvC(a) > 150 ? 'Cần giảm phần đối diện (xoay thêm).' : 'Cần tăng phần đối diện (xoay ngược lại).'}`]); };
+
+
+  /* ===== Điện trở cố định: bảng mã màu 2 hàng + hình điện trở có mũi tên + luyện tập ===== */
+  function colorGuide() {
+    const tc = (c) => ['Vàng', 'Trắng', 'Cam'].includes(c.n) || c.metal ? '#111' : '#fff';
+    const cell = (c, top, bot, sm) => `<div class="cgd-c"><i style="background:${cbg(c)};color:${tc(c)}">${cname(COLORS.indexOf(c))}</i><b>${top}</b>${sm ? `<small>${sm}</small>` : ''}</div>`;
+    const dig = COLORS.slice(0, 10).map((c, i) => cell(c, c.d, '', '×10' + supN(i))).join('');
+    const tol = [1, 2, 10, 11].map(i => cell(COLORS[i], '±' + dec(COLORS[i].t) + '%', '', '')).join('');
+    return el(`<div class="cgd"><div class="cgd-h"><b>Bảng mã màu</b><span>Hình 15.3 · ở vạch hệ số nhân: nhũ vàng = ×0,1; nhũ bạc = ×0,01</span></div>
+<div class="cgd-r"><div class="cgd-l">Màu sắc<br><small>chữ số · hệ số nhân</small></div><div class="cgd-g">${dig}</div></div>
+<div class="cgd-r"><div class="cgd-l">Sai số</div><div class="cgd-g t">${tol}</div></div>
+</div>`);
+  }
+  function rfArrowSVG(bands, nums, bare) {
+    const id = 'ra' + (++UID), n = bands.length, five = n === 5, X = five ? [190, 240, 280, 320, 440] : [196, 258, 302, 440], nd = n - 2;
+    const body = 'M150 80C150 46 160 38 188 38H214C230 38 236 48 252 48H388C404 48 410 38 426 38H452C480 38 490 46 490 80C490 114 480 122 452 122H426C410 122 404 112 388 112H252C236 112 230 122 214 122H188C160 122 150 114 150 80Z';
+    const bc = five ? ['#d6e8f8', '#93bde3', '#5d8dbd'] : ['#f6e6c4', '#e2c58f', '#bf9d63'];
+    const fill = (ci) => COLORS[ci].metal ? `url(#${id}${ci === 10 ? 'g' : 's'})` : COLORS[ci].c;
+    const val = (i) => i < nd ? String(COLORS[bands[i]].d) : i === nd ? '10' + supN(expOf(bands[i])) : '±' + dec(COLORS[bands[i]].t) + '%';
+    const cap = (i) => i < nd ? 'Chữ số' : i === nd ? 'Hệ số nhân' : 'Sai số', LX = five ? [100, 210, 320, 430, 540] : [150, 260, 370, 480];
+    let o = `<svg viewBox="${bare ? '0 34 640 108' : '0 0 640 ' + (nums ? 256 : 150)}" class="rdia rfa" role="img" aria-label="Điện trở ${n} vạch màu"><defs><clipPath id="${id}c"><path d="${body}"/></clipPath>
+<linearGradient id="${id}b" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${bc[0]}"/><stop offset=".45" stop-color="${bc[1]}"/><stop offset="1" stop-color="${bc[2]}"/></linearGradient>
+<linearGradient id="${id}h" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff" stop-opacity=".6"/><stop offset=".32" stop-color="#fff" stop-opacity="0"/><stop offset="1" stop-color="#000" stop-opacity=".14"/></linearGradient>
+<linearGradient id="${id}g" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#6b4a00"/><stop offset=".35" stop-color="#d9b44a"/><stop offset=".55" stop-color="#8f6508"/><stop offset=".8" stop-color="#f1d98a"/><stop offset="1" stop-color="#6b4a00"/></linearGradient>
+<linearGradient id="${id}s" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#7a7f87"/><stop offset=".4" stop-color="#f5f7f9"/><stop offset=".6" stop-color="#a7acb3"/><stop offset=".85" stop-color="#fff"/><stop offset="1" stop-color="#878c94"/></linearGradient></defs>`;
+    if (!bare) o += bands.map((ci, i) => `<path d="M${LX[i]} 40L${X[i]} 62" stroke="#94a3b8" stroke-width="1.6"/><circle cx="${X[i]}" cy="62" r="2.6" fill="#475569"/><text x="${LX[i]}" y="16" text-anchor="middle" font-size="14" font-weight="800" fill="#475569">Vạch ${i + 1}</text><text x="${LX[i]}" y="33" text-anchor="middle" font-size="12.5" font-weight="700" fill="#1b2433">${cname(ci)}</text>`).join('');
+    o += `<g transform="translate(0 6)"><line x1="14" y1="80" x2="626" y2="80" stroke="#9aa1aa" stroke-width="5" stroke-linecap="round"/><path d="${body}" fill="url(#${id}b)" stroke="${five ? '#4f7aa6' : '#9c7b45'}" stroke-width="1.5"/>`;
+    o += `<g clip-path="url(#${id}c)">${bands.map((ci, i) => `<rect x="${X[i] - 10}" y="30" width="20" height="100" fill="${fill(ci)}"${ci === 9 ? ' stroke="#a3aab3" stroke-width="1.2"' : ''}/>`).join('')}<path d="${body}" fill="url(#${id}h)"/></g></g>`;
+    if (nums) o += bands.map((ci, i) => `<path d="M${X[i]} 142L${LX[i]} 172V184" fill="none" stroke="#ea580c" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"/><path d="M${LX[i] - 8} 180L${LX[i]} 194L${LX[i] + 8} 180Z" fill="#ea580c"/><text x="${LX[i]}" y="226" text-anchor="middle" font-size="${i === n - 1 ? 26 : 30}" font-weight="900" fill="#1b2433" font-family="var(--f-mono)">${val(i)}</text><text x="${LX[i]}" y="248" text-anchor="middle" font-size="12.5" font-weight="700" fill="#64748b">${cap(i)}</text>`).join('');
+    return o + '</svg>';
+  }
+  GUIDE.rf = function (host, ctx) {
+    const st = ctx.st; let five = !!st.gFive, ei = st.gi || 0;
+    const top = h('div', { class: 'wtop' }), vis = h('div', { class: 'wvis rfv' }), res = h('div', { class: 'rfres' });
+    host.append(colorGuide(), top, vis, res,
+      gnote('Chú ý khi đọc', '<ul><li>Cầm điện trở sao cho vạch <b>sai số</b> (thường nhũ vàng hoặc nhũ bạc, nằm tách xa các vạch khác) ở <b>bên phải</b>, rồi đọc từ <b>trái sang phải</b>.</li><li>Giá trị R có đơn vị <b>ôm (Ω)</b>. Đổi cho gọn: <b>1 kΩ = 1 000 Ω</b>; <b>1 MΩ = 1 000 kΩ = 1 000 000 Ω</b>.</li><li>Sai số ±5% nghĩa là giá trị thực nằm trong khoảng R × (1 − 0,05) đến R × (1 + 0,05).</li></ul>'));
+    function draw() {
+      const L = RF_EX[five ? 5 : 4]; if (ei >= L.length) ei = 0; const bands = L[ei], n = bands.length, nd = n - 2;
+      top.innerHTML = ''; top.append(segBox([['4', '4 vạch màu'], ['5', '5 vạch màu']], five ? '5' : '4', v => { five = v === '5'; st.gFive = five; ei = 0; st.gi = 0; draw(); }),
+        h('span', { class: 'wex' }, `Ví dụ ${ei + 1}/${L.length}`), h('button', { class: 'b15btn sm', onclick: () => { ei = (ei + 1) % L.length; st.gi = ei; draw(); } }, '⟳ Ví dụ khác'));
+      vis.innerHTML = rfArrowSVG(bands, true);
+      const num = bands.slice(0, nd).map(c => COLORS[c].d).join(''), e = expOf(bands[nd]), R = (+num) * 10 ** e, tol = COLORS[bands[n - 1]].t;
+      res.innerHTML = `<div class="xeq">R = ${num} × 10${supN(e)} = <b>${fmt(R, 'Ω')} ± ${dec(tol)}%</b></div>`;
+      const g = five ? { five: true, b5: bands } : { five: false, b4: bands }, key = JSON.stringify(g); ctx.gst = g; if (key !== ctx.lastKey) { ctx.lastKey = key; if (ctx.mode === 'g') ctx.setModel(true); } }
+    draw();
+  };
+  DET.rf.init = { five: false, b4: [2, 7, 2, 10], b5: [3, 3, 0, 1, 1], slot: 0, pFive: false }; delete DET.rf.vars;
+  DET.rf.tool = function (c, ctx) {
+    const st = ctx.st, box = h('div', { class: 'rfp' }); c.append(box);
+    const gen = () => { const r = Math.random, f5 = !!st.pFive, nd = f5 ? 3 : 2, bb = [1 + Math.floor(r() * 9)]; for (let i = 1; i < nd; i++) bb.push(Math.floor(r() * 10));
+      bb.push(pick(r, f5 ? [0, 1, 2, 3, 10] : [0, 1, 2, 3, 4, 5, 10])); bb.push(pick(r, f5 ? [1, 2, 5, 6] : [10, 10, 11, 1, 2])); st.five = f5; st[f5 ? 'b5' : 'b4'] = bb; st.rev = ''; };
+    if (!st.pInit) { st.pInit = 1; gen(); }
+    function draw() {
+      box.innerHTML = ''; const bands = st.five ? st.b5 : st.b4, n = bands.length, nd = n - 2, ins = [];
+      box.append(h('div', { class: 'wtop' }, h('b', { style: 'font-size:14px' }, 'Luyện tập: đọc màu, ghi số liệu'), segBox([['4', '4 vạch màu'], ['5', '5 vạch màu']], st.pFive ? '5' : '4', v => { st.pFive = v === '5'; gen(); draw(); ctx.refresh(false); }),
+        h('button', { class: 'b15btn sm', onclick: () => { gen(); draw(); ctx.refresh(false); } }, '🎲 Điện trở khác')));
+      box.append(h('p', { style: 'margin:0;font-size:13.5px' }, 'Quan sát các vạch màu (mô hình 3D bên trái hoặc hình dưới), tra bảng mã màu rồi ghi số ứng với từng vạch. Cuối cùng ghi giá trị điện trở.'));
+      box.append(h('div', { class: 'wvis rfv', html: rfArrowSVG(bands, false) }));
+      const row = h('div', { class: 'rfin' });
+      bands.forEach((ci, i) => { let inp, want;
+        if (i < nd) { inp = h('input', { type: 'text', inputmode: 'numeric', maxlength: 1, placeholder: '?', 'aria-label': 'Chữ số vạch ' + (i + 1) }); want = v => String(v).trim() === String(COLORS[ci].d); }
+        else if (i === nd) { inp = h('input', { type: 'text', inputmode: 'numeric', maxlength: 3, placeholder: 'n', 'aria-label': 'Số mũ của 10' }); want = v => String(v).trim().replace('−', '-') === String(expOf(ci)); }
+        else { inp = h('select', { 'aria-label': 'Sai số' }, h('option', { value: '' }, '±…%'), [1, 2, 0.5, 0.25, 0.1, 0.05, 5, 10].map(t => h('option', { value: String(t) }, '±' + String(t).replace('.', ',') + '%'))); want = v => v === String(COLORS[ci].t); }
+        ins.push([inp, want]);
+        row.append(h('label', { class: 'rfc' }, h('i', { style: `background:${cbg(COLORS[ci])}` }), h('span', {}, `Vạch ${i + 1} · ${cname(ci)}`), h('small', {}, i < nd ? 'chữ số' : i === nd ? 'hệ số nhân 10ⁿ, ghi n' : 'sai số'), i === nd ? h('span', { class: 'rfm' }, '10', inp) : inp)); });
+      box.append(row);
+      const vIn = h('input', { type: 'text', inputmode: 'decimal', autocomplete: 'off', placeholder: 'số', 'aria-label': 'Giá trị R' }), vU = h('select', { 'aria-label': 'Đơn vị' }, ['Ω', 'kΩ', 'MΩ'].map(u => h('option', { value: u }, u)));
+      const fb = h('div', { class: 'xfb' });
+      const chk = () => { let ok = true; ins.forEach(([inp, want]) => { const g = want(inp.value); inp.classList.toggle('bad', !g); inp.classList.toggle('good', g); if (!g) ok = false; });
+        const r = valueFromBands(bands), x = parseFloat(String(vIn.value).trim().replace(/\s/g, '').replace(',', '.')), mul = { 'Ω': 1, 'kΩ': 1e3, 'MΩ': 1e6 }[vU.value], gv = isFinite(x) && Math.abs(x * mul - r.v) <= Math.abs(r.v) * .005 + 1e-9; vIn.classList.toggle('bad', !gv); vIn.classList.toggle('good', gv); if (!gv) ok = false;
+        if (ok) { st.rev = bandsKey(st); fb.className = 'xfb ok'; fb.textContent = '✓ Chính xác! Xem kết quả ở bảng bên dưới, rồi bấm “Điện trở khác” để luyện tiếp.'; beep(1500, .08); ctx.renderVal(); ctx.complete(); }
+        else { fb.className = 'xfb xno'; fb.textContent = '✗ Các ô đỏ chưa đúng – xem lại bảng mã màu và đơn vị.'; beep(280, .12); } };
+      box.append(h('div', { class: 'rfval' }, h('label', { class: 'vf' }, h('span', {}, 'Giá trị R đọc được'), h('span', { class: 'vin' }, vIn, vU)), h('button', { class: 'b15btn pri', onclick: chk }, 'Kiểm tra')), fb);
+      const det = h('details', { class: 'rfref' }, h('summary', {}, 'Xem bảng mã màu'), colorGuide()); box.append(det);
+      if (st.rev === bandsKey(st)) { fb.className = 'xfb ok'; fb.textContent = '✓ Chính xác!'; } }
+    draw(); ctx.redrawTool = null;
+  };
+
+
+  /* ===== 12/2026: luyện tập 5 điện trở · biến trở / nhiệt / quang gọn ===== */
+  DET.rf.tool = function (c, ctx) {
+    const st = ctx.st, box = h('div', { class: 'rfp' }), N = 5; c.append(box);
+    const genOne = (f5) => { const r = Math.random, nd = f5 ? 3 : 2, bb = [1 + Math.floor(r() * 9)]; for (let i = 1; i < nd; i++) bb.push(Math.floor(r() * 10));
+      bb.push(pick(r, f5 ? [0, 1, 2, 3, 10] : [0, 1, 2, 3, 4, 5, 10])); bb.push(pick(r, f5 ? [1, 2, 5, 6] : [10, 10, 11, 1, 2])); return bb; };
+    const load = () => { const bb = st.pq[st.pi]; if (!bb) return; st.five = bb.length === 5; st[st.five ? 'b5' : 'b4'] = bb.slice(); };
+    const newRound = () => { st.pq = shuffle([false, false, false, true, true]).map(genOne); st.pi = 0; st.pres = []; st.pDone = false; load(); };
+    if (!Array.isArray(st.pq) || st.pq.length !== N) newRound(); else load();
+    let timer = null;
+    const next = () => { clearTimeout(timer); if (st.pi < N - 1) { st.pi++; load(); } else { st.pDone = true; ctx.complete(); } save(); draw(); ctx.refresh(false); };
+    function dots() { return h('div', { class: 'rfdots' }, Array.from({ length: N }, (_, i) => h('span', { class: st.pres[i] === true ? 'ok' : st.pres[i] === false ? 'no' : i === st.pi && !st.pDone ? 'cur' : '' }, st.pres[i] === true ? '✓' : st.pres[i] === false ? '✗' : String(i + 1)))); }
+    function draw() {
+      clearTimeout(timer); box.innerHTML = '';
+      if (st.pDone) { const nOk = st.pres.filter(Boolean).length;
+        box.append(h('div', { class: 'rfsum' }, h('b', {}, `Em đọc đúng ${nOk}/${N} điện trở`), dots(), h('p', {}, nOk === N ? 'Tuyệt vời! Em đã đọc thành thạo mã vạch màu.' : 'Xem lại bảng mã màu ở phần “Cách đọc” rồi luyện thêm nhé.'),
+          h('button', { class: 'b15btn pri', onclick: () => { newRound(); save(); draw(); ctx.refresh(false); } }, '↻ Luyện 5 điện trở khác')));
+        return; }
+      const bands = st.pq[st.pi], n = bands.length, nd = n - 2, ins = [];
+      box.append(h('div', { class: 'wtop' }, h('b', { style: 'font-size:14px' }, `Điện trở ${st.pi + 1}/${N}`), h('span', { class: 'rfn' }, n + ' vạch màu'), dots()));
+      box.append(h('div', { class: 'wvis rfv rfbare', html: rfArrowSVG(bands, false, true) }));
+      const row = h('div', { class: 'rfin' });
+      bands.forEach((ci, i) => { let inp, want, ans;
+        if (i < nd) { inp = h('input', { type: 'text', inputmode: 'numeric', maxlength: 1, placeholder: '?', 'aria-label': 'Chữ số vạch ' + (i + 1) }); ans = String(COLORS[ci].d); want = v => String(v).trim() === ans; }
+        else if (i === nd) { inp = h('input', { type: 'text', inputmode: 'numeric', maxlength: 3, placeholder: 'n', 'aria-label': 'Số mũ của 10' }); ans = String(expOf(ci)); want = v => String(v).trim().replace('−', '-') === ans; ans = '10' + supN(expOf(ci)); }
+        else { inp = h('select', { 'aria-label': 'Sai số' }, h('option', { value: '' }, '±…%'), [1, 2, 0.5, 0.25, 0.1, 0.05, 5, 10].map(t => h('option', { value: String(t) }, '±' + dec(t) + '%'))); ans = '±' + dec(COLORS[ci].t) + '%'; want = v => v === String(COLORS[ci].t); }
+        const hint = h('em', { class: 'rfans' }); ins.push([inp, want, ans, hint]);
+        inp.addEventListener('keydown', e => { if (e.key === 'Enter') chk(); });
+        row.append(h('label', { class: 'rfc' }, h('i', { style: `background:${cbg(COLORS[ci])}` }), h('span', {}, `Vạch ${i + 1}`), h('small', {}, i < nd ? 'chữ số' : i === nd ? 'hệ số nhân 10ⁿ, ghi n' : 'sai số'), i === nd ? h('span', { class: 'rfm' }, '10', inp) : inp, hint)); });
+      box.append(row);
+      const vIn = h('input', { type: 'text', inputmode: 'decimal', autocomplete: 'off', placeholder: 'số', 'aria-label': 'Giá trị R', onkeydown: e => { if (e.key === 'Enter') chk(); } }), vU = h('select', { 'aria-label': 'Đơn vị' }, ['Ω', 'kΩ', 'MΩ'].map(u => h('option', { value: u }, u)));
+      const fb = h('div', { class: 'xfb' }), btn = h('button', { class: 'b15btn pri', onclick: () => chk() }, 'Kiểm tra');
+      function chk() { if (st.pres[st.pi] !== undefined) { next(); return; }
+        if (ins.some(([inp]) => !String(inp.value).trim()) || !String(vIn.value).trim()) { fb.className = 'xfb xno'; fb.textContent = 'Hãy ghi đủ số vào các ô và giá trị R trước khi kiểm tra.'; beep(280, .1); return; }
+        let ok = true; ins.forEach(([inp, want, ans, hint]) => { const g = want(inp.value); inp.classList.toggle('bad', !g); inp.classList.toggle('good', g); if (!g) { ok = false; hint.textContent = 'Đáp án: ' + ans; } });
+        const r = valueFromBands(bands), x = parseFloat(String(vIn.value).trim().replace(/\s/g, '').replace(',', '.')), mul = { 'Ω': 1, 'kΩ': 1e3, 'MΩ': 1e6 }[vU.value], gv = isFinite(x) && Math.abs(x * mul - r.v) <= Math.abs(r.v) * .005 + 1e-9;
+        vIn.classList.toggle('bad', !gv); vIn.classList.toggle('good', gv); if (!gv) ok = false;
+        ins.forEach(([inp]) => inp.disabled = true); vIn.disabled = vU.disabled = true;
+        st.pres[st.pi] = ok; save(); const last = st.pi === N - 1;
+        const ansTxt = `R = ${fmt(r.v, 'Ω')} ± ${dec(r.tol)}%`;
+        if (ok) { fb.className = 'xfb ok'; fb.innerHTML = `✓ Đúng rồi! ${ansTxt}`; beep(1500, .08); timer = setTimeout(() => { if (box.isConnected) next(); }, 1600); }
+        else { fb.className = 'xfb xno'; fb.innerHTML = `✗ Chưa đúng. Đáp án: <b>${ansTxt}</b>`; beep(280, .12); }
+        btn.textContent = last ? 'Xem kết quả ›' : 'Điện trở tiếp theo ›'; box.querySelector('.rfdots').replaceWith(dots()); }
+      box.append(h('div', { class: 'rfval' }, h('label', { class: 'vf' }, h('span', {}, 'Giá trị R đọc được'), h('span', { class: 'vin' }, vIn, vU)), btn), fb);
+      box.append(h('details', { class: 'rfref' }, h('summary', {}, 'Xem bảng mã màu'), colorGuide()));
+      setTimeout(() => { const f = ins[0] && ins[0][0]; if (f && box.isConnected && ctx.mode === 't') f.focus({ preventScroll: true }); }, 50); }
+    draw(); ctx.redrawTool = null;
+  };
+
+  /* thẻ trên cùng: kí hiệu bên trái, số liệu bên phải */
+  const symCard = (ids, right) => h('div', { class: 'xsum' }, h('div', { class: 'xsym' }, h('div', { class: 'xsymg', html: ids.map(i => sym(i)).join('') }), h('small', {}, 'Kí hiệu')), h('div', { class: 'xsumr' }, ...right));
+  GUIDE.rv = function (host, ctx) { const st = ctx.st; ctx.gst = null; const wrap = h('div'); host.append(wrap);
+    function draw() { const m = st.code.match(/^([AB]?)(\d{3})$/), Lt = m[1], c = numCode(m[2]), R = c.V;
+      const groups = (Lt ? [{ s: Lt, lab: 'Chữ cái', val: Lt === 'B' ? 'tuyến tính' : 'loga', at: 0 }] : []).concat(c.groups);
+      wrap.innerHTML = ''; wrap.append(symCard(['pot_us', 'pot_eu'], [
+        h('div', { class: 'xsumh' }, h('span', {}, 'Mã in trên thân:'), codesBox([['B104'], ['B503'], ['A103'], ['502']], st.code, v => { st.code = v; st.var = /^[AB]/.test(v) ? 'pot' : 'trim'; save(); draw(); ctx.syncVars(); ctx.refresh(false); if (ctx.redrawTool) ctx.redrawTool(); })),
+        el(codeVis(groups, 'all', 9, '')), h('div', { class: 'xsumv', html: `R<sub>1-3</sub> = ${m[2][0]}${m[2][1]} × 10${supN(m[2][2])} Ω = <b>${fmt(R, 'Ω')}</b> <small>(giữa hai chân ngoài)</small>` })])); }
+    draw(); };
+  DET.rv.tool = function (c, ctx) { const st = ctx.st;
+    c.append(h('h3', {}, 'Xoay trục biến trở – quan sát trị số'));
+    const track = h('div', { class: 'xdial' }), mtr = h('div', { class: 'meters' });
+    const draw = () => { const R = rvMax(st.code), a = st.ang / 300, f = /^A/.test(st.code) ? (Math.pow(10, 2 * a) - 1) / 99 : a, r12 = R * f, r23 = R - r12;
+      const ang = (-225 + 270 * a) * PI / 180, x = 90 + Math.cos(ang) * 46, y = 70 + Math.sin(ang) * 46;
+      track.innerHTML = `<svg class="xmini" viewBox="0 0 180 122"><path d="M57.5 102.5A46 46 0 1 1 122.5 102.5" fill="none" stroke="#8b5a2b" stroke-width="10" stroke-linecap="round"/><path d="M57.5 102.5A46 46 0 0 1 ${x} ${y}" fill="none" stroke="#ea580c" stroke-width="10" stroke-linecap="round" opacity=".55"/>
+        <line x1="90" y1="70" x2="${x}" y2="${y}" stroke="#334155" stroke-width="3"/><circle cx="${x}" cy="${y}" r="6" fill="#ea580c" stroke="#fff" stroke-width="2"/><circle cx="90" cy="70" r="7" fill="#cbd5e1" stroke="#334155" stroke-width="2"/>
+        <text x="40" y="118" font-size="12" font-weight="700">1</text><text x="86" y="118" font-size="12" font-weight="700">2</text><text x="134" y="118" font-size="12" font-weight="700">3</text><path d="M57 106V112M90 77V108M123 106V112" stroke="#94a3b8" stroke-width="2"/></svg>`;
+      mtr.innerHTML = `<div><small>R₁₋₂</small><b style="color:#ea580c">${fmt(r12, 'Ω', 3)}</b></div><div><small>R₂₋₃</small><b>${fmt(r23, 'Ω', 3)}</b></div><div><small>R₁₋₃ = R₁₋₂ + R₂₋₃</small><b>${fmt(R, 'Ω')}</b></div>`; };
+    c.append(h('div', { class: 'xrow2' }, track, h('div', { class: 'xcol' }, rangeBox('Góc xoay trục', 0, 300, 1, st.ang, x => x + '°', x => { st.ang = x; draw(); ctx.live(); save(); }), mtr,
+      h('p', { class: 'xtip' }, 'Xoay trục: con chạy (chân 2) trượt trên dải điện trở → R₁₋₂ và R₂₋₃ thay đổi, tổng luôn bằng R₁₋₃.')))); draw(); ctx.redrawTool = draw; };
+
+  GUIDE.rt = function (host, ctx) { const st = ctx.st; ctx.gst = null; const wrap = h('div'); host.append(wrap);
+    function draw() { const p = st.var === 'ptc';
+      wrap.innerHTML = ''; wrap.append(symCard(['ntc_us', 'ntc_eu'], [
+        h('div', { class: 'xsumh' }, h('span', {}, 'Loại:'), segBox([['ntc', 'NTC'], ['ptc', 'PTC']], st.var, v => { st.var = v; save(); draw(); ctx.syncVars(); ctx.refresh(false); })),
+        el(codeVis([{ s: p ? 'PTC' : 'NTC', lab: 'Loại', val: p ? 'hệ số nhiệt dương' : 'hệ số nhiệt âm' }, { s: '103', lab: 'Trị số ở 25 °C', val: '10 kΩ' }], 'all', 9, '')),
+        h('div', { class: 'xsumv', html: p ? 'PTC: nhiệt độ <b>tăng</b> → điện trở <b>tăng</b>' : 'NTC: nhiệt độ <b>tăng</b> → điện trở <b>giảm</b>' })])); }
+    draw(); };
+  const rtTool0 = DET.rt.tool;
+  DET.rt.tool = function (c, ctx) { rtTool0(c, ctx); const ch = c.querySelector('.chal, .xchal'); if (ch) ch.remove(); [...c.children].slice(4).forEach(x => x.remove());
+    const h3 = c.querySelector('h3'); if (h3) h3.textContent = 'Thay đổi nhiệt độ – theo dõi điện trở'; const sv = c.children[2]; if (sv) sv.classList.add('xchart'); };
+
+  GUIDE.rl = function (host, ctx) { ctx.gst = null;
+    host.append(symCard(['ldr_us', 'ldr_eu'], [h('div', { class: 'xsumv big' }, 'Quang trở ', h('b', {}, 'không ghi trị số'), ' trên thân.'),
+      h('div', { class: 'xsumv', html: 'Ánh sáng càng <b>mạnh</b> → điện trở càng <b>nhỏ</b>; trời <b>tối</b> → điện trở <b>rất lớn</b>.<br><small>Muốn biết trị số: dùng đồng hồ vạn năng (thang Ω) đo giữa hai chân.</small>' })])); };
+  DET.rl.tool = function (c, ctx) { const st = ctx.st; c.append(h('h3', {}, 'Thay đổi độ sáng – theo dõi điện trở'));
+    const mtr = h('div', { class: 'meters' });
+    const draw = () => { const E = 10 ** st.lx, R = rLDR(E); mtr.innerHTML = `<div><small>Độ sáng</small><b>${vn(E, E < 10 ? 1 : 0)} lux</b></div><div><small>Điện trở</small><b style="color:#ea580c">${fmt(R, 'Ω', 3)}</b></div>`; if (ctx.glow) ctx.glow.style.opacity = (1 - st.lx / 4) * .62; };
+    const rb = rangeBox('Độ sáng chiếu vào', 0, 4, .05, st.lx, x => vn(10 ** x, 10 ** x < 10 ? 1 : 0) + ' lux', x => { st.lx = x; draw(); save(); }); rb.classList.add('lxr');
+    c.append(rb, h('div', { class: 'codes' }, [['🌙 Tối', 0], ['🏫 Trong lớp', Math.log10(300)], ['☀️ Ngoài nắng', 4]].map(([t, x]) => h('button', { onclick: () => { const r = rb.querySelector('input'); r.value = x; r.dispatchEvent(new Event('input')); } }, t))), mtr);
+    ctx.glowCss = 'radial-gradient(90% 90% at 50% 45%,rgba(15,23,42,.35),rgba(15,23,42,.85))'; ctx.redrawTool = draw; setTimeout(draw); };
+
+
+  const TLV = { J: 5, K: 10, M: 20 };
+  GUIDE.cn = function (host, ctx) { const st = ctx.st.gcn = ctx.st.gcn || { var: 'cer', d1: 1, d2: 0, d3: 4, tl: '', kv: false }; ctx.gst = st; const wrap = h('div'); host.append(wrap);
+    const CODES = [['104', 'cer', false], ['103', 'cer', false], ['101', 'cer', false], ['473', 'cer', false], ['102 2KV', 'cer', true], ['104K', 'cer', false], ['473J', 'film', false], ['222M', 'cer', false]];
+    const cur = () => `${st.d1}${st.d2}${st.d3}${st.tl || ''}${st.kv ? ' 2KV' : ''}`;
+    function draw() { const d1 = st.d1, d2 = st.d2, e = st.d3, N = 10 * d1 + d2, pF = N * 10 ** e, tl = st.tl || '';
+      const groups = [{ s: `${d1}${d2}`, lab: '2 chữ số đầu', val: String(N) }, { s: String(e), lab: 'Hệ số nhân', val: '×10' + supN(e) }];
+      if (tl) groups.push({ s: tl, lab: 'Sai số', val: '±' + TLV[tl] + '%' }); if (st.kv) groups.push({ s: '2KV', lab: 'Điện áp', val: '2 000 V' });
+      const U = '<b class="xu">pF</b>', nice = pF >= 1000 ? ` = ${vn(pF / 1000, 3)} nF${pF >= 1e4 ? ' = ' + vn(pF / 1e6, 4) + ' µF' : ''}` : '';
+      wrap.innerHTML = '';
+      wrap.append(symCard(['c_np'], [
+        h('div', { class: 'xsumh' }, h('span', {}, 'Mã in trên thân tụ:'), codesBox(CODES.map(([t]) => [t]), cur(), v => { const [t, vr, kv] = CODES.find(x => x[0] === v); const m = t.match(/^(\d)(\d)(\d)([JKM]?)/);
+          Object.assign(st, { d1: +m[1], d2: +m[2], d3: +m[3], tl: m[4], kv, var: vr }); save(); draw(); ctx.syncVars(); ctx.refresh(false); if (ctx.redrawTool) ctx.redrawTool(); })),
+        el(codeVis(groups, 'all', 9, '')),
+        h('div', { class: 'cnw' },
+          h('div', { class: 'cnu' }, 'Đơn vị cố định của mã 3 chữ số trên tụ: ', h('b', { class: 'xu' }, 'pF'), ' (picôfara)'),
+          h('div', { class: 'cnl', html: `<span>Cách viết</span>C = ${N} × 10${supN(e)} ${U} = <b>${vn(pF, 0)}</b> ${U}${nice}` }),
+          tl ? h('div', { class: 'cnl', html: `<span>Sai số</span>chữ <b>${tl}</b> → ±${TLV[tl]}% <small>(J ±5% · K ±10% · M ±20%)</small>` }) : '',
+          st.kv ? h('div', { class: 'cnl', html: '<span>Điện áp</span><b>2KV</b> → U<sub>đm</sub> = 2 000 V' }) : '')])); }
+    draw();
+    host.append(gnote('Các cách ghi khác trên tụ', '<ul><li>Ghi trực tiếp, ví dụ <b>10V 0.1uF</b> (Hình 15.7b) → U<sub>đm</sub> = 10 V; C = 0,1 µF.</li><li>Ghi trực tiếp thì đọc đúng đơn vị đã ghi (µF, nF…); chỉ mã 3 chữ số mới tính theo <b>pF</b>.</li></ul>'),
+      gnote('Đổi đơn vị', '<div class="ulad"><span>1 µF</span>=<span>1 000 nF</span>=<span>1 000 000 pF</span></div>')); };
+
+  DET.cn.resync = true;
+  const FORM_TXT = { cv: 'Gồm các <b>lá tĩnh</b> và <b>lá động</b> xen kẽ nhau. Xoay trục thì điện dung <b>thay đổi</b>; dùng để dò đài trong máy thu thanh.', la: 'Dây đồng quấn thành các vòng, <b>không có lõi</b> (lõi là không khí). Thường có ít vòng, dây to.', li: 'Dây quấn quanh <b>lõi gồm nhiều lá thép kĩ thuật điện</b> ghép lại; kích thước lớn, nặng.' };
+  const FORM_SYM = { cv: 'c_var', la: 'l_air', li: 'l_iron' };
+  function formsView(host, ctx) { const r = ctx.row; ctx.gst = null;
+    const gal = h('div', { class: 'fgal' }); r.ph.forEach(p => { const im = el(phImg(p)); if (!im) return; im.onclick = () => zoom(p, r.name); gal.append(im); });
+    host.append(symCard([FORM_SYM[ctx.k]], [h('div', { class: 'xsumv big' }, h('b', {}, r.name)), h('div', { class: 'xsumv', html: FORM_TXT[ctx.k] })]),
+      h('h3', { class: 'gh' }, 'Một số dạng thường gặp'), gal, h('p', { class: 'xtip' }, 'Bấm vào ảnh để phóng to · xoay mô hình 3D bên trái để quan sát.')); }
+
+  /* ===== Luyện tập: chuỗi 5 câu, báo đúng/sai rồi chuyển câu ===== */
+  function series(c, ctx, o) { const st = ctx.st, N = 5, box = h('div', { class: 'rfp' }); c.append(box);
+    const S = st.ser = st.ser || {}; let timer = null;
+    const apply = () => { const it = S.items[S.i]; if (it) o.apply(st, it); };
+    const newRound = () => { S.items = o.gen().slice(0, N); S.i = 0; S.res = []; S.done = false; apply(); };
+    if (!Array.isArray(S.items) || S.items.length !== N) newRound(); else apply();
+    const go = () => { clearTimeout(timer); if (S.i < N - 1) { S.i++; apply(); } else { S.done = true; ctx.complete(); } save(); draw(); ctx.refresh(false); ctx.live(); ctx.syncVars(); };
+    const dots = () => h('div', { class: 'rfdots' }, Array.from({ length: N }, (_, i) => h('span', { class: S.res[i] === true ? 'ok' : S.res[i] === false ? 'no' : i === S.i && !S.done ? 'cur' : '' }, S.res[i] === true ? '✓' : S.res[i] === false ? '✗' : String(i + 1))));
+    const num = (v) => parseFloat(String(v).trim().replace(/\s/g, '').replace(',', '.'));
+    function draw() { clearTimeout(timer); box.innerHTML = '';
+      if (S.done) { const nOk = S.res.filter(Boolean).length;
+        box.append(h('div', { class: 'rfsum' }, h('b', {}, `Em làm đúng ${nOk}/${N} ${o.noun}`), dots(), h('p', {}, nOk === N ? 'Tuyệt vời!' : 'Xem lại phần “Cách đọc” rồi luyện thêm nhé.'),
+          h('button', { class: 'b15btn pri', onclick: () => { newRound(); save(); draw(); ctx.refresh(false); ctx.live(); ctx.syncVars(); } }, `↻ Luyện 5 ${o.noun} khác`))); return; }
+      const it = S.items[S.i], Q = o.q(it), ins = [];
+      box.append(h('div', { class: 'wtop' }, h('b', { style: 'font-size:14px' }, `${o.Noun} ${S.i + 1}/${N}`), Q.tag ? h('span', { class: 'rfn' }, Q.tag) : '', dots()));
+      box.append(h('div', { class: 'serq', html: Q.html }));
+      const row = h('div', { class: 'serf' }), fb = h('div', { class: 'xfb' }), btn = h('button', { class: 'b15btn pri', onclick: () => chk() }, 'Kiểm tra');
+      Q.fields.forEach(f => { let inp, us = null; const hint = h('em', { class: 'rfans' });
+        if (f.opts) inp = h('select', {}, h('option', { value: '' }, '— chọn —'), f.opts.map((t, i) => h('option', { value: String(i) }, t)));
+        else { inp = h('input', { type: 'text', inputmode: 'decimal', autocomplete: 'off', placeholder: 'số', onkeydown: e => { if (e.key === 'Enter') chk(); } });
+          us = f.units.length > 1 ? h('select', {}, f.units.map(([u]) => h('option', { value: u }, u))) : h('b', { class: 'xu' }, f.units[0][0]); }
+        ins.push({ f, inp, us, hint }); row.append(h('label', { class: 'vf' }, h('span', { html: f.lab }), h('span', { class: 'vin' }, inp, us || ''), hint)); });
+      function chk() { if (S.res[S.i] !== undefined) { go(); return; }
+        if (ins.some(x => !String(x.inp.value).trim())) { fb.className = 'xfb xno'; fb.textContent = 'Hãy ghi đủ các ô trước khi kiểm tra.'; beep(280, .1); return; }
+        let ok = true; ins.forEach(({ f, inp, us, hint }) => { let g;
+          if (f.opts) g = +inp.value === f.want; else { const x = num(inp.value), u = us.tagName === 'SELECT' ? us.value : f.units[0][0], y = x * f.units.find(q => q[0] === u)[1]; g = isFinite(x) && (f.abs != null ? Math.abs(y - f.want) <= f.abs : Math.abs(y - f.want) <= Math.abs(f.want) * (f.tol || .005) + 1e-18); }
+          inp.classList.toggle('bad', !g); inp.classList.toggle('good', g); if (!g) { ok = false; hint.textContent = 'Đáp án: ' + f.ans; } inp.disabled = true; if (us && us.tagName === 'SELECT') us.disabled = true; });
+        S.res[S.i] = ok; save();
+        if (ok) { fb.className = 'xfb ok'; fb.innerHTML = '✓ Đúng rồi! ' + Q.ans; beep(1500, .08); timer = setTimeout(() => { if (box.isConnected) go(); }, 1700); }
+        else { fb.className = 'xfb xno'; fb.innerHTML = '✗ Chưa đúng. Đáp án: ' + Q.ans; beep(280, .12); }
+        btn.textContent = S.i === N - 1 ? 'Xem kết quả ›' : `${o.Noun} tiếp theo ›`; box.querySelector('.rfdots').replaceWith(dots()); }
+      box.append(row, h('div', { class: 'rfval' }, btn), fb); }
+    draw(); ctx.redrawTool = null; }
+  const pickN = (a, n) => shuffle(a).slice(0, n);
+  const bigCode = (t) => `<div class="sercode">${t}</div>`;
+  const CAP_U = [['pF', 1e-12], ['nF', 1e-9], ['µF', 1e-6]];
+  /* tụ không phân cực */
+  DET.cn.tool = (c, ctx) => series(c, ctx, { noun: 'tụ', Noun: 'Tụ',
+    gen: () => shuffle([...pickN(['104', '103', '101', '473', '222', '331', '223', '471'], 2), ...pickN(['104K', '473J', '222M', '103K', '224J', '332M'], 2), '102 2KV']),
+    apply: (st, code) => { const m = code.match(/^(\d)(\d)(\d)([JKM]?)/); Object.assign(st, { d1: +m[1], d2: +m[2], d3: +m[3], tl: m[4], kv: / 2KV/.test(code), var: m[4] === 'J' ? 'film' : 'cer' }); },
+    q: (code) => { const m = code.match(/^(\d)(\d)(\d)([JKM]?)/), pF = (10 * m[1] + +m[2]) * 10 ** m[3], tl = m[4], kv = / 2KV/.test(code);
+      const f = [{ lab: 'Điện dung C', units: CAP_U, want: pF * 1e-12, ans: `${vn(pF, 0)} pF` }];
+      if (tl) f.push({ lab: 'Sai số', opts: ['±5%', '±10%', '±20%'], want: { J: 0, K: 1, M: 2 }[tl], ans: '±' + TLV[tl] + '%' });
+      if (kv) f.push({ lab: 'Điện áp định mức', units: [['V', 1], ['kV', 1e3]], want: 2000, ans: '2 000 V' });
+      return { tag: 'mã 3 chữ số → đơn vị pF', html: 'Đọc mã in trên tụ (xem mô hình 3D bên trái):' + bigCode(code), fields: f,
+        ans: `C = ${m[1]}${m[2]} × 10${supN(m[3])} <b class="xu">pF</b> = ${capPretty(pF)}${tl ? ` · ${tl} → ±${TLV[tl]}%` : ''}${kv ? ' · U<sub>đm</sub> = 2 000 V' : ''}` }; } });
+  /* tụ hoá */
+  DET.cp.tool = (c, ctx) => series(c, ctx, { noun: 'tụ', Noun: 'Tụ',
+    gen: () => pickN([['1000µF', '16V', 'black'], ['470µF', '25V', 'black'], ['8,2µF', '400V', 'green'], ['47µF', '50V', 'blue'], ['2200µF', '10V', 'black'], ['100µF', '16V', 'blue'], ['4,7µF', '50V', 'green'], ['220µF', '35V', 'black'], ['10µF', '63V', 'blue']], 5),
+    apply: (st, [cc, u, col]) => Object.assign(st, { c: cc, u, col }),
+    q: ([cc, u]) => { const C = parseFloat(cc.replace(',', '.')), U = parseFloat(u.replace(',', '.'));
+      return { tag: 'ghi trực tiếp', html: 'Đọc số liệu in trên vỏ tụ hoá (xoay mô hình 3D bên trái):' + bigCode(cc + ' &nbsp;' + u),
+        fields: [{ lab: 'Điện dung C', units: [['µF', 1e-6], ['nF', 1e-9], ['pF', 1e-12]], want: C * 1e-6, ans: cc.replace('µF', ' µF') }, { lab: 'Điện áp định mức U<sub>đm</sub>', units: [['V', 1]], want: U, tol: .001, ans: u.replace('V', ' V') }],
+        ans: `C = ${cc.replace('µF', ' µF')}; U<sub>đm</sub> = ${u.replace('V', ' V')}` }; } });
+  /* tụ xoay */
+  DET.cv.tool = (c, ctx) => series(c, ctx, { noun: 'góc xoay', Noun: 'Góc',
+    gen: () => pickN([0, 30, 45, 60, 90, 120, 135, 150, 180], 5),
+    apply: (st, a) => { st.ang = a; },
+    q: (a) => ({ tag: 'C = 270 − 258·θ/180°', html: `Tụ xoay 12 – 270 pF đang xoay ở góc <b>θ = ${a}°</b> (xem mô hình 3D). Tính điện dung:`,
+      fields: [{ lab: 'Điện dung C', units: [['pF', 1e-12]], want: cvC(a) * 1e-12, abs: 2.5e-12, ans: vn(cvC(a), 0) + ' pF' }],
+      ans: `C = 270 − 258 · ${a}/180 ≈ <b>${vn(cvC(a), 0)} pF</b>` }) });
+  /* cuộn cảm lõi ferrite: mã số và vạch màu */
+  const indBand = () => { const r = Math.random; return [1 + Math.floor(r() * 9), Math.floor(r() * 10), pick(r, [0, 1, 2]), pick(r, [10, 11])]; };
+  DET.lf.tool = (c, ctx) => series(c, ctx, { noun: 'cuộn cảm', Noun: 'Cuộn cảm',
+    gen: () => shuffle([...pickN(['220', '100', '101', '471', '102', '331', '150'], 2), pickN(['4R7', '2R2', '1R5'], 1)[0], ...[indBand(), indBand()]]),
+    apply: (st, it) => { if (Array.isArray(it)) Object.assign(st, { var: 'band', tab: 'band', five: false, b4: it.slice() }); else { const m = it.match(/^(\d)(\d|R)(\d)$/); Object.assign(st, { var: m[2] === 'R' ? 'smd' : pick(Math.random, ['smd', 'drum']), tab: 'code', d1: +m[1], d2: m[2] === 'R' ? 'R' : +m[2], d3: +m[3] }); } },
+    q: (it) => { const U = [['µH', 1e-6], ['mH', 1e-3], ['H', 1]];
+      if (Array.isArray(it)) { const r = valueFromBands(it), uH = r.v;
+        return { tag: 'vạch màu → đơn vị µH', html: 'Đọc các vạch màu trên thân cuộn cảm (mô hình 3D bên trái hoặc hình dưới):' + `<div class="wvis rfbare">${rfArrowSVG(it, false, true)}</div>`,
+          fields: [{ lab: 'Điện cảm L', units: U, want: uH * 1e-6, ans: indPretty(uH) }, { lab: 'Sai số', opts: ['±5%', '±10%'], want: r.tol === 5 ? 0 : 1, ans: '±' + r.tol + '%' }],
+          ans: `L = ${COLORS[it[0]].d}${COLORS[it[1]].d} × 10${supN(expOf(it[2]))} <b class="xu">µH</b> = ${indPretty(uH)} ± ${r.tol}%` }; }
+      if (/R/.test(it)) { const v = parseFloat(it.replace('R', '.'));
+        return { tag: 'chữ R = dấu phẩy', html: 'Đọc mã in trên cuộn cảm:' + bigCode(it), fields: [{ lab: 'Điện cảm L', units: U, want: v * 1e-6, ans: it.replace('R', ',') + ' µH' }], ans: `${it} → ${it.replace('R', ',')} <b class="xu">µH</b>` }; }
+      const uH = (10 * it[0] + +it[1]) * 10 ** it[2];
+      return { tag: 'mã 3 chữ số → đơn vị µH', html: 'Đọc mã in trên cuộn cảm (xem mô hình 3D bên trái):' + bigCode(it), fields: [{ lab: 'Điện cảm L', units: U, want: uH * 1e-6, ans: indPretty(uH) }],
+        ans: `L = ${it[0]}${it[1]} × 10${supN(it[2])} <b class="xu">µH</b> = ${indPretty(uH)}` }; } });
+  ['cn', 'cp', 'cv', 'lf'].forEach(k => { DET[k].resync = true; });
+
+  /* bảng sai số dưới phần Cách đọc của tụ và cuộn cảm */
+  function tolTable(band) {
+    const L = [['F', '±1%'], ['G', '±2%'], ['J', '±5%'], ['K', '±10%'], ['M', '±20%']];
+    const box = h('div', { class: 'tolt' }, h('div', { class: 'tolh' }, 'Sai số'),
+      h('div', { class: 'tolr' }, h('span', { class: 'toll' }, 'Chữ cái sau mã'), ...L.map(([c, v]) => h('span', { class: 'tolc' }, h('b', {}, c), v))));
+    if (band) box.append(h('div', { class: 'tolr' }, h('span', { class: 'toll' }, 'Vạch màu cuối'), ...[[1, '±1%'], [2, '±2%'], [10, '±5%'], [11, '±10%']].map(([ci, v]) => h('span', { class: 'tolc' }, h('i', { style: `background:${cbg(COLORS[ci])}` }), cname(ci), h('b', {}, v)))));
+    box.append(h('div', { class: 'tolx' }, 'Ví dụ: 104K → C = 100 000 pF ± 10%; nếu không ghi chữ cái thì thường lấy ±20%.'));
+    return box; }
+  { const g0 = GUIDE.cn; GUIDE.cn = (host, ctx) => { g0(host, ctx); host.append(tolTable(false)); }; }
+  { const g0 = GUIDE.cp; GUIDE.cp = (host, ctx) => { g0(host, ctx); host.append(tolTable(false)); }; }
+  { const g0 = GUIDE.lf; GUIDE.lf = (host, ctx) => { g0(host, ctx); const t = tolTable(true); t.querySelector('.tolx').textContent = 'Ví dụ: 101K → L = 100 µH ± 10%; vạch cuối nhũ bạc → ±10%.'; host.append(t); }; }
   const PAGES = { nd: pageND, dt: (m) => pageTable(m, 'dt'), td: (m) => pageTable(m, 'td'), cc: (m) => pageTable(m, 'cc') };
   window.B15 = { scoreOf, TB, ND, DET, RES };
 })();
