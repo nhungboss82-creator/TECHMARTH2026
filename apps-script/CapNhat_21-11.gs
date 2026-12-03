@@ -1919,8 +1919,8 @@ function cn0312ChamVe_() {
   };
 
   /* hướng chiếu đứng HS chọn trên hình đề (mũi tên ở 4 góc hình trục đo) */
-  const HUONG = { bl: 'mũi tên ở GÓC DƯỚI BÊN TRÁI của hình đề, chỉ chéo lên sang phải – em nhìn thẳng vào mặt đứng của vật thể quay về phía DƯỚI-TRÁI trong hình đề',
-    br: 'mũi tên ở GÓC DƯỚI BÊN PHẢI của hình đề, chỉ chéo lên sang trái – em nhìn thẳng vào mặt đứng của vật thể quay về phía DƯỚI-PHẢI trong hình đề',
+  const HUONG = { bl: 'em đứng TRƯỚC vật thể, nhìn TỪ TRÁI SANG PHẢI (mũi tên đặt ở phía dưới bên trái hình đề) – hình chiếu đứng là mặt của vật thể quay về phía DƯỚI-TRÁI trong hình đề',
+    br: 'em đứng TRƯỚC vật thể, nhìn TỪ PHẢI SANG TRÁI (mũi tên đặt ở phía dưới bên phải hình đề) – hình chiếu đứng là mặt của vật thể quay về phía DƯỚI-PHẢI trong hình đề',
     tl: 'mũi tên ở GÓC TRÊN BÊN TRÁI của hình đề, chỉ chéo xuống sang phải – em nhìn vật thể từ phía sau bên trái (mặt đứng khuất phía TRÊN-TRÁI trong hình đề)',
     tr: 'mũi tên ở GÓC TRÊN BÊN PHẢI của hình đề, chỉ chéo xuống sang trái – em nhìn vật thể từ phía sau bên phải (mặt đứng khuất phía TRÊN-PHẢI trong hình đề)' };
   const TOK = /\[\[(HUONG|PP):(\w+)\]\]/g;
@@ -1962,7 +1962,7 @@ function cn0312ChamVe_() {
     deIds.forEach(id => { const p = pic_(id); if (p) parts.push({ text: 'HÌNH CỦA ĐỀ (vật thể cần vẽ):' }, p); });
     if (!deIds.length) extPics_(q.NoiDungCau).forEach(p => parts.push({ text: 'HÌNH CỦA ĐỀ (vật thể cần vẽ):' }, p));
     driveIds_(String(q.DapAnDung || '') + ' ' + String(q.GiaiThich || '')).slice(0, 1).forEach(id => { const p = pic_(id); if (p) parts.push({ text: 'ẢNH ĐÁP ÁN MẪU của giáo viên (chỉ để đối chiếu, học sinh được chọn hướng chiếu đứng khác):' }, p); });
-    const HL = { bl: '↗ nhìn vào mặt phía dưới – trái của hình đề', br: '↖ nhìn vào mặt phía dưới – phải', tl: '↘ nhìn từ phía sau – trái', tr: '↙ nhìn từ phía sau – phải' };
+    const HL = { bl: 'đứng trước vật thể, nhìn từ trái sang phải (mặt quay về phía dưới-trái hình đề)', br: 'đứng trước vật thể, nhìn từ phải sang trái (mặt quay về phía dưới-phải hình đề)', tl: 'nhìn từ phía sau – trái', tr: 'nhìn từ phía sau – phải' };
     dav.forEach((d, i) => { const p = pic_(d.anh); if (p) parts.push({ text: 'ẢNH ĐÁP ÁN ĐÚNG số ' + (i + 1) + ' của giáo viên' + (d.huong && HL[d.huong] ? ' – hướng chiếu đứng: ' + HL[d.huong] : '') + ' (KHÔNG phải bài làm):' }, p); });
     let n = 0;
     anh.forEach(a => { const p = pic_(a); if (p) { n++; parts.push({ text: 'ẢNH BÀI LÀM CỦA HỌC SINH – ảnh số ' + n + ' (toạ độ vi_tri tính trên ảnh này):' }, p); } });

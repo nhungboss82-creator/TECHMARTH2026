@@ -1546,9 +1546,11 @@ body.modal-open{overflow:hidden}
 .hg-stage{position:relative;padding:34px;background:#fff;border-radius:12px;border:1px solid #e5e7eb;max-width:340px}
 .hg-stage img{display:block;max-width:100%;max-height:200px}
 .hg-box{width:160px;height:110px;display:grid;place-items:center;border:2px dashed #94a3b8;border-radius:8px;color:#64748b}
-.hg-a{position:absolute;width:38px;height:38px;border-radius:50%;border:2px solid #1d4ed8;background:#eff6ff;color:#1d4ed8;font-size:20px;font-weight:700;cursor:pointer;display:grid;place-items:center;padding:0}
+.hg-stage{padding:14px 14px 64px}
+.hg-a{position:absolute;bottom:8px;border-radius:12px;border:2px solid #1d4ed8;background:#eff6ff;color:#1d4ed8;font-weight:700;cursor:pointer;display:flex;align-items:center;gap:6px;padding:6px 10px;font:inherit;font-size:13px}
+.hg-a .hg-ar{font-size:24px;line-height:1}
 .hg-a.on{background:#1d4ed8;color:#fff;box-shadow:0 0 0 4px #bfdbfe}
-.hg-a.tl{left:-2px;top:-2px}.hg-a.tr{right:-2px;top:-2px}.hg-a.bl{left:-2px;bottom:-2px}.hg-a.br{right:-2px;bottom:-2px}
+.hg-a.bl{left:8px}.hg-a.br{right:8px;flex-direction:row-reverse}
 .hg-side{flex:1;min-width:200px;display:flex;flex-direction:column;gap:8px}
 .hg-sel{font-size:14px}.hg-sel.warn{color:#b45309;font-weight:600}
 .hg-pp{display:flex;gap:6px;flex-wrap:wrap}
