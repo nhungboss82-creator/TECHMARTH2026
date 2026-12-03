@@ -1737,7 +1737,7 @@ try { cn2911BoXepHang_(); } catch (e) { console.error('CapNhat_29_11 BoXepHang: 
  * - gv_regrade_essays: GV chấm lại câu vẽ của một bài giao; delete_question: không xoá câu đang dùng trong bài giao.
  * - update_assignment / update_drawing_task: GV sửa bài đã giao (tên, lớp, giờ mở, hạn nộp, thời gian làm, số lần làm).
  */
-var CUR_ESS_ = null;
+var CUR_ESS_ = null, VE_MODEL_TEST_ = null;
 function cn0312ChamVe_() {
   if (typeof API === 'undefined') return;
   if (typeof SHEETS !== 'undefined' && SHEETS.BaiGiao && SHEETS.BaiGiao.indexOf('DapAnVe') < 0) SHEETS.BaiGiao.push('DapAnVe');
@@ -1822,6 +1822,33 @@ function cn0312ChamVe_() {
       return r;
     };
   }
+
+  /* ---------- 2b. Bài vẽ dùng mô hình AI mạnh hơn (đổi bằng Thuộc tính tập lệnh GEMINI_MODEL_VE; 'off' = dùng mô hình chung);
+   *  mô hình mạnh hết lượt / lỗi → tự chuyển về mô hình chung ---------- */
+  const geminiVe_ = parts => {
+    const pr = PropertiesService.getScriptProperties(), mdl = VE_MODEL_TEST_ || pr.getProperty('GEMINI_MODEL_VE') || 'gemini-pro-latest';
+    if (mdl === 'off') return geminiCall_(parts);
+    const k = keyOf_([{ text: 'model:' + mdl }].concat(parts)), hit = cacheGet_(k);
+    if (hit) return hit;
+    const c = CacheService.getScriptCache();
+    if (!VE_MODEL_TEST_ && c.get('VE_PRO_NGHI')) return geminiCall_(parts);
+    const keys = ['GEMINI_KEY'].concat(Object.keys(pr.getProperties()).filter(x => /^GEMINI_KEY\d+$/.test(x)).sort()).map(x => String(pr.getProperty(x) || '').trim()).filter(String);
+    const body = JSON.stringify({ contents: [{ role: 'user', parts: parts }], generationConfig: { temperature: 0, responseMimeType: 'application/json' } });
+    for (let i = 0; i < keys.length; i++) {
+      let res; try { res = UrlFetchApp.fetch('https://generativelanguage.googleapis.com/v1beta/models/' + encodeURIComponent(mdl) + ':generateContent', { method: 'post', contentType: 'application/json', muteHttpExceptions: true, headers: { 'x-goog-api-key': keys[i] }, payload: body }); } catch (e) { continue; }
+      const code = res.getResponseCode();
+      if (code === 200) {
+        const j = JSON.parse(res.getContentText()), text = ((((j.candidates || [])[0] || {}).content || {}).parts || []).map(p => p.text || '').join(''), m = text.match(/\{[\s\S]*\}/);
+        if (!m) break;
+        const r = JSON.parse(m[0]); r._mo_hinh = mdl;
+        if (r.thong_tin_ca_nhan === true) { r.ttcn = true; r.ttcn_mo_ta = clean_(r.thong_tin_mo_ta, 160); }
+        cachePut_(k, r); return r;
+      }
+      if (code === 404 || code === 400) break;
+    }
+    if (!VE_MODEL_TEST_) c.put('VE_PRO_NGHI', '1', 600);   /* mô hình mạnh hết lượt → 10 phút dùng mô hình chung */
+    return geminiCall_(parts);
+  };
 
   /* ---------- 3. Hai ảnh có phải cùng một bài vẽ (chụp lại, chưa sửa)? ---------- */
   const sameDrawing_ = (a, b) => {
@@ -1917,7 +1944,7 @@ function cn0312ChamVe_() {
     let n = 0;
     anh.forEach(a => { const p = pic_(a); if (p) { n++; parts.push({ text: 'ẢNH BÀI LÀM CỦA HỌC SINH – ảnh số ' + n + ' (toạ độ vi_tri tính trên ảnh này):' }, p); } });
     if (!n) return { cho_cham: true, max: max, loi: 'Không mở được ảnh bài làm' };
-    const x = geminiCall_(parts);
+    const x = geminiVe_(parts);
     const okBox = v => Array.isArray(v) && v.length === 4 && v.every(k => isFinite(k)) ? v.map(k => Math.max(0, Math.min(1000, Math.round(Number(k))))) : [];
     const bd = tc.map((t, i) => { const r = (Array.isArray(x.bang_diem) ? x.bang_diem : [])[i] || {}; const d = Math.max(0, Math.min(t[1], r4_(r.dat)));
       return { tieu_chi: t[0], toi_da: r4_(t[1] / 10 * max), dat: r4_(d / 10 * max), nhan_xet: clean_(r.nhan_xet, 200) }; });
@@ -1933,6 +1960,7 @@ function cn0312ChamVe_() {
     if (x.thong_tin_ca_nhan === true || x.ttcn) { out.ttcn = true; out.ttcn_mo_ta = clean_(x.thong_tin_mo_ta || x.ttcn_mo_ta, 160); }
     const tc0 = Number(x.do_tin_cay); if (isFinite(tc0)) out.tin_cay = Math.max(0, Math.min(100, Math.round(tc0)));
     if (out.tin_cay != null && out.tin_cay < 70) out.can_gv = true;
+    if (x._mo_hinh) out.mo_hinh = x._mo_hinh;
     return out;
   };
 
