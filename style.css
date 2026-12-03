@@ -1519,3 +1519,22 @@ body.modal-open{overflow:hidden}
 .bm-modal{max-width:620px;max-height:88vh;overflow:auto}
 .bm-dy{display:flex;gap:8px;align-items:flex-start;margin:12px 0 4px;padding:10px 12px;border-radius:12px;background:#eff6ff;border:1px solid #bfdbfe;font-size:13.5px;line-height:1.45}
 .bm-dy input{margin-top:3px;flex:none;width:18px;height:18px}
+
+/* 03/12/2026: ghi chú AI chấm bài vẽ, bài GV giao trong Bài vẽ – AI chấm, sửa bài đã giao */
+.ve-note{margin:6px 0;padding:6px 10px;border-radius:10px;background:#eef6ff;color:#1e3a5f;font-size:13.5px;line-height:1.45}
+.ve-note.warn{background:#fff1f2;color:#9f1239;border:1px solid #fecdd3;font-weight:600}
+.ve-note.mid{background:#fff8e6;color:#7a4b00}
+.ve-bang{display:flex;flex-wrap:wrap;gap:5px;margin:6px 0}
+.ve-bang span{font-size:12.5px;padding:3px 8px;border-radius:999px;background:#f1f5f9;color:#334155}
+.ve-bang span b{margin-left:3px}
+.ve-bang .ok{background:#e7f8ee;color:#166534}.ve-bang .mid{background:#fff4dc;color:#8a5300}.ve-bang .bad{background:#fdecec;color:#b91c1c}
+.vk-giao{border:2px solid #f59e0b;background:#fffbeb}
+.vk-giao>b{display:block;font-size:16px}.vk-giao>.hint{display:block;margin:2px 0 6px}
+.vk-tlh{margin:14px 2px 6px;font-size:15px}
+.ed-box{max-width:560px;display:flex;flex-direction:column;gap:6px}
+.ed-box label{font-weight:600;margin-top:4px}
+.ed-lop{display:flex;flex-wrap:wrap;gap:6px}
+.ed-lop .chk{padding:5px 10px;font-weight:500;margin:0}
+.ed-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:8px 12px}
+.ed-grid>div{display:flex;flex-direction:column}
+.ed-grid .hint{font-size:12px}

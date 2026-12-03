@@ -238,7 +238,12 @@ const needVe = q => !!q && q.t === 'L' && /(^|[\s.:;(])(hãy\s+)?vẽ\s+(lại\s
 const ptsOf = v => { if (!v) return {}; if (typeof v === 'string') { try { return JSON.parse(v) || {}; } catch (e) { return {}; } } return v; };
 /* điểm câu tự luận theo điểm GV đặt cho câu (DiemCau), không hiện kiểu 1/1 */
 const tlScore = (x, P) => { const mx = +x.max || 1, p = +P > 0 ? +P : 0; return p && Math.abs(p - mx) > 1e-9 ? { d: Math.round((+x.diem || 0) / mx * p * 100) / 100, m: p } : { d: +x.diem || 0, m: mx }; };
-const loiList = x => (x && x.loi_ve || []).length ? `<ol class="loi-ve">${x.loi_ve.map(l => `<li><b>Lỗi ${+l.so || ''}:</b> ${esc(l.mo_ta || '')}</li>`).join('')}</ol>` : '';
+/* 03/12/2026: ghi chú kèm kết quả AI chấm bài vẽ – thông tin cá nhân trên ảnh, ảnh giống lần trước, độ đồng đều của nét */
+const veNotes = x => !x ? '' : (x.ttcn ? `<div class="ve-note warn">🔒 Ảnh bài làm có ${esc(x.ttcn_mo_ta || 'thông tin cá nhân (họ tên, số điện thoại…)')}. Em che hoặc xoá thông tin cá nhân rồi chụp lại – không để lộ tên, số điện thoại trên ảnh nộp bài.</div>` : '')
+  + (x.giong_lan_truoc ? '<div class="ve-note">♻️ Ảnh lần này giống hệt bài lần trước (chưa sửa) – giữ nguyên điểm lần trước.</div>' : '')
+  + (x.net_nhan_xet ? `<div class="ve-note${x.net_dong_deu === false ? ' mid' : ''}">✒️ Nét vẽ: ${esc(x.net_nhan_xet)}</div>` : '');
+const veBang = x => (x && Array.isArray(x.bang_diem) && x.bang_diem.length && x.ver) ? `<div class="ve-bang">${x.bang_diem.map(r => `<span class="${+r.dat >= +r.toi_da ? 'ok' : +r.dat > 0 ? 'mid' : 'bad'}" title="${esc(r.nhan_xet || '')}">${esc(r.tieu_chi)} <b>${fmt(+r.dat || 0)}/${fmt(+r.toi_da || 0)}</b></span>`).join('')}</div>` : '';
+const loiList = x => veNotes(x) + veBang(x) + ((x && x.loi_ve || []).length ? `<ol class="loi-ve">${x.loi_ve.map(l => `<li><b>Lỗi ${+l.so || ''}:</b> ${esc(l.mo_ta || '')}</li>`).join('')}</ol>` : '');
 async function loadEssImgs(root) {
   for (const im of $$('img[data-aimg]', root || document)) {
     const id = im.dataset.aimg; if (im.getAttribute('src') || im.dataset.ld) continue; im.dataset.ld = '1';
@@ -2068,6 +2073,35 @@ function xlsx(name, rows, opt = {}) {
   setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 1500);
 }
 /* Xuất điểm theo lớp (29/11): nhiều lớp → hỏi chọn lớp; "Tất cả lớp" → mỗi lớp một file riêng */
+/* 03/12/2026: GV sửa bài đã giao – tên, lớp (cùng khối), giờ mở, hạn nộp, thời gian làm, số lần làm */
+const localDT = v => { if (!v) return ''; const d = new Date(v); if (isNaN(d)) return ''; const z = n => String(n).padStart(2, '0'); return `${d.getFullYear()}-${z(d.getMonth() + 1)}-${z(d.getDate())}T${z(d.getHours())}:${z(d.getMinutes())}`; };
+function editTaskModal(kind, a, cls, onSaved) {
+  const quiz = kind === 'quiz', mine = (cls || []).filter(c => String(c.Khoi) === String(a.Khoi)), on = new Set(a.DanhSachLop || []);
+  const ov = document.createElement('div'); ov.className = 'modal-ov';
+  ov.innerHTML = `<div class="modal-box ed-box"><div class="row" style="align-items:center"><h2 class="grow" style="margin:0">✏️ Sửa bài đã giao</h2><button class="btn ghost sm" data-x>✕</button></div>
+    <label for="edt">Tên bài</label><input id="edt" type="text" maxlength="120" value="${esc(a.TieuDe || '')}">
+    <label>Lớp được giao <span class="hint">(khối ${esc(a.Khoi)})</span></label>
+    <div class="ed-lop">${mine.map(c => `<label class="chk"><input type="checkbox" data-lop="${esc(c.MaLop)}" ${on.has(c.MaLop) ? 'checked' : ''}>${esc(c.TenLop)}</label>`).join('') || '<span class="hint">Chưa có lớp nào cùng khối</span>'}</div>
+    <div class="ed-grid">${quiz ? `<div><label for="eds">▶ Giờ mở bài</label><input id="eds" type="datetime-local" value="${localDT(a.BatDau)}"></div>` : ''}
+      <div><label for="edd">■ Hạn nộp</label><input id="edd" type="datetime-local" value="${localDT(a.HanNop)}"></div>
+      ${quiz ? `<div><label for="edm">⏱ Thời gian làm (phút)</label><input id="edm" type="number" min="0" max="600" value="${+a.ThoiGian || 0}"><span class="hint">0 = không giới hạn</span></div>` : ''}
+      <div><label for="eda">🔁 Số lần làm</label><input id="eda" type="number" min="0" max="50" value="${+a.SoLan || 0}"><span class="hint">0 = không giới hạn</span></div></div>
+    <p class="hint">Bỏ một lớp: HS lớp đó không thấy bài nữa, kết quả đã nộp vẫn giữ. Bỏ trống ô thời gian = không đặt giờ.</p>
+    <div id="edmsg"></div><div class="row"><button class="btn ghost" data-x>Huỷ</button><span class="spacer"></span><button class="btn" id="edok">💾 Lưu thay đổi</button></div></div>`;
+  const close = () => { ov.remove(); document.removeEventListener('keydown', k); }; const k = e => { if (e.key === 'Escape') { e.preventDefault(); close(); } };
+  document.body.appendChild(ov); document.addEventListener('keydown', k);
+  ov.onclick = e => { if (e.target === ov || e.target.closest('[data-x]')) close(); };
+  $('#edok', ov).onclick = e => busy(e.currentTarget, async () => {
+    const classes = $$('[data-lop]', ov).filter(i => i.checked).map(i => i.dataset.lop);
+    if (!classes.length) { errBox($('#edmsg', ov), 'Chọn ít nhất một lớp'); return; }
+    const iso = id => { const el = $(id, ov); return el && el.value ? new Date(el.value).toISOString() : ''; };
+    const o = { title: $('#edt', ov).value.trim(), classes, deadline: iso('#edd'), attempts: +$('#eda', ov).value || 0 };
+    if (quiz) Object.assign(o, { startAt: iso('#eds'), minutes: +$('#edm', ov).value || 0 });
+    if (o.startAt && o.deadline && new Date(o.deadline) <= new Date(o.startAt)) { errBox($('#edmsg', ov), 'Hạn nộp phải sau giờ mở bài'); return; }
+    try { const r = quiz ? await api('update_assignment', { maBai: a.MaBai, assignment: o }) : await api('update_drawing_task', { maBV: a.MaBV, task: o }); close(); toast('Đã lưu thay đổi'); onSaved && onSaved(r); }
+    catch (err) { errBox($('#edmsg', ov), /không hợp lệ|Unknown|không có/i.test(err.message || '') && !/lớp|thời gian|hạn/i.test(err.message || '') ? 'Máy chủ chưa cập nhật chức năng sửa bài. Thầy/cô thử lại sau ít phút.' : err); }
+  });
+}
 function exportByClass(lops, run) {
   lops = [...new Set(lops.map(x => String(x || '').trim() || '(Chưa rõ lớp)'))].sort((a, b) => a.localeCompare(b, 'vi', { numeric: true }));
   if (lops.length <= 1) { run(lops[0] || ''); return; }
@@ -3210,6 +3244,7 @@ route(/^\/gv\/bai\/(\w+)$/, async (params, maBai) => {
     const cddName = (DIEM_MODES.find(x => x[0] === (a.CheDoDiem || 'dapan')) || DIEM_MODES[0])[1];
     const link = asgLink(maBai), qrBig = await qrSvg(link, 6), lopNames = a.DanhSachLop.map(c => (cls.find(x => x.MaLop === c) || {}).TenLop || c).join(', ');
     if (a.DanhSachCau.some(id => !bank.byId[id])) await fillQs(a.DanhSachCau);
+    const veQs = a.DanhSachCau.map(id => bank.byId[id]).filter(q => needVe(q));
     res.forEach((rs, i) => rs.forEach(r => { r.maLop = my[i].MaLop; }));
     const all = res.flat().sort((x, y) => viNameCmp(x.hoTen, y.hoTen) || x.lan - y.lan);
     const first = {}; all.forEach(r => { if (!first[r.maHS] || r.lan < first[r.maHS].lan) first[r.maHS] = r; });
@@ -3228,7 +3263,8 @@ route(/^\/gv\/bai\/(\w+)$/, async (params, maBai) => {
         ${st ? '<div class="meta" style="margin-top:4px">' + st.map(c => `Lớp ${esc(c.TenLop)}: <b>${c.nop}/${c.si}</b> HS đã nộp${c.si && c.nop >= c.si ? ' ✅' : ''}`).join(' · ') + '</div>' : ''}</div>
         ${a.cuaToi || session.role === 'admin' ? `<button class="btn sm${a.CongBo ? ' ghost' : ''}" id="pub">${a.CongBo ? 'Ẩn điểm lại' : '📢 Công bố điểm ngay'}</button>` : ''}</div></div>` : ''}
       <div class="card"><div class="row"><div class="grow"><b>${fr.length}</b> HS lớp tôi đã nộp · điểm TB lần đầu <b>${fmt(avg)}</b></div>
-        <button class="btn sm" id="ex">⬇ Xuất Excel</button>${a.cuaToi || session.role === 'admin' ? '<button class="btn sm danger" id="del">Xóa bài</button>' : ''}</div>
+        <button class="btn sm" id="ex">⬇ Xuất Excel</button>${a.cuaToi || session.role === 'admin' ? `<button class="btn sm ghost" id="edit">✏️ Sửa bài giao</button>${veQs.length ? '<button class="btn sm ghost" id="rgve">🤖 AI chấm lại câu vẽ</button>' : ''}<button class="btn sm danger" id="del">Xóa bài</button>` : ''}</div>
+        <div id="rgmsg"></div>
         <h3>Phổ điểm</h3><div class="bars">${['0–2', '2–4', '4–6', '6–8', '8–10'].map((t, i) => `<div class="bar"><span>${t} điểm</span><span class="tr"><i style="width:${dist[i] / dmax * 100}%;background:var(--brand2)"></i></span><span class="v">${dist[i]}</span></div>`).join('')}</div></div>
       <div class="card aicard"><div class="row" style="align-items:center"><div class="grow"><h3 style="margin:0">🤖 AI phân tích kết quả</h3><div class="hint">Chỉ ra nội dung lớp còn hổng, câu sai nhiều, nhóm học sinh cần kèm và gợi ý dạy lại cho tiết sau.</div></div>
         <button class="btn sm" id="aian" ${fr.length < 3 ? 'disabled title="Cần ít nhất 3 HS nộp bài"' : ''}>✨ Phân tích</button></div><div id="aiout"></div></div>
@@ -3266,6 +3302,19 @@ route(/^\/gv\/bai\/(\w+)$/, async (params, maBai) => {
         { title: ['KẾT QUẢ BÀI GIAO – LỚP ' + String(lop).toUpperCase(), a.TieuDe + ' · ' + new Set(L.map(r => r.maHS)).size + ' học sinh đã nộp · ' + L.length + ' lượt'], nameCol: 1, sheet: 'Lớp ' + lop });
     });
     if ($('#del')) $('#del').onclick = async () => { if (!confirm('Xóa bài này? HS sẽ không thấy bài nữa (kết quả cũ vẫn giữ trong Sheets).')) return; try { await api('delete_assignment', { maBai }); location.hash = '#/gv/baigiao'; } catch (e) { toast(e.message); } };
+    if ($('#edit')) $('#edit').onclick = () => editTaskModal('quiz', a, cls, () => window.dispatchEvent(new HashChangeEvent('hashchange')));
+    /* 03/12: AI chấm lại câu vẽ theo cách chấm mới (gửi kèm nội dung câu – kể cả câu đã bị xoá khỏi ngân hàng) */
+    if ($('#rgve')) $('#rgve').onclick = e => busy(e.currentTarget, async () => {
+      if (!confirm(`AI chấm lại ${veQs.length} câu vẽ cho tất cả bài HS đã nộp theo cách chấm mới? Điểm các bài sẽ được cập nhật (mất khoảng 10–20 giây mỗi bài).`)) return;
+      const cau = veQs.map(q => ({ id: q.id, s: q.s || '', a: q.a || '', g: typeof q.e === 'string' ? q.e : '' })), box = $('#rgmsg'), ds = [];
+      for (let k = 0; k < 30; k++) {
+        box.innerHTML = `<p class="hint"><span class="tl-spin"></span> AI đang chấm lại… đã xong ${ds.length} bài</p>`;
+        let r; try { r = await api('gv_regrade_essays', { maBai, cau }); } catch (err) { errBox(box, err); return; }
+        ds.push(...(r.ds || [])); if (!r.con || !r.xong) break;
+      }
+      box.innerHTML = `<div class="okmsg">✅ Đã chấm lại ${ds.length} bài.</div>${ds.length ? `<div class="tablewrap"><table><thead><tr><th>Họ tên</th><th class="n">Lần</th><th class="n">Điểm cũ</th><th class="n">Điểm mới</th></tr></thead><tbody>${ds.map(x => `<tr><td>${esc(x.hoTen)}</td><td class="n">${x.lan}</td><td class="n">${fmt(x.cu)}</td><td class="n"><b>${fmt(x.moi)}</b></td></tr>`).join('')}</tbody></table></div>` : ''}<button class="btn sm" id="rgok">Tải lại trang</button>`;
+      $('#rgok').onclick = () => window.dispatchEvent(new HashChangeEvent('hashchange'));
+    });
   } catch (e) { errBox(V, e); }
 });
 
@@ -3998,7 +4047,7 @@ async function mountReview(el, t, s, opts = {}) {
           ${baiSrc ? errs.map((x, i) => { const b = boxOf(x.vi_tri); return b ? `<div class="mk ai" style="top:${b[0] / 10}%;left:${b[1] / 10}%;height:${(b[2] - b[0]) / 10}%;width:${(b[3] - b[1]) / 10}%" title="${esc(x.mo_ta || '')}"><span>${i + 1}</span></div>` : ''; }).join('') : ''}
           ${baiSrc ? marks.map((m, i) => `<div class="mk gv" style="left:${m.x / 10}%;top:${m.y / 10}%" title="${esc(m.n || '')}"><span>${String.fromCharCode(65 + i)}</span></div>`).join('') : ''}
         </div></section>
-      <aside class="rv-col rv-nx"><div class="rv-h">${tl ? 'Chỗ sai cần vẽ lại' : 'Lỗi sai & yêu cầu sửa lại'}</div>${nxHtml(t, s, marks, opts.gv)}</aside></div>`;
+      <aside class="rv-col rv-nx"><div class="rv-h">${tl ? 'Chỗ sai cần vẽ lại' : 'Lỗi sai & yêu cầu sửa lại'}</div>${veNotes(s.AI)}${nxHtml(t, s, marks, opts.gv)}</aside></div>`;
     if (opts.box) {
       const gd = $('#gd', el), gn = $('#gn', el);
       gd.oninput = () => { opts.box.diem = gd.value; }; gn.oninput = () => { opts.box.nx = gn.value; };
@@ -4130,35 +4179,38 @@ const VE_PP = {
   phoicanh: [['p1', 'Hình chiếu phối cảnh 1 điểm tụ', 'Có đường chân trời và MỘT điểm tụ trên đó; mặt trước giữ hình dạng thật (cạnh ngang nằm ngang, cạnh đứng thẳng đứng); mọi cạnh lùi hội tụ về điểm tụ.'],
     ['p2', 'Hình chiếu phối cảnh 2 điểm tụ', 'Có đường chân trời và HAI điểm tụ trên đó; cạnh thẳng đứng vẽ thẳng đứng; hai nhóm cạnh nằm ngang lần lượt hội tụ về hai điểm tụ.']]
 };
-const VE_NEED_DE = ['hinhchieu', 'trucdo', 'hinhcat'];   /* cần ảnh vật thể để kiểm tra đúng đề */
+const VE_NEED_DE = ['hinhchieu', 'trucdo', 'hinhcat', 'phoicanh', 'xaydung'];   /* 03/12: HS tự luyện phải gửi cả ảnh đề và ảnh bài vẽ (bài thầy cô giao đã có đề – chỉ nộp ảnh bài vẽ) */
 const VE_IC = { hinhchieu: '📐', trucdo: '🧊', hinhcat: '✂️', phoicanh: '🏙️' };
 const VE_SHORT = { goc1: 'Góc chiếu thứ nhất', goc3: 'Góc chiếu thứ ba', vgd: 'Vuông góc đều', xgc: 'Xiên góc cân', toanbo: 'Cắt toàn bộ', motnua: 'Cắt một nửa', cucbo: 'Cắt cục bộ', matroi: 'Mặt cắt rời', matchap: 'Mặt cắt chập', p1: '1 điểm tụ', p2: '2 điểm tụ' };
 const veOne = (loai, pp) => { const L = VE_PP[loai] || VE_PP.hinhchieu; return L.find(x => x[0] === pp) || L[0]; };
 const VE_TRINHBAY = ['Trình bày sạch sẽ, rõ ràng', 1, 'Bản vẽ sạch, không tẩy xoá lem nhem; chữ, số viết rõ ràng; có khung tên nếu đề yêu cầu.'];
-const VE_NET = 'Phân biệt đúng loại nét: cạnh khuất phải là nét đứt; đường tâm, trục đối xứng là nét gạch chấm mảnh; vết mặt phẳng cắt là nét gạch chấm có hai đầu đậm – vẽ sai các loại nét này là lỗi. Nét liền đậm (cạnh thấy) và nét liền mảnh (đường gióng, đường kích thước, đường gạch gạch) khó phân biệt qua ảnh chụp: chỉ NHẮC NHỞ trong "y_tuong", KHÔNG trừ điểm, KHÔNG đưa vào "loi".';
+const VE_NET = 'Các nét cùng loại phải tương đối đồng đều (độ đậm, độ dày như nhau trên cả bản vẽ) – chưa đều thì nhắc nhở. Phân biệt đúng loại nét: cạnh khuất phải là nét đứt; đường tâm, trục đối xứng là nét gạch chấm mảnh; vết mặt phẳng cắt là nét gạch chấm có hai đầu đậm – vẽ sai các loại nét này là lỗi. Nét liền đậm (cạnh thấy) và nét liền mảnh (đường gióng, đường kích thước, đường gạch gạch) khó phân biệt qua ảnh chụp: chỉ NHẮC NHỞ trong "y_tuong", KHÔNG trừ điểm, KHÔNG đưa vào "loi".';
 function veTC(loai, pp) {
   const [, ten, rule] = veOne(loai, pp);
   if (loai === 'trucdo') return [['Đúng ' + ten.toLowerCase(), 2.5, rule],
     ['Bố cục', 1, 'Hình đặt cân đối, vừa khổ giấy, không lệch sát mép; chọn hướng đặt vật thể thể hiện được nhiều mặt, nhiều chi tiết nhất.'],
     ['Biểu diễn đúng hình dạng', 3.5, 'Cạnh song song trục toạ độ vẽ song song trục đo tương ứng; đủ các cạnh thấy; đúng kích thước theo hệ số biến dạng; lỗ, rãnh đúng vị trí.'],
     ['Nét vẽ', 2, 'Cạnh thấy vẽ nét liền đậm; KHÔNG vẽ nét khuất; nét dựng hình vẽ mảnh hoặc đã xoá; ' + VE_NET], VE_TRINHBAY];
-  if (loai === 'hinhcat') return [['Đúng ' + ten.toLowerCase(), 2, rule],
+  if (loai === 'hinhcat') return [['Đặt nét cắt (vị trí mặt phẳng cắt)', 1, 'Mặt phẳng cắt đi qua đúng chỗ cần thể hiện (trục đối xứng, tâm lỗ, rãnh); vết mặt phẳng cắt nét gạch chấm, hai đầu nét đậm, có mũi tên hướng chiếu, chữ cái và tên hình cắt (A–A).'],
+    ['Đúng ' + ten.toLowerCase(), 2, rule],
     ['Bố cục', 1, 'Hình cắt / mặt cắt đặt đúng vị trí (thay hình chiếu tương ứng hoặc gần vị trí cắt), dóng thẳng với hình chiếu còn lại, cân đối trên khổ giấy.'],
     ['Vẽ phần bị cắt và đường gạch gạch', 3.5, 'Vẽ đủ phần vật thể sau mặt phẳng cắt; đường gạch gạch là nét liền mảnh nghiêng 45°, cách đều, chỉ ở vùng vật liệu đặc bị cắt, không gạch qua lỗ rỗng.'],
-    ['Nét vẽ và kí hiệu cắt', 2.5, 'Vết mặt phẳng cắt nét gạch chấm mảnh, hai đầu nét đậm, có mũi tên hướng chiếu và chữ cái; ghi tên hình cắt (A–A) nếu cần; ' + VE_NET], VE_TRINHBAY];
+    ['Nét vẽ', 1.5, VE_NET], VE_TRINHBAY];
   if (loai === 'phoicanh') return [['Đúng ' + ten.toLowerCase(), 2.5, rule],
     ['Bố cục', 1, 'Đường chân trời, điểm tụ và vật thể đặt hợp lí, cân đối trên khổ giấy; vật thể không quá nhỏ, không sát mép.'],
     ['Biểu diễn hình phối cảnh', 3.5, 'Các cạnh lùi hội tụ đúng điểm tụ; cạnh thẳng đứng vẽ thẳng đứng; đủ các cạnh thấy; tỉ lệ xa – gần hợp lí.'],
     ['Nét vẽ', 2, 'Nét thấy đậm, rõ; nét dựng hình (đường kéo về điểm tụ) vẽ mảnh hoặc đã xoá; không vẽ cạnh khuất; nét đều, thẳng.'], VE_TRINHBAY];
-  return [['Bố cục theo ' + ten.toLowerCase(), 2, rule + ' Khoảng cách giữa các hình hợp lí, cả bản vẽ cân đối trên khổ giấy.'],
-    ['Chiếu đúng hình dạng vật thể', 3, 'Mỗi hình chiếu có đủ đường bao, cạnh thấy, cạnh khuất; đúng chiều dài – chiều cao – chiều rộng; lỗ, rãnh thể hiện đúng vị trí.'],
-    ['Nét vẽ đúng tiêu chuẩn', 2.5, VE_NET],
-    ['Ghi kích thước', 1.5, 'Đường gióng, đường kích thước nét liền mảnh, có mũi tên; chữ số ghi giá trị thật (mm), đúng chiều đọc. Đề không yêu cầu thì cho đủ điểm.'], VE_TRINHBAY];
+  return [['Bố trí các hình chiếu', 1, rule + ' Dóng đúng: hình chiếu đứng – bằng cùng chiều dài, đứng – cạnh cùng chiều cao, bằng – cạnh cùng chiều rộng. Em được chọn hướng chiếu đứng; ảnh chụp ngang hay dọc đều được – chỉ xét vị trí các hình so với nhau.'],
+    ['Hình chiếu đứng', 2.5, 'Thể hiện chiều dài × chiều cao; đủ đường bao, cạnh thấy, cạnh khuất (nét đứt), đúng hình dạng theo hướng chiếu em chọn.'],
+    ['Hình chiếu bằng', 2.5, 'Thể hiện chiều dài × chiều rộng; đủ đường bao, cạnh thấy, cạnh khuất.'],
+    ['Hình chiếu cạnh', 2, 'Thể hiện chiều cao × chiều rộng; đủ đường bao, cạnh thấy, cạnh khuất.'],
+    ['Nét vẽ', 1, VE_NET],
+    ['Trình bày, kích thước', 1, 'Bản vẽ sạch, rõ, cân đối; ghi kích thước đúng quy ước nếu đề yêu cầu (đề không yêu cầu thì chỉ xét trình bày).']];
 }
 const veCrit = (loai, pp) => veTC(loai, pp).map(([t, d, g]) => `${t} (${g}) – ${String(d).replace('.', ',')} điểm`).join('\n');
 /* ghi rõ phương pháp vào đề để AI chấm đúng phương pháp HS chọn và nhận xét bố cục, nét vẽ */
 const veDeNote = (loai, pp) => { const [, ten, rule] = veOne(loai, pp);
-  return `KIỂM TRA ĐẦU TIÊN – BÀI VẼ CÓ ĐÚNG ĐỀ KHÔNG: đối chiếu vật thể trên bài vẽ với vật thể / yêu cầu trong ẢNH ĐỀ và lời đề (hình dạng tổng thể, số khối, bậc, vát, lỗ, rãnh, tỉ lệ các kích thước, số hình phải vẽ). Ghi vào "dung_de": true/false và thêm một mục "kiem_tra" tên "Đúng đề" nêu bằng chứng. Nếu bài vẽ là vật thể khác, bài khác hoặc thiếu hẳn phần đề yêu cầu → "dung_de": false, mọi "dat" = 0, "diem" = 0, "dat_yeu_cau": false, "nhan_xet_chung" nói rõ khác đề ở điểm nào. Chỉ sai vài chi tiết (thiếu một lỗ, sai một kích thước) vẫn là đúng đề – chấm trừ điểm bình thường. PHƯƠNG PHÁP VẼ HỌC SINH ĐÃ CHỌN: ${ten}. Quy tắc của phương pháp: ${rule} Hãy chấm theo ĐÚNG phương pháp này (mục tự kiểm tra về vị trí, loại hình biểu diễn cũng xét theo phương pháp này). Nếu bài vẽ theo phương pháp khác thì nêu rõ trong nhận xét chung. BẮT BUỘC tự kiểm tra và ghi vào "kiem_tra" từng mục sau, nêu bằng chứng nhìn thấy trên ảnh: (a) BỐ TRÍ CÁC HÌNH: mỗi hình nằm đúng vị trí theo phương pháp đã chọn, các hình dóng thẳng hàng (cùng chiều cao / cùng chiều dài / cùng chiều rộng), khoảng cách giữa các hình đều, cả bản vẽ cân đối trên khổ giấy; (b) NÉT VẼ – chấm theo 2 mức: (b1) LOẠI NÉT dễ phân biệt – BẮT BUỘC đúng, sai là lỗi: cạnh khuất là nét đứt; đường tâm, trục đối xứng là nét gạch chấm mảnh (đường tròn có 2 đường tâm vuông góc); vết mặt phẳng cắt là nét gạch chấm, hai đầu đậm; không thiếu, không thừa nét; (b2) ĐỘ ĐẬM – MẢNH giữa nét liền đậm (cạnh thấy) và nét liền mảnh (đường gióng, đường kích thước, đường gạch gạch): khó thấy qua ảnh chụp nên CHẤM NHẸ – chỉ nhắc nhở em trong "y_tuong" (vd: tô đậm hơn cạnh thấy), KHÔNG trừ điểm, KHÔNG đưa vào "loi"; (c) NÉT BIỂU DIỄN RIÊNG của phương pháp (đường gạch gạch, vết mặt phẳng cắt, nét lượn sóng, trục đo, đường chân trời, điểm tụ… nếu có). Nhận xét RIÊNG, cụ thể về bố trí các hình và nét vẽ trong bảng điểm; chỗ nào sai đều phải thành một lỗi trong "loi". Mỗi lỗi khoanh "vi_tri" sát đúng chỗ có nét vẽ sai trên ảnh (không khoanh vùng giấy trống).`; };
+  return `KIỂM TRA ĐẦU TIÊN – BÀI VẼ CÓ ĐÚNG ĐỀ KHÔNG: đối chiếu vật thể trên bài vẽ với vật thể / yêu cầu trong ẢNH ĐỀ và lời đề (hình dạng tổng thể, số khối, bậc, vát, lỗ, rãnh, tỉ lệ các kích thước, số hình phải vẽ). Ghi vào "dung_de": true/false và thêm một mục "kiem_tra" tên "Đúng đề" nêu bằng chứng. Nếu bài vẽ là vật thể khác, bài khác hoặc thiếu hẳn phần đề yêu cầu → "dung_de": false, mọi "dat" = 0, "diem" = 0, "dat_yeu_cau": false, "nhan_xet_chung" nói rõ khác đề ở điểm nào. Chỉ sai vài chi tiết (thiếu một lỗ, sai một kích thước) vẫn là đúng đề – chấm trừ điểm bình thường. PHƯƠNG PHÁP VẼ HỌC SINH ĐÃ CHỌN: ${ten}. Quy tắc của phương pháp: ${rule} Hãy chấm theo ĐÚNG phương pháp này (mục tự kiểm tra về vị trí, loại hình biểu diễn cũng xét theo phương pháp này). Nếu bài vẽ theo phương pháp khác thì nêu rõ trong nhận xét chung. BẮT BUỘC tự kiểm tra và ghi vào "kiem_tra" từng mục sau, nêu bằng chứng nhìn thấy trên ảnh: (a) BỐ TRÍ CÁC HÌNH: nhận dạng từng hình theo kích thước nó thể hiện (đứng: dài × cao; bằng: dài × rộng; cạnh: cao × rộng) – em được tự chọn hướng chiếu đứng, ảnh có thể chụp ngang hay dọc; mỗi hình đúng vị trí tương đối theo phương pháp đã chọn, các hình dóng thẳng hàng, khoảng cách đều, cân đối; chỉ báo lỗi vị trí khi đã thử mọi hướng chiếu đứng mà vẫn sai; (b) NÉT VẼ – chấm theo 2 mức: (b1) LOẠI NÉT dễ phân biệt – BẮT BUỘC đúng, sai là lỗi: cạnh khuất là nét đứt; đường tâm, trục đối xứng là nét gạch chấm mảnh (đường tròn có 2 đường tâm vuông góc); vết mặt phẳng cắt là nét gạch chấm, hai đầu đậm; không thiếu, không thừa nét; (b2) ĐỘ ĐẬM – MẢNH giữa nét liền đậm (cạnh thấy) và nét liền mảnh (đường gióng, đường kích thước, đường gạch gạch): khó thấy qua ảnh chụp nên CHẤM NHẸ – chỉ nhắc nhở em trong "y_tuong" (vd: tô đậm hơn cạnh thấy), KHÔNG trừ điểm, KHÔNG đưa vào "loi"; (c) NÉT BIỂU DIỄN RIÊNG của phương pháp (đường gạch gạch, vết mặt phẳng cắt, nét lượn sóng, trục đo, đường chân trời, điểm tụ… nếu có). Nhận xét RIÊNG, cụ thể về bố trí các hình và nét vẽ trong bảng điểm; chỗ nào sai đều phải thành một lỗi trong "loi". Mỗi lỗi khoanh "vi_tri" sát đúng chỗ có nét vẽ sai trên ảnh (không khoanh vùng giấy trống).`; };
 const VE_LOG = 'Bài vẽ AI chấm – ';
 /* gộp bảng điểm AI trả về với tiêu chí của loại bài (theo thứ tự) */
 function veScore(loai, ai, pp) {
@@ -4205,9 +4257,11 @@ route(/^\/tuluyenve$/, async () => {
     const tile = (id, img, n, ic, t, req) => `<div class="vk-tile${img ? ' has' : ''}"><div class="vk-th"><span class="vk-n${img ? ' ok' : ''}">${img ? '✓' : n}</span><b>${t}${req && !img ? ' <span class="vk-req">bắt buộc</span>' : ''}</b>
         <span class="vk-acts">${DEV.pc ? '' : `<label title="Chụp ảnh">📷<input data-cam="${id}" type="file" accept="image/*" capture="environment" hidden></label>`}<label title="${DEV.pc ? 'Chọn tệp' : 'Ảnh / tệp'}">${DEV.pc ? '📁' : '🖼️'}<input data-file="${id}" type="file" accept="${FILE_ACCEPT}" hidden></label></span></div>
       <div id="${id}" class="imgdrop vk-drop${DEV.pc ? ' pc' : ''}" tabindex="0">${img ? `<img src="${img}" alt="${t}"><button type="button" class="imgdrop-x" data-clr="${id}" title="Bỏ ảnh">✕</button>` : `<span class="vk-ph">${ic}</span>${DEV.pc ? `<span class="vk-kb">Kéo thả · ${kbPaste()}</span>` : ''}`}</div></div>`;
-    const needDe = VE_NEED_DE.includes(loai);
+    const needDe = true;
     const lan = rounds.length + 1, prog = rounds.length > 1 ? rounds.map((r, i) => `<span class="vk-rd ${scoreCls(r.total)}">L${i + 1} · ${r.total == null ? '–' : fmt(r.total)}</span>`).join('<i>→</i>') : '';
     setView(`<a href="${isGV() && !isHS ? '#/gv?khoi=10' : '#/onluyen'}">← Quay lại</a><h1 class="bv-h1">📷 Bài vẽ – AI chấm</h1>
+      ${due.length ? `<div class="card vk-giao"><b>📌 Bài thầy cô giao (${due.length})</b><span class="hint">Đã có đề – em chỉ cần nộp ảnh bài vẽ</span><div class="rows">${due.map(t => `<a href="#/baive/${t.MaBV}"><span class="ic amber">✏️</span><span class="tx"><b>${esc(t.TieuDe)}</b><span>${esc(t.LoaiTen)}${t.HanNop ? ' · hạn ' + dt(t.HanNop) : ''}</span></span><span class="chev">›</span></a>`).join('')}</div></div>
+      <p class="vk-tlh">✍️ <b>Tự luyện</b> – gửi cả ảnh đề bài và ảnh bài vẽ</p>` : ''}
       <div class="card vk vk2">
         ${isHS ? '' : `<div class="vk-who2"><input id="vten" type="text" maxlength="60" value="${esc(ten)}" placeholder="👤 Họ tên HS"><input id="vlop" type="text" maxlength="20" value="${esc(lop)}" placeholder="Lớp"></div>`}
         <div class="vk-step"><span class="vk-n ok">1</span><div class="vk-seg">${Object.entries(DRAW_MAIN).map(([k, v]) => `<button type="button" class="${k === loai ? 'on' : ''}" data-lo="${k}">${VE_IC[k] || ''} ${v}</button>`).join('')}</div></div>
@@ -4241,7 +4295,7 @@ route(/^\/tuluyenve$/, async () => {
           ${shown.map(x => `<tr><td>${dt(x.t)}</td>${isHS ? '' : `<td>${esc(x.ten || '')}${x.lop ? ' <span class="hint">' + esc(x.lop) + '</span>' : ''}</td>`}<td>${esc(String(x.bai || '').replace(VE_LOG, ''))}</td><td class="vk-de">${esc(x.phan || '')}</td><td>${x.lan || 1}</td><td><b class="${scoreCls(x.diem)}">${x.diem == null ? '–' : fmt(x.diem)}</b></td><td>${x.soLoi == null ? '–' : x.soLoi}</td></tr>`).join('')}</tbody></table></div>
           ${L.length > 8 ? `<button class="btn ghost sm" id="logmore">${logAll ? 'Thu gọn' : 'Xem tất cả ' + L.length + ' lượt'}</button>` : ''}` : ''}
         ${isGV() && !isHS ? '<p class="vk-links"><a href="#/gv/baive?tab=tl">👥 Lượt HS đã chấm</a><a href="#/gv/baive?tab=giao">✏️ Bài vẽ đã giao</a></p>' : ''}</div>
-      ${due.length ? `<details class="card vk-more"><summary>Bài thầy cô giao (${due.length})</summary><div class="rows">${due.map(t => `<a href="#/baive/${t.MaBV}"><span class="ic amber">✏️</span><span class="tx"><b>${esc(t.TieuDe)}</b><span>${esc(t.LoaiTen)}${t.HanNop ? ' · hạn ' + dt(t.HanNop) : ''}</span></span><span class="chev">›</span></a>`).join('')}</div></details>` : ''}`);
+`);
     $$('[data-lo]').forEach(b => b.onclick = () => { loai = b.dataset.lo; store.set('tlv_loai', loai); pp = null; rounds = []; draw(); });
     $$('[data-pp]').forEach(b => b.onclick = () => { pp = b.dataset.pp; ppMap[loai] = pp; store.set('tlv_pp', ppMap); rounds = []; draw(); });
     if ($('#tcb')) $('#tcb').onclick = () => { showTc = !showTc; draw(); };
@@ -4260,16 +4314,18 @@ route(/^\/tuluyenve$/, async () => {
     });
     $('#go').onclick = async () => {
       if (!pp) { err = 'Chọn phương pháp vẽ phù hợp với đề ở bước 2'; draw(); return; }
-      if (VE_NEED_DE.includes(loai) && !deImg) { err = 'Gửi ảnh đề bài (vật thể) ở ô 3 để AI kiểm tra bài vẽ có đúng đề không'; draw(); return; }
+      if (!deImg) { err = 'Tự luyện cần gửi cả ảnh ĐỀ BÀI (ô 3) và ảnh BÀI VẼ (ô 4). Bài thầy cô giao thì mở ở mục "Bài thầy cô giao" – chỉ cần nộp ảnh bài vẽ.'; draw(); return; }
       if (!isHS && !String(ten).trim()) { err = 'Nhập họ tên học sinh ở ô trên cùng để lưu vào nhật ký'; draw(); return; }
       if (!deImg && !deTxt.trim()) { err = 'Gửi ảnh đề bài hoặc ghi yêu cầu của bài ở mục 2'; draw(); return; }
       if (!baiImg) { err = 'Gửi ảnh bài vẽ (đáp án) của em ở mục 3'; draw(); return; }
       if (!navigator.onLine) { err = 'Cần có mạng để AI chấm'; draw(); return; }
       if (deImg && deImg === baiImg) { err = 'Ảnh đề bài và ảnh bài vẽ đang là cùng một ảnh – hãy gửi đúng ảnh bài vẽ của em ở mục 3'; draw(); return; }
+      /* 03/12: lần sửa bài gửi kèm ảnh + kết quả lần trước – chụp lại đúng bài cũ (chưa sửa) thì giữ nguyên kết quả */
+      const pv = rounds.length && result && result.doc_duoc !== false && sentImg && sentImg !== baiImg ? { anhTruoc: sentImg, kqTruoc: result } : {};
       busyNow = true; err = ''; result = null; sentImg = baiImg; rLoai = loai; rPp = pp; draw();
       const de = deTxt.trim() || ('Bài ' + veOne(loai, pp)[1].toLowerCase() + ' theo ảnh đề bài đính kèm.');
       let r;
-      try { r = await api('practice_drawing', { loai, deBai: de + '\n' + veDeNote(loai, pp), tieuChi: veCrit(loai, pp), image: baiImg, anhDe: deImg }); }
+      try { r = await api('practice_drawing', Object.assign({ loai, deBai: de + '\n' + veDeNote(loai, pp), tieuChi: veCrit(loai, pp), image: baiImg, anhDe: deImg }, pv)); }
       catch (e) { busyNow = false; err = e.network ? 'Mất kết nối khi AI đang chấm. Khi chờ, em giữ màn hình sáng và để nguyên trang này, rồi bấm Chấm bài vẽ lại.' : /không hợp lệ/i.test(e.message || '') && !/ảnh/i.test(e.message || '') ? 'Máy chủ đang cập nhật. Thử lại sau ít phút.' : (e.message || String(e)); if (here()) draw(); return; }
       busyNow = false; result = r; rounds.push({ total: r.doc_duoc === false ? null : veScore(rLoai, r, rPp).total });
       const phan = deTxt.trim() ? (de.length > 90 ? de.slice(0, 88) + '…' : de) : 'Đề ảnh #' + hashStr(deImg || '');
@@ -4492,7 +4548,7 @@ route(/^\/gv\/baive\/(V\w+)$/, async (params, maBV) => {
     const stats = drwStats(d.items);
     const tab = (k, lb) => `<button class="btn ${pn === k ? '' : 'ghost'} sm" data-pn="${k}">${lb}</button>`;
     setView(`<div class="dv-hd"><a href="#/gv/baive">← Bài vẽ</a><h1>${esc(t.TieuDe)}</h1><span class="hint">${esc(t.LoaiTen)} · lớp ${esc(t.DanhSachLop.join(', '))} · ${d.items.length} bài · ${pending} chờ xác nhận${d.items.some(aiQ) ? ` · <b id="aiqn" class="aiq-n">${d.items.filter(aiQ).length} bài chờ AI chấm</b>` : ''}</span></div>
-      <div class="card dv-bar"><div class="row">${tab('up', '📷 Gửi bài làm của HS')}${tab('kq', '🏆 Điểm cao nhất')}${tab('de', '📄 Đề & bảng chấm')}${t.CoAnhMau ? tab('mau', '🖼 Đáp án mẫu') : ''}<span class="grow"></span><button class="btn ghost sm" id="ex">⬇ Xuất điểm</button><button class="btn danger sm" id="del">Xóa bài</button></div>
+      <div class="card dv-bar"><div class="row">${tab('up', '📷 Gửi bài làm của HS')}${tab('kq', '🏆 Điểm cao nhất')}${tab('de', '📄 Đề & bảng chấm')}${t.CoAnhMau ? tab('mau', '🖼 Đáp án mẫu') : ''}<span class="grow"></span><button class="btn ghost sm" id="ex">⬇ Xuất điểm</button>${t.cuaToi !== false || session.role === 'admin' ? '<button class="btn ghost sm" id="edit">✏️ Sửa bài</button>' : ''}<button class="btn danger sm" id="del">Xóa bài</button></div>
         ${pn === 'up' ? upPanel() : ''}
         ${pn === 'kq' ? `<div class="dv-kq"><table class="tbl"><thead><tr><th>STT</th><th>Họ và tên</th><th>Lớp</th><th>Số lần nộp</th><th>Điểm từng lần</th><th>Điểm cao nhất</th></tr></thead><tbody>${stats.map((h, i) => `<tr><td>${i + 1}</td><td>${esc(h.HoTen)}</td><td>${esc(h.TenLop || '')}</td><td>${h.lan.length}</td><td>${h.lan.map(s => { const v = drwScore(s); return `<span class="kq-l${s._best ? ' best' : ''}" title="${dt(s.ThoiDiem)}">L${s._lan}: ${v == null ? (aiQ(s) ? '⏳' : '–') : fmt(v)}</span>`; }).join(' ')}</td><td><b>${h.diem == null ? '–' : fmt(h.diem) + '/' + max}</b></td></tr>`).join('') || '<tr><td colspan="6" class="hint">Chưa có bài nộp</td></tr>'}</tbody></table><div class="hint" style="margin-top:6px">Điểm cao nhất lấy điểm thầy/cô đã xác nhận; lần nào chưa xác nhận thì lấy điểm AI chấm.</div></div>` : ''}
         ${pn === 'de' ? `<div class="dv-de"><div style="white-space:pre-wrap">${esc(t.DeBai)}</div><b>Tiêu chí</b><div style="white-space:pre-wrap" class="hint">${esc(t.TieuChi)}</div></div>` : ''}
@@ -4547,6 +4603,8 @@ route(/^\/gv\/baive\/(V\w+)$/, async (params, maBV) => {
         { title: ['BẢNG ĐIỂM BÀI VẼ (AI CHẤM) – LỚP ' + String(lop).toUpperCase(), t.TieuDe + ' · thang ' + max + ' điểm · ' + L.length + ' học sinh đã nộp · điểm cao nhất lấy điểm GV đã xác nhận, chưa xác nhận thì lấy điểm AI'], nameCol: 1, sheet: 'Lớp ' + lop });
     });
     $('#del').onclick = async () => { if (!confirm('Xóa bài vẽ này? Ảnh HS đã nộp vẫn giữ trong Drive.')) return; try { await api('delete_drawing_task', { maBV }); location.hash = '#/gv/baive'; } catch (e) { toast(e.message); } };
+    if ($('#edit')) $('#edit').onclick = e => busy(e.currentTarget, async () => { let cls; try { cls = await api('my_classes'); } catch (err) { toast(err.message); return; }
+      editTaskModal('ve', t, cls, r => { if (r) Object.assign(t, r); roster = null; draw(); }); });
   };
   draw(); pumpGV();
 });
