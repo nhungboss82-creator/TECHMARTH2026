@@ -8257,6 +8257,8 @@ route(/^\/gv\/thuchanh$/, async params => {
       reloaded = true; location.reload();
     });
     navigator.serviceWorker.register('sw.js', { updateViaCache: 'none' }).then(r => r.update()).catch(() => {});
+    // tải sẵn ảnh, thư viện để dùng khi mất mạng (chạy nền sau khi app đã mở xong)
+    setTimeout(() => navigator.serviceWorker.ready.then(r => r.active && navigator.onLine && r.active.postMessage('prefetch')).catch(() => {}), 6000);
   }
 })();
 })();
