@@ -879,7 +879,7 @@ route(/^\/$/, params => {
       <a class="qa" href="#/chude?by=bai"><span class="ic">📖</span>Ôn theo bài</a>
       <a class="qa" href="#/chude?by=dang&dang=L"><span class="ic">✍️</span>Tự luận AI chấm</a>
       <a class="qa green" href="${is12 ? '#/thitn' : '#/de?tab=bai'}"><span class="ic">${is12 ? '📁' : '🎓'}</span>${is12 ? 'Bộ đề thi TN' : 'Làm nguyên bài'}</a>
-      ${window.STC_SGK ? '<a class="qa" href="#/sgk"><span class="ic">📘</span>Sách giáo khoa</a>' : '<a class="qa" href="#/hinhchieu"><span class="ic">🧊</span>Hình chiếu 3D</a>'}
+      ${window.STC_SGK ? '<a class="qa" href="#/sgk"><span class="ic">📘</span>Sách giáo khoa</a>' : ''}
       <a class="qa red" href="#/sotay"><span class="ic">📕</span>Câu sai${wrong ? ` (${wrong})` : ''}</a>
       ${currentGrade === '10' || isTeacher ? '<a class="qa violet" href="#/tuluyenve"><span class="ic">📷</span>Bài vẽ AI chấm</a>' : ''}
     </div>
@@ -1022,7 +1022,7 @@ route(/^\/onluyen$/, () => {
       ${row('#/thuchanh', '📊', 'green', 'Lượt thực hành của em', 'Số lần làm và điểm từng lần ở các bài thực hành')}
       ${window.STC_SGK ? row('#/sgk', '📘', '', 'Sách giáo khoa', 'Đọc lại lí thuyết từng bài') : ''}
       ${row('#/sotay', '📕', 'red', 'Sổ tay câu sai', 'Làm lại những câu em từng sai')}
-      ${g === '10' || gv ? row('#/hinhchieu', '🧊', '', 'Hình chiếu 3D', 'Xoay vật thể, tìm hình chiếu đúng') + row('#/gocchieu', '📐', 'amber', 'Góc chiếu 1 & 3 – luyện thêm', 'Nhận biết nhanh, xếp hình chiếu nhiều vật thể') : ''}
+      ${g === '10' || gv ? row('#/gocchieu', '📐', 'amber', 'Góc chiếu 1 & 3 – luyện thêm', 'Nhận biết nhanh, xếp hình chiếu nhiều vật thể') : ''}
       ${row('#/trochoi', '🎮', 'amber', 'Trò chơi', 'Đoán từ, ô chữ, lật ô đoán tranh')}</div>` }
   ];
   let open = '';
@@ -2212,8 +2212,7 @@ const GV_APPS = k => {
       A('#/hcpc', '🛤️', '', 'Bài 12. Hình chiếu phối cảnh', '', 'GV·HS'),
       A('#/k10b13', '🔩', 'green', 'Bài 13. Biểu diễn quy ước ren', '', 'GV·HS'),
       A('#/k10b14', '⚙️', 'amber', 'Bài 14. Bản vẽ cơ khí', '', 'GV·HS'),
-      A('#/k10b15', '🏠', 'red', 'Bài 15. Bản vẽ xây dựng', '', 'GV·HS'),
-      A('#/hinhchieu', '🔄', '', 'Hình chiếu 3D', 'Xoay vật thể 360°, tìm hình chiếu đúng', 'GV·HS')],
+      A('#/k10b15', '🏠', 'red', 'Bài 15. Bản vẽ xây dựng', '', 'GV·HS')],
     '11': [A('#/bai8', '🔩', 'blue', 'Bài 8. Một số phương pháp gia công cơ khí', '', 'GV·HS'),
       A('#/quytrinh', '🗂️', 'amber', 'Bài 9. Quy trình công nghệ gia công chi tiết', '', 'GV·HS'),
       A('#/k11b18', '🔥', 'red', 'Bài 18. Nguyên lí làm việc của động cơ đốt trong', '', 'GV·HS'),
