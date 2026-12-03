@@ -1565,3 +1565,12 @@ body.modal-open{overflow:hidden}
 .xb-gv{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin-top:8px;padding:8px;background:#f8fafc;border:1px dashed #cbd5e1;border-radius:10px}
 .xb-gv label{font-weight:600;font-size:13px}
 .xb-gv input[type=number]{width:80px}.xb-gv input[type=text]{flex:1;min-width:160px}
+.dav-box{margin-top:10px;border-top:1px dashed #cbd5e1;padding-top:6px}
+.dav-q{margin:8px 0}
+.dav-slots{display:grid;grid-template-columns:repeat(auto-fill,minmax(170px,1fr));gap:8px;margin-top:6px}
+.dav-s{position:relative;border:1px dashed #cbd5e1;border-radius:10px;padding:6px;min-height:90px;display:flex;flex-direction:column;gap:6px;align-items:flex-start;background:#fff}
+.dav-s.has{border-style:solid;border-color:#22c55e}
+.dav-h{font-size:12.5px;font-weight:600;color:#334155}
+.dav-s img{max-width:100%;max-height:140px;border-radius:6px}
+.dav-x{position:absolute;right:4px;top:4px;border:0;background:#fee2e2;color:#b91c1c;border-radius:50%;width:24px;height:24px;cursor:pointer}
+.xb-gv select{max-width:240px}

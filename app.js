@@ -3238,7 +3238,8 @@ async function xemBaiHS(a, maHS, ten) {
       const sc = tl && !tl.cho_cham ? tlScore(tl, ptsOf(a.DiemCau)[id]) : null;
       body = `<div class="essay-ans"><div class="lbl">Bài làm của HS${im.length ? ` · ${im.length} ảnh` : ' · <span class="pill warn">không có ảnh bài vẽ</span>'}</div>${t || im.length ? esc(t).replace(/\n/g, '<br>') + essImgHtml(im, false, tl && tl.loi_ve, true) : '<i class="hint">(Bỏ trống)</i>'}</div>`
         + (tl ? (tl.cho_cham ? `<div class="hint">AI chưa chấm được: ${esc(tl.loi || '')}</div>` : `<div class="expl"><b class="t">${tl.gv ? '✍️ Thầy/cô chấm' : '🤖 AI chấm'}: ${fmt(sc.d)}/${fmt(sc.m)} điểm${tl.huong_hs ? ` · <span class="pill">HS chọn hướng: ${esc(HG_TXT[tl.huong_hs] || tl.huong_hs)}</span>` : ''}</b>${tl.can_gv && !tl.gv ? '<div class="ve-note mid">⚠️ AI chưa chắc chắn với bài này – thầy/cô xem lại và sửa điểm nếu cần.</div>' : ''}${esc(tl.nhan_xet || '')}${loiList(tl)}${!(tl.loi_ve || []).length && (tl.y_thieu || []).length ? '<br><b>Còn thiếu:</b> ' + tl.y_thieu.map(esc).join('; ') : ''}</div>`) : '')
-        + (gvEdit && im.length ? `<div class="xb-gv"><label>Điểm thầy/cô chấm</label><input type="number" step="0.25" min="0" max="${sc ? sc.m : 10}" value="${sc ? sc.d : ''}" data-gvd="${esc(id)}"><input type="text" maxlength="300" placeholder="Nhận xét cho HS (không bắt buộc)" data-gvn="${esc(id)}"><button type="button" class="btn sm" data-gvs="${esc(id)}">💾 Lưu điểm</button>${needVe(q) ? `<button type="button" class="btn ghost sm" data-gvai="${esc(id)}">🤖 AI chấm lại bài này</button>` : ''}</div>` : '');
+        + (gvEdit && im.length ? `<div class="xb-gv"><label>Điểm thầy/cô chấm</label><input type="number" step="0.25" min="0" max="${sc ? sc.m : 10}" value="${sc ? sc.d : ''}" data-gvd="${esc(id)}"><input type="text" maxlength="300" placeholder="Nhận xét cho HS (không bắt buộc)" data-gvn="${esc(id)}"><button type="button" class="btn sm" data-gvs="${esc(id)}">💾 Lưu điểm</button>${needVe(q) ? `<button type="button" class="btn ghost sm" data-gvai="${esc(id)}">🤖 AI chấm lại bài này</button>` : ''}</div>
+          ${needVe(q) ? `<div class="xb-gv"><label>⭐ Bài vẽ đúng?</label><select data-dah="${esc(id)}">${['bl', 'br', 'tl', 'tr'].map(h => `<option value="${h}" ${(tl && tl.huong_hs || 'bl') === h ? 'selected' : ''}>${{ bl: '↗', br: '↖', tl: '↘', tr: '↙' }[h]} ${HG_TXT[h]}</option>`).join('')}</select><button type="button" class="btn ghost sm" data-dau="${esc(id)}|${esc(im[0])}">⭐ Dùng bài này làm đáp án</button></div>` : ''}` : '');
     }
     return `<div class="card xb-q"><div class="row" style="align-items:center"><b class="grow">Câu ${n}${q.t === 'T' ? ' (Đúng/Sai)' : q.t === 'L' ? ' (Tự luận)' : ''}</b>${ok === null ? '' : ok ? '<span class="pill ok">✔ Đúng</span>' : '<span class="pill bad">✘ Chưa đúng</span>'}</div><div class="xb-s">${sanitize(q.s)}</div>${body}</div>`;
   };
@@ -3250,7 +3251,10 @@ async function xemBaiHS(a, maHS, ten) {
         return miss.length && k === L.length - 1 ? `<div class="redo-box">⚠️ <b>Bài chưa đạt yêu cầu:</b> câu ${miss.join(', ')} yêu cầu vẽ nhưng HS chưa nộp ảnh bài vẽ. App đã báo em này làm lại (được thêm 1 lượt).</div>` : ''; })()}
       ${a.DanhSachCau.map((id, i) => one(id, i + 1, ans[id], tl[id])).join('')}`;
     $$('[data-xk]', m).forEach(b => b.onclick = () => { k = +b.dataset.xk; draw(); });
-    /* 03/12: GV sửa điểm câu tự luận / nhờ AI chấm lại riêng bài này */
+    /* 03/12: GV sửa điểm câu tự luận / nhờ AI chấm lại riêng bài này / lấy bài vẽ đúng làm đáp án */
+    $$('[data-dau]', m).forEach(b => b.onclick = () => busy(b, async () => { const [id, anh] = b.dataset.dau.split('|'), h = $(`[data-dah="${id}"]`, m).value;
+      if (!confirm(`Dùng bài vẽ của ${ten || 'HS này'} làm đáp án cho hướng "${HG_TXT[h]}"? AI sẽ so bài các em khác chọn hướng này với bài vẽ này.`)) return;
+      try { await api('gv_dapan_ve', { maBai: a.MaBai, id, huong: h, tuAnh: anh }); toast('Đã đặt làm đáp án – bấm "🤖 AI chấm lại câu vẽ" ở trang bài để chấm lại cả lớp'); } catch (err) { toast(err.message); } }));
     $$('[data-gvs]', m).forEach(b => b.onclick = () => busy(b, async () => { const id = b.dataset.gvs, d = $(`[data-gvd="${id}"]`, m).value, nx = $(`[data-gvn="${id}"]`, m).value.trim();
       if (d === '') { toast('Nhập điểm'); return; }
       try { const r = await api('gv_set_essay', { maBai: a.MaBai, maHS, lan: L[k].lan, id, diem: +d, nhanXet: nx }); const x = L[k]; x.diem = r.diem; x.ans._tl = Object.assign(x.ans._tl || {}, { [id]: r.tl }); toast('Đã lưu điểm – điểm bài: ' + fmt(r.diem)); draw(); } catch (err) { toast(err.message); } }));
@@ -3296,6 +3300,7 @@ route(/^\/gv\/bai\/(\w+)$/, async (params, maBai) => {
       <div class="card"><div class="row"><div class="grow"><b>${fr.length}</b> HS lớp tôi đã nộp · điểm TB lần đầu <b>${fmt(avg)}</b></div>
         <button class="btn sm" id="ex">⬇ Xuất Excel</button>${a.cuaToi || session.role === 'admin' ? `<button class="btn sm ghost" id="edit">✏️ Sửa bài giao</button>${veQs.length ? '<button class="btn sm ghost" id="rgve">🤖 AI chấm lại câu vẽ</button>' : ''}<button class="btn sm danger" id="del">Xóa bài</button>` : ''}</div>
         <div id="rgmsg"></div>
+        ${veQs.length && (a.cuaToi || session.role === 'admin') ? `<div id="davbox" class="dav-box"></div>` : ''}
         <h3>Phổ điểm</h3><div class="bars">${['0–2', '2–4', '4–6', '6–8', '8–10'].map((t, i) => `<div class="bar"><span>${t} điểm</span><span class="tr"><i style="width:${dist[i] / dmax * 100}%;background:var(--brand2)"></i></span><span class="v">${dist[i]}</span></div>`).join('')}</div></div>
       <div class="card aicard"><div class="row" style="align-items:center"><div class="grow"><h3 style="margin:0">🤖 AI phân tích kết quả</h3><div class="hint">Chỉ ra nội dung lớp còn hổng, câu sai nhiều, nhóm học sinh cần kèm và gợi ý dạy lại cho tiết sau.</div></div>
         <button class="btn sm" id="aian" ${fr.length < 3 ? 'disabled title="Cần ít nhất 3 HS nộp bài"' : ''}>✨ Phân tích</button></div><div id="aiout"></div></div>
@@ -3334,6 +3339,21 @@ route(/^\/gv\/bai\/(\w+)$/, async (params, maBai) => {
     });
     if ($('#del')) $('#del').onclick = async () => { if (!confirm('Xóa bài này? HS sẽ không thấy bài nữa (kết quả cũ vẫn giữ trong Sheets).')) return; try { await api('delete_assignment', { maBai }); location.hash = '#/gv/baigiao'; } catch (e) { toast(e.message); } };
     if ($('#edit')) $('#edit').onclick = () => editTaskModal('quiz', a, cls, () => window.dispatchEvent(new HashChangeEvent('hashchange')));
+    /* 03/12: đáp án hình vẽ theo từng hướng chiếu đứng – AI so bài HS với đáp án */
+    let dav = null;
+    const davDraw = () => { const box = $('#davbox'); if (!box) return;
+      box.innerHTML = `<h3 style="margin:10px 0 4px">📐 Đáp án hình vẽ <span class="hint">– giúp AI chấm chính xác: AI so bài HS với đáp án đúng hướng em chọn</span></h3>
+        ${veQs.map(q => { const l = (dav && dav[q.id]) || []; const n = a.DanhSachCau.indexOf(q.id) + 1;
+          return `<div class="dav-q"><b>Câu ${n}</b><div class="dav-slots">${['bl', 'br', 'tl', 'tr'].map(h => { const x = l.find(y => y.huong === h);
+            return `<div class="dav-s${x ? ' has' : ''}"><div class="dav-h">${{ bl: '↗', br: '↖', tl: '↘', tr: '↙' }[h]} ${HG_TXT[h]}</div>${x ? `<img data-davimg="${esc(x.anh)}" alt="Đáp án"><button type="button" class="dav-x" data-davx="${esc(q.id)}|${esc(x.anh)}" title="Bỏ đáp án">✕</button>` : `<label class="btn ghost sm">⬆ Tải ảnh đáp án<input type="file" accept="${FILE_ACCEPT}" hidden data-davup="${esc(q.id)}|${h}"></label>`}</div>`; }).join('')}</div></div>`; }).join('')}
+        <p class="hint">Mẹo: mở bài một em vẽ đúng → bấm <b>⭐ Dùng bài này làm đáp án</b>. Đặt đáp án xong bấm <b>🤖 AI chấm lại câu vẽ</b>.</p>`;
+      $$('[data-davimg]', box).forEach(async im => { try { const r = await api('gv_dapan_anh', { maBai, anh: im.dataset.davimg }); im.src = r.image; } catch (e) {} });
+      $$('[data-davup]', box).forEach(i => i.onchange = async e => { const f = e.target.files[0]; if (!f) return; const [id, h] = i.dataset.davup.split('|');
+        try { const c = await cropImg(await readAnyFile(f, 2000)); if (!c) return; dav = await api('gv_dapan_ve', { maBai, id, huong: h, image: c }); toast('Đã lưu đáp án'); davDraw(); } catch (err) { toast(err.message); } });
+      $$('[data-davx]', box).forEach(b => b.onclick = async () => { if (!confirm('Bỏ ảnh đáp án này?')) return; const [id, anh] = b.dataset.davx.split('|');
+        try { dav = await api('gv_dapan_ve', { maBai, id, xoa: anh }); davDraw(); } catch (err) { toast(err.message); } });
+    };
+    if ($('#davbox')) api('gv_dapan_ve', { maBai, xem: 1 }).then(r => { dav = r || {}; davDraw(); }).catch(() => { $('#davbox').innerHTML = '<p class="hint">Máy chủ chưa cập nhật phần đáp án hình vẽ.</p>'; });
     /* 03/12: AI chấm lại câu vẽ theo cách chấm mới (gửi kèm nội dung câu – kể cả câu đã bị xoá khỏi ngân hàng) */
     if ($('#rgve')) $('#rgve').onclick = e => busy(e.currentTarget, async () => {
       if (!confirm(`AI chấm lại ${veQs.length} câu vẽ cho tất cả bài HS đã nộp theo cách chấm mới? Điểm các bài sẽ được cập nhật (mất khoảng 10–20 giây mỗi bài).`)) return;
