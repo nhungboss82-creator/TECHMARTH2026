@@ -1,0 +1,1845 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Bài 13. Biểu diễn quy ước ren – Công nghệ 10</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700;800&family=JetBrains+Mono:wght@500;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+  <script type="importmap">
+    {
+      "imports": {
+        "three": "https://unpkg.com/three@0.160.0/build/three.module.js",
+        "three/addons/": "https://unpkg.com/three@0.160.0/examples/jsm/"
+      }
+    }
+  </script>
+  <style>
+    body {
+      font-family: 'Be Vietnam Pro', sans-serif;
+      background-color: #0f172a;
+      color: #f8fafc;
+      overflow: hidden;
+      user-select: none;
+    }
+    .font-mono {
+      font-family: 'JetBrains Mono', monospace;
+    }
+    .glass-panel {
+      background: rgba(15, 23, 42, 0.85);
+      backdrop-filter: blur(12px);
+      border: 1px solid rgba(56, 189, 248, 0.2);
+    }
+    .tab-active {
+      background: linear-gradient(135deg, #0284c7, #2563eb);
+      color: white;
+      box-shadow: 0 4px 15px rgba(2, 132, 199, 0.4);
+      border-color: #38bdf8;
+    }
+    .btn-option-active {
+      background-color: rgba(14, 165, 233, 0.2);
+      border-color: #38bdf8;
+      color: #38bdf8;
+    }
+    ::-webkit-scrollbar { width: 6px; height: 6px; }
+    ::-webkit-scrollbar-track { background: #0f172a; }
+    ::-webkit-scrollbar-thumb { background: #334155; border-radius: 3px; }
+    ::-webkit-scrollbar-thumb:hover { background: #475569; }
+
+    .tech-paper {
+      background-color: #ffffff;
+      background-image: 
+        linear-gradient(to right, rgba(148, 163, 184, 0.15) 1px, transparent 1px),
+        linear-gradient(to bottom, rgba(148, 163, 184, 0.15) 1px, transparent 1px);
+      background-size: 20px 20px;
+      color: #0f172a;
+    }
+    .conv-hover-target {
+      cursor: pointer;
+      transition: all 0.15s ease;
+    }
+    .conv-hover-target:hover .conv-line {
+      stroke: #e11d48 !important;
+      filter: drop-shadow(0 0 3px rgba(225, 29, 72, 0.55));
+    }
+    .conv-hover-target:hover .conv-hit {
+      stroke: rgba(225, 29, 72, 0.16);
+    }
+    .conv-fill {
+      fill: rgba(225, 29, 72, 0);
+      transition: fill 0.15s ease;
+    }
+    .conv-hover-target:hover .conv-fill {
+      fill: rgba(225, 29, 72, 0.14);
+    }
+    input[type="range"] {
+      accent-color: #0ea5e9;
+    }
+  </style>
+</head>
+<body class="h-screen w-screen flex flex-col">
+
+  <!-- THANH ĐIỀU HƯỚNG TRÊN CÙNG -->
+  <header class="h-auto min-h-[60px] bg-slate-900/95 border-b border-slate-800 px-4 lg:px-6 py-2 flex flex-wrap items-center justify-between gap-2 z-20 shrink-0">
+    <div class="flex items-center gap-3">
+      <div class="w-9 h-9 rounded-xl bg-gradient-to-br from-sky-500 to-blue-700 flex items-center justify-center shadow-lg shadow-sky-500/20 shrink-0">
+        <i class="fa-solid fa-gear fa-spin text-white text-base" style="--fa-animation-duration: 12s;"></i>
+      </div>
+      <div class="flex items-center gap-2">
+        <span class="text-xs font-bold uppercase tracking-wider px-2.5 py-1 rounded bg-amber-500/20 text-amber-400 border border-amber-500/30">Bài 13</span>
+        <h1 class="font-bold text-base lg:text-lg text-white tracking-tight">Biểu diễn quy ước ren</h1>
+      </div>
+    </div>
+
+    <!-- ĐIỀU HƯỚNG 4 TRANG HỌC TẬP -->
+    <nav class="flex items-center gap-1.5 bg-slate-950 p-1.5 rounded-xl border border-slate-800 overflow-x-auto max-w-full">
+      <button onclick="switchPage(1)" id="nav-btn-1" class="tab-active px-3 lg:px-3.5 py-1.5 rounded-lg text-xs font-semibold transition-all flex items-center gap-1.5 border border-transparent whitespace-nowrap">
+        <span class="w-5 h-5 rounded-full bg-white/20 flex items-center justify-center text-[11px]">1</span>
+        <span>Hình dạng &amp; cấu tạo 3D</span>
+      </button>
+      <button onclick="switchPage(2)" id="nav-btn-2" class="px-3 lg:px-3.5 py-1.5 rounded-lg text-xs font-semibold text-slate-400 hover:text-white transition-all flex items-center gap-1.5 border border-transparent whitespace-nowrap">
+        <span class="w-5 h-5 rounded-full bg-slate-800 flex items-center justify-center text-[11px]">2</span>
+        <span>Biểu diễn quy ước</span>
+      </button>
+      <button onclick="switchPage(3)" id="nav-btn-3" class="px-3 lg:px-3.5 py-1.5 rounded-lg text-xs font-semibold text-slate-400 hover:text-white transition-all flex items-center gap-1.5 border border-transparent whitespace-nowrap">
+        <span class="w-5 h-5 rounded-full bg-slate-800 flex items-center justify-center text-[11px]">3</span>
+        <span>Kí hiệu ren</span>
+      </button>
+      <button onclick="switchPage(4)" id="nav-btn-4" class="px-3 lg:px-3.5 py-1.5 rounded-lg text-xs font-semibold text-slate-400 hover:text-white transition-all flex items-center gap-1.5 border border-transparent whitespace-nowrap">
+        <span class="w-5 h-5 rounded-full bg-slate-800 flex items-center justify-center text-[11px]">4</span>
+        <span>Mối ghép ren</span>
+      </button>
+    </nav>
+  </header>
+
+  <!-- KHÔNG GIAN LÀM VIỆC CHÍNH -->
+  <main class="flex-1 relative flex flex-col lg:flex-row overflow-hidden">
+    
+    <!-- KHUNG HIỂN THỊ 3D DÙNG CHUNG (Trang 1 giữ flex-1; Trang 2 và Trang 4 tự động cân bằng 50% - 50%) -->
+    <div id="canvas-wrapper" class="flex-1 lg:w-auto relative min-h-[280px] h-full bg-gradient-to-b from-slate-900 via-slate-950 to-slate-900 transition-all">
+      <div id="three-container" class="w-full h-full cursor-grab active:cursor-grabbing"></div>
+
+      <!-- Công cụ góc nhìn nhanh -->
+      <div class="absolute bottom-3 left-3 flex flex-wrap items-center gap-1.5 z-10">
+        <button onclick="setCameraView('iso')" id="cam-iso" class="btn-option-active glass-panel hover:bg-slate-800 text-slate-200 px-2.5 py-2 rounded-lg text-xs font-medium flex items-center gap-1.5 transition">
+          <i class="fa-solid fa-cube text-sky-400"></i> Phối cảnh 3D
+        </button>
+        <button onclick="setCameraView('front')" id="cam-front" class="glass-panel hover:bg-slate-800 text-slate-200 px-2.5 py-2 rounded-lg text-xs font-medium flex items-center gap-1.5 transition">
+          <i class="fa-solid fa-eye text-emerald-400"></i> Nhìn thẳng (chiếu đứng)
+        </button>
+        <button onclick="setCameraView('side')" id="cam-side" class="glass-panel hover:bg-slate-800 text-slate-200 px-2.5 py-2 rounded-lg text-xs font-medium flex items-center gap-1.5 transition">
+          <i class="fa-solid fa-circle-dot text-amber-400"></i> Nhìn ngang (chiếu cạnh)
+        </button>
+      </div>
+    </div>
+
+    <!-- ===================================================================== -->
+    <!-- TRANG 1: HÌNH DẠNG CÁC LOẠI REN & LẮP GHÉP CƠ BẢN                     -->
+    <!-- ===================================================================== -->
+    <aside id="sidebar-page-1" class="w-full lg:w-96 max-h-[52vh] lg:max-h-full bg-slate-900 border-t lg:border-t-0 lg:border-l border-slate-800 p-4 lg:p-5 flex flex-col gap-4 overflow-y-auto z-10 shrink-0">
+      <div>
+        <h3 class="text-base lg:text-lg font-bold text-white">Chọn dạng profin ren</h3>
+        <div class="grid grid-cols-3 gap-2 mt-2.5">
+          <button onclick="setThreadProfile('M')" id="prof-M" class="btn-option-active border border-slate-700 rounded-xl p-2.5 text-center transition flex flex-col items-center gap-1">
+            <svg class="w-10 h-6 stroke-current" viewBox="0 0 60 30" fill="none" stroke-width="2.5">
+              <path d="M2 25 L13.5 5 L25 25 L36.5 5 L48 25 L58 7.7" />
+            </svg>
+            <span class="text-xs font-bold">Ren hệ mét</span>
+            <span class="text-[10px] font-mono opacity-75">M (60°)</span>
+          </button>
+          <button onclick="setThreadProfile('Sq')" id="prof-Sq" class="border border-slate-700 bg-slate-800/40 text-slate-300 hover:border-slate-500 rounded-xl p-2.5 text-center transition flex flex-col items-center gap-1">
+            <svg class="w-10 h-6 stroke-current" viewBox="0 0 60 30" fill="none" stroke-width="2.5">
+              <path d="M2 25 L12 25 L12 6 L28 6 L28 25 L44 25 L44 6 L58 6" />
+            </svg>
+            <span class="text-xs font-bold">Ren vuông</span>
+            <span class="text-[10px] font-mono opacity-75">Sq (vuông)</span>
+          </button>
+          <button onclick="setThreadProfile('Tr')" id="prof-Tr" class="border border-slate-700 bg-slate-800/40 text-slate-300 hover:border-slate-500 rounded-xl p-2.5 text-center transition flex flex-col items-center gap-1">
+            <svg class="w-10 h-6 stroke-current" viewBox="0 0 60 30" fill="none" stroke-width="2.5">
+              <path d="M2 25 L10 25 L15 6 L26 6 L31 25 L42 25 L47 6 L58 6" />
+            </svg>
+            <span class="text-xs font-bold">Ren thang</span>
+            <span class="text-[10px] font-mono opacity-75">Tr (30°)</span>
+          </button>
+        </div>
+        <!-- Profin phóng to của loại ren đang chọn: thấy rõ góc profin (60° / 30° / vuông) -->
+        <div class="mt-3 bg-white rounded-xl px-2.5 pt-2 pb-1.5 shadow-inner">
+          <div class="flex items-start justify-between gap-2">
+            <span class="text-[11px] font-bold uppercase tracking-wide text-slate-500 whitespace-nowrap">Profin phóng to</span>
+            <span id="profile-detail-note" class="text-[11px] font-semibold text-rose-600 text-right leading-tight"></span>
+          </div>
+          <svg id="profile-detail-svg" viewBox="0 0 300 170" class="w-full h-32"></svg>
+        </div>
+      </div>
+
+      <div>
+        <h3 class="text-base lg:text-lg font-bold text-white">Chọn đối tượng quan sát</h3>
+        <div class="grid grid-cols-1 gap-2 mt-2.5">
+          <button onclick="setThreadPart('external')" id="part-external" class="btn-option-active border border-slate-700 rounded-xl p-3 text-left transition flex items-center justify-between">
+            <div class="flex items-center gap-3">
+              <div class="w-8 h-8 rounded-lg bg-sky-500/20 flex items-center justify-center text-sky-400">
+                <i class="fa-solid fa-bolt"></i>
+              </div>
+              <div class="text-sm font-bold">1. Ren ngoài (ren trục)</div>
+            </div>
+            <i class="fa-solid fa-circle-check text-sky-400"></i>
+          </button>
+
+          <button onclick="setThreadPart('internal')" id="part-internal" class="border border-slate-700 bg-slate-800/40 text-slate-300 hover:border-slate-500 rounded-xl p-3 text-left transition flex items-center justify-between">
+            <div class="flex items-center gap-3">
+              <div class="w-8 h-8 rounded-lg bg-amber-500/20 flex items-center justify-center text-amber-400">
+                <i class="fa-solid fa-ring"></i>
+              </div>
+              <div class="text-sm font-bold">2. Ren trong (ren lỗ)</div>
+            </div>
+            <i class="fa-regular fa-circle text-slate-600"></i>
+          </button>
+
+          <button onclick="setThreadPart('assembly')" id="part-assembly" class="border border-slate-700 bg-slate-800/40 text-slate-300 hover:border-slate-500 rounded-xl p-3 text-left transition flex items-center justify-between">
+            <div class="flex items-center gap-3">
+              <div class="w-8 h-8 rounded-lg bg-emerald-500/20 flex items-center justify-center text-emerald-400">
+                <i class="fa-solid fa-compress-arrows-alt"></i>
+              </div>
+              <div class="text-sm font-bold">3. Lắp ghép ren ngoài và ren trong</div>
+            </div>
+            <i class="fa-regular fa-circle text-slate-600"></i>
+          </button>
+        </div>
+      </div>
+
+      <!-- Tùy chọn hiển thị cho Ren trong (Nguyên khối trong suốt / Cắt 1 nửa) -->
+      <div id="p1-internal-controls" class="hidden bg-slate-800/80 border border-amber-500/30 rounded-xl p-3.5">
+        <div class="text-xs font-bold text-amber-400 uppercase mb-2">
+          <i class="fa-solid fa-eye mr-1"></i>Chế độ quan sát Ren trong
+        </div>
+        <div class="grid grid-cols-2 gap-2">
+          <button onclick="setInternalViewMode('solid')" id="int-mode-solid" class="btn-option-active border border-slate-700 py-2 px-2.5 rounded-lg text-xs font-bold transition flex items-center justify-center gap-1.5">
+            <i class="fa-solid fa-cube"></i> Nguyên khối trong suốt
+          </button>
+          <button onclick="setInternalViewMode('half')" id="int-mode-half" class="border border-slate-700 bg-slate-900/60 text-slate-300 hover:border-slate-500 py-2 px-2.5 rounded-lg text-xs font-bold transition flex items-center justify-center gap-1.5">
+            <i class="fa-solid fa-circle-half-stroke"></i> Dạng cắt 1 nửa
+          </button>
+        </div>
+      </div>
+
+      <!-- Thanh điều khiển vặn ren trong Trang 1 -->
+      <div id="p1-assembly-controls" class="hidden bg-slate-800/80 border border-emerald-500/30 rounded-xl p-3.5 space-y-2.5">
+        <div class="flex justify-between items-center">
+          <span class="text-xs font-bold text-emerald-400 uppercase"><i class="fa-solid fa-screwdriver-wrench mr-1"></i>Điều khiển vặn ren</span>
+          <span id="p1-screw-percent" class="text-xs font-mono font-bold text-white">0%</span>
+        </div>
+        <input type="range" id="p1-screw-slider" min="0" max="100" value="0" oninput="updateP1Assembly(this.value)" class="w-full cursor-pointer">
+        <div class="flex gap-2">
+          <button onclick="animateP1Screw(true)" class="flex-1 bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-bold py-2 rounded-lg transition">
+            <i class="fa-solid fa-play mr-1"></i> Vặn vào
+          </button>
+          <button onclick="animateP1Screw(false)" class="flex-1 bg-slate-700 hover:bg-slate-600 text-white text-xs font-bold py-2 rounded-lg transition">
+            <i class="fa-solid fa-rotate-left mr-1"></i> Tháo ra
+          </button>
+        </div>
+        <div class="pt-1 border-t border-slate-700/80 grid grid-cols-2 gap-2">
+          <button onclick="setAssemblyCutaway(false)" id="asm-mode-solid" class="btn-option-active border border-slate-700 py-1.5 px-2 rounded-lg text-[11px] font-bold transition">
+            Lỗ trong suốt
+          </button>
+          <button onclick="setAssemblyCutaway(true)" id="asm-mode-half" class="border border-slate-700 bg-slate-900/60 text-slate-300 hover:border-slate-500 py-1.5 px-2 rounded-lg text-[11px] font-bold transition">
+            Cắt 1/2 lỗ ren
+          </button>
+        </div>
+      </div>
+    </aside>
+
+    <!-- ===================================================================== -->
+    <!-- TRANG 2: BIỂU DIỄN QUY ƯỚC REN (Cân đối 50% - 50% với khung 3D)       -->
+    <!-- ===================================================================== -->
+    <aside id="sidebar-page-2" class="hidden w-full lg:w-1/2 flex-1 max-h-[55vh] lg:max-h-full bg-slate-900 border-t lg:border-t-0 lg:border-l border-slate-800 p-4 lg:p-6 flex flex-col justify-between gap-4 overflow-y-auto z-10">
+      <div>
+        <h3 class="text-lg lg:text-xl font-bold text-white">Biểu diễn quy ước ren</h3>
+        <div class="grid grid-cols-3 gap-2.5 mt-3">
+          <button onclick="setConventionType('external')" id="conv-external" class="btn-option-active border border-slate-700 py-2.5 px-2.5 rounded-xl text-xs lg:text-sm font-bold transition">
+            Ren ngoài (nhìn thấy)
+          </button>
+          <button onclick="setConventionType('internal')" id="conv-internal" class="border border-slate-700 bg-slate-800/50 text-slate-300 py-2.5 px-2.5 rounded-xl text-xs lg:text-sm font-bold transition">
+            Ren trong (hình cắt)
+          </button>
+          <button onclick="setConventionType('hidden')" id="conv-hidden" class="border border-slate-700 bg-slate-800/50 text-slate-300 py-2.5 px-2.5 rounded-xl text-xs lg:text-sm font-bold transition">
+            Ren bị che khuất
+          </button>
+        </div>
+      </div>
+
+      <!-- Khung bản vẽ kỹ thuật 2D cân đối 50% màn hình bên phải -->
+      <div class="tech-paper flex-1 flex flex-col justify-start rounded-2xl p-3.5 lg:p-4 border-2 border-slate-700 shadow-inner relative min-h-[250px]">
+        <div class="flex justify-between items-center mb-1.5 px-1">
+          <span class="text-xs font-bold uppercase tracking-wider text-slate-600 flex items-center gap-1.5">
+            <i class="fa-solid fa-arrow-pointer text-sky-600"></i> Rê chuột lên đường nét để xem quy ước
+          </span>
+        </div>
+        <div id="conv-hover-banner" class="mx-1 mb-1 px-3.5 py-2 rounded-xl bg-slate-900/95 text-white text-xs lg:text-sm flex items-center justify-between shadow-sm">
+          <span id="conv-hover-name" class="font-bold text-amber-300">...</span>
+          <span id="conv-hover-rule" class="text-xs text-slate-300 font-medium"></span>
+        </div>
+        <div class="flex-1 flex items-start justify-center pt-1">
+          <svg id="convention-svg" viewBox="0 15 500 195" class="w-full h-56 lg:h-[300px] max-h-full"></svg>
+        </div>
+      </div>
+    </aside>
+
+    <!-- ===================================================================== -->
+    <!-- TRANG 3: KÍ HIỆU REN & CÔNG CỤ GIẢI MÃ TƯƠNG TÁC (Gọn gàng 100vh)      -->
+    <!-- ===================================================================== -->
+    <section id="workspace-page-3" class="hidden flex-1 h-full bg-slate-950 px-3 sm:px-5 lg:px-6 py-2.5 lg:py-3 overflow-y-auto z-20">
+      <div class="w-full min-h-full mx-auto flex flex-col justify-between gap-2.5 lg:gap-3">
+        
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 border-b border-slate-800 pb-1.5 shrink-0">
+          <h2 class="text-lg lg:text-xl font-extrabold text-white tracking-tight">Kí hiệu và hình dạng các loại ren</h2>
+          <span class="text-xs font-semibold text-sky-400 bg-sky-500/10 border border-sky-500/30 px-3 py-1 rounded-lg w-fit">
+            Bảng 13.1 & Quy ước ghi kí hiệu ren
+          </span>
+        </div>
+
+        <!-- BẢNG 13.1 SGK - 3 THẺ HÌNH DẠNG BIỂU DIỄN REN TRÀN RỘNG MÀN HÌNH -->
+        <div class="grid grid-cols-1 md:grid-cols-3 gap-3 lg:gap-4 shrink-0">
+          <div class="bg-slate-900 border border-slate-800 rounded-xl p-3 lg:p-3.5 hover:border-sky-500/60 transition shadow-md flex flex-col justify-between">
+            <div class="flex justify-between items-center">
+              <h3 class="text-lg lg:text-xl font-bold text-white">Ren hệ mét</h3>
+              <span class="text-2xl lg:text-3xl font-mono font-extrabold bg-sky-500/20 text-sky-400 border border-sky-500/40 px-3 py-0.5 rounded-lg">M</span>
+            </div>
+            <div class="mt-2 bg-white rounded-xl px-2 py-1.5 flex justify-center items-center shadow-inner overflow-hidden">
+              <svg viewBox="0 0 280 112" class="w-full h-24 lg:h-28">
+                <line x1="6" y1="58" x2="274" y2="58" stroke="#64748b" stroke-dasharray="8,4,2,4" stroke-width="1.4"/>
+                <path d="M12 33.3 L22 16 L32 33.3 L42 16 L52 33.3 L62 16 L72 33.3 L82 16 L92 33.3 L102 16 L112 33.3 L122 16 L132 33.3 L142 16 L152 33.3 L162 16 L172 33.3 L182 16 L192 33.3 L202 16 L212 33.3" fill="none" stroke="#0f172a" stroke-width="2.8" stroke-linejoin="round"/>
+                <path d="M12 82.7 L22 100 L32 82.7 L42 100 L52 82.7 L62 100 L72 82.7 L82 100 L92 82.7 L102 100 L112 82.7 L122 100 L132 82.7 L142 100 L152 82.7 L162 100 L172 82.7 L182 100 L192 82.7 L202 100 L212 82.7" fill="none" stroke="#0f172a" stroke-width="2.8" stroke-linejoin="round"/>
+                <path d="M192 33.3 L202 16 L212 33.3" fill="none" stroke="#dc2626" stroke-width="3.4" stroke-linejoin="round"/>
+                <path d="M198 22.9 A8 8 0 0 0 206 22.9" fill="none" stroke="#dc2626" stroke-width="1.6"/>
+                <text x="202" y="12" font-size="14" font-weight="bold" fill="#dc2626" text-anchor="middle">60°</text>
+                <line x1="234" y1="16" x2="234" y2="100" stroke="#0284c7" stroke-width="2.2"/>
+                <polygon points="234,16 230,24 238,24" fill="#0284c7"/>
+                <polygon points="234,100 230,92 238,92" fill="#0284c7"/>
+                <text x="246" y="64" font-size="18" font-weight="bold" fill="#0284c7">d</text>
+              </svg>
+            </div>
+          </div>
+
+          <div class="bg-slate-900 border border-slate-800 rounded-xl p-3 lg:p-3.5 hover:border-amber-500/60 transition shadow-md flex flex-col justify-between">
+            <div class="flex justify-between items-center">
+              <h3 class="text-lg lg:text-xl font-bold text-white">Ren vuông</h3>
+              <span class="text-2xl lg:text-3xl font-mono font-extrabold bg-amber-500/20 text-amber-400 border border-amber-500/40 px-3 py-0.5 rounded-lg">Sq</span>
+            </div>
+            <div class="mt-2 bg-white rounded-xl px-2 py-1.5 flex justify-center items-center shadow-inner overflow-hidden">
+              <svg viewBox="0 0 280 112" class="w-full h-24 lg:h-28">
+                <line x1="6" y1="58" x2="274" y2="58" stroke="#64748b" stroke-dasharray="8,4,2,4" stroke-width="1.4"/>
+                <path d="M12 33 L28 33 L28 16 L50 16 L50 33 L72 33 L72 16 L94 16 L94 33 L116 33 L116 16 L138 16 L138 33 L160 33 L160 16 L182 16 L182 33 L204 33" fill="none" stroke="#0f172a" stroke-width="2.8" stroke-linejoin="miter"/>
+                <path d="M12 83 L28 83 L28 100 L50 100 L50 83 L72 83 L72 100 L94 100 L94 83 L116 83 L116 100 L138 100 L138 83 L160 83 L160 100 L182 100 L182 83 L204 83" fill="none" stroke="#0f172a" stroke-width="2.8" stroke-linejoin="miter"/>
+                <path d="M116 16 L138 16 L138 33 L160 33 L160 16" fill="none" stroke="#dc2626" stroke-width="3.4"/>
+                <text x="138" y="12" font-size="14" font-weight="bold" fill="#dc2626" text-anchor="middle">p</text>
+                <line x1="234" y1="16" x2="234" y2="100" stroke="#0284c7" stroke-width="2.2"/>
+                <polygon points="234,16 230,24 238,24" fill="#0284c7"/>
+                <polygon points="234,100 230,92 238,92" fill="#0284c7"/>
+                <text x="246" y="64" font-size="18" font-weight="bold" fill="#0284c7">d</text>
+              </svg>
+            </div>
+          </div>
+
+          <div class="bg-slate-900 border border-slate-800 rounded-xl p-3 lg:p-3.5 hover:border-emerald-500/60 transition shadow-md flex flex-col justify-between">
+            <div class="flex justify-between items-center">
+              <h3 class="text-lg lg:text-xl font-bold text-white">Ren thang</h3>
+              <span class="text-2xl lg:text-3xl font-mono font-extrabold bg-emerald-500/20 text-emerald-400 border border-emerald-500/40 px-3 py-0.5 rounded-lg">Tr</span>
+            </div>
+            <div class="mt-2 bg-white rounded-xl px-2 py-1.5 flex justify-center items-center shadow-inner overflow-hidden">
+              <svg viewBox="0 0 280 112" class="w-full h-24 lg:h-28">
+                <line x1="6" y1="58" x2="274" y2="58" stroke="#64748b" stroke-dasharray="8,4,2,4" stroke-width="1.4"/>
+                <path d="M12 33 L24 33 L28.6 16 L46 16 L50.6 33 L68 33 L72.6 16 L90 16 L94.6 33 L112 33 L116.6 16 L134 16 L138.6 33 L156 33 L160.6 16 L178 16 L182.6 33 L204 33" fill="none" stroke="#0f172a" stroke-width="2.8" stroke-linejoin="round"/>
+                <path d="M12 83 L24 83 L28.6 100 L46 100 L50.6 83 L68 83 L72.6 100 L90 100 L94.6 83 L112 83 L116.6 100 L134 100 L138.6 83 L156 83 L160.6 100 L178 100 L182.6 83 L204 83" fill="none" stroke="#0f172a" stroke-width="2.8" stroke-linejoin="round"/>
+                <!-- Dựng góc profin: kéo dài 2 cạnh bên của rãnh ren, gặp nhau tạo góc 30° (mỗi cạnh nghiêng 15°) -->
+                <path d="M134 16 L138.6 33 M156 33 L160.6 16" fill="none" stroke="#dc2626" stroke-width="3.4" stroke-linecap="round"/>
+                <path d="M138.6 33 L147.3 65.2 L156 33" fill="none" stroke="#dc2626" stroke-width="1.3" stroke-dasharray="4,2.5"/>
+                <path d="M144.2 53.6 A12 12 0 0 1 150.4 53.6" fill="none" stroke="#dc2626" stroke-width="1.6"/>
+                <text x="157" y="74" font-size="14" font-weight="bold" fill="#dc2626">30°</text>
+                <line x1="234" y1="16" x2="234" y2="100" stroke="#0284c7" stroke-width="2.2"/>
+                <polygon points="234,16 230,24 238,24" fill="#0284c7"/>
+                <polygon points="234,100 230,92 238,92" fill="#0284c7"/>
+                <text x="246" y="64" font-size="18" font-weight="bold" fill="#0284c7">d</text>
+              </svg>
+            </div>
+          </div>
+        </div>
+
+        <!-- CÔNG CỤ LẮP GHÉP & GIẢI MÃ KÍ HIỆU REN TƯƠNG TÁC (Vừa khít phần còn lại của 100vh) -->
+        <div class="flex-1 min-h-0 bg-gradient-to-br from-slate-900 to-slate-900/70 border border-sky-500/30 rounded-2xl p-4 lg:p-5 shadow-xl flex items-center">
+          <div class="w-full grid grid-cols-1 lg:grid-cols-12 gap-4 lg:gap-6 items-stretch">
+            <div class="lg:col-span-5 flex flex-col justify-between gap-2.5">
+              <div>
+                <label class="block text-xs lg:text-sm font-bold text-slate-300 mb-1">1. Chọn dạng ren:</label>
+                <div class="grid grid-cols-3 gap-2">
+                  <button onclick="updateSymbolBuilder('type', 'M')" id="sym-type-M" class="border border-slate-700 bg-slate-800 text-slate-300 py-2 rounded-xl text-xs lg:text-sm font-bold transition">M (hệ mét)</button>
+                  <button onclick="updateSymbolBuilder('type', 'Sq')" id="sym-type-Sq" class="border border-slate-700 bg-slate-800 text-slate-300 py-2 rounded-xl text-xs lg:text-sm font-bold transition">Sq (vuông)</button>
+                  <button onclick="updateSymbolBuilder('type', 'Tr')" id="sym-type-Tr" class="btn-option-active border border-slate-700 py-2 rounded-xl text-xs lg:text-sm font-bold transition">Tr (Thang)</button>
+                </div>
+              </div>
+
+              <div class="grid grid-cols-2 gap-3">
+                <div>
+                  <label class="block text-xs lg:text-sm font-bold text-slate-300 mb-1">2. Đường kính d (mm):</label>
+                  <select id="sym-dia" onchange="updateSymbolBuilder('dia', this.value)" class="w-full bg-slate-800 border border-slate-700 rounded-xl px-3 py-1.5 lg:py-2 text-sm lg:text-base text-white font-mono font-bold">
+                    <option value="10">10</option>
+                    <option value="16">16</option>
+                    <option value="20" selected>20</option>
+                    <option value="30">30</option>
+                  </select>
+                </div>
+                <div>
+                  <label class="block text-xs lg:text-sm font-bold text-slate-300 mb-1">3. Bước ren p (mm):</label>
+                  <select id="sym-pitch" onchange="updateSymbolBuilder('pitch', this.value)" class="w-full bg-slate-800 border border-slate-700 rounded-xl px-3 py-1.5 lg:py-2 text-sm lg:text-base text-white font-mono font-bold">
+                    <option value="1">1</option>
+                    <option value="1.5">1.5</option>
+                    <option value="2" selected>2</option>
+                    <option value="2.5">2.5</option>
+                  </select>
+                </div>
+              </div>
+
+              <div>
+                <label class="block text-xs lg:text-sm font-bold text-slate-300 mb-1">4. Hướng xoắn:</label>
+                <div class="grid grid-cols-2 gap-2">
+                  <button onclick="updateSymbolBuilder('hand', 'RH')" id="sym-hand-RH" class="border border-slate-700 bg-slate-800 text-slate-300 py-2 rounded-xl text-xs lg:text-sm font-bold transition">Xoắn phải (không ghi)</button>
+                  <button onclick="updateSymbolBuilder('hand', 'LH')" id="sym-hand-LH" class="btn-option-active border border-slate-700 py-2 rounded-xl text-xs lg:text-sm font-bold transition">Xoắn trái (ghi LH)</button>
+                </div>
+              </div>
+            </div>
+
+            <div class="lg:col-span-7 bg-slate-950 border border-slate-800 rounded-2xl p-4 lg:p-5 flex flex-col items-center justify-between text-center">
+              <div class="text-xs font-bold uppercase tracking-wider text-slate-400">Kí hiệu quy ước trên bản vẽ</div>
+
+              <div class="flex flex-wrap items-center justify-center gap-2.5 text-3xl sm:text-4xl lg:text-5xl font-mono font-extrabold my-2">
+                <span id="disp-type" class="px-3.5 py-1.5 rounded-xl bg-sky-500/20 text-sky-400 border border-sky-500/40">Tr</span>
+                <span id="disp-dia" class="px-3.5 py-1.5 rounded-xl bg-amber-500/20 text-amber-400 border border-amber-500/40">20</span>
+                <span class="text-slate-500">×</span>
+                <span id="disp-pitch" class="px-3.5 py-1.5 rounded-xl bg-emerald-500/20 text-emerald-400 border border-emerald-500/40">2</span>
+                <span id="disp-hand" class="px-3.5 py-1.5 rounded-xl bg-rose-500/20 text-rose-400 border border-rose-500/40">LH</span>
+              </div>
+
+              <div id="disp-breakdown" class="grid grid-cols-2 sm:grid-cols-4 gap-2.5 w-full mt-2 text-left">
+                <div class="bg-slate-900 p-2.5 lg:p-3 rounded-xl border-l-4 border-sky-400">
+                  <div class="text-[11px] lg:text-xs text-slate-400">Dạng ren</div>
+                  <div id="desc-type" class="text-xs lg:text-sm font-bold text-white mt-0.5">Ren thang (30°)</div>
+                </div>
+                <div class="bg-slate-900 p-2.5 lg:p-3 rounded-xl border-l-4 border-amber-400">
+                  <div class="text-[11px] lg:text-xs text-slate-400">Đường kính d</div>
+                  <div id="desc-dia" class="text-xs lg:text-sm font-bold text-white mt-0.5">20 mm</div>
+                </div>
+                <div class="bg-slate-900 p-2.5 lg:p-3 rounded-xl border-l-4 border-emerald-400">
+                  <div class="text-[11px] lg:text-xs text-slate-400">Bước ren p</div>
+                  <div id="desc-pitch" class="text-xs lg:text-sm font-bold text-white mt-0.5">2 mm</div>
+                </div>
+                <div class="bg-slate-900 p-2.5 lg:p-3 rounded-xl border-l-4 border-rose-400">
+                  <div class="text-[11px] lg:text-xs text-slate-400">Hướng xoắn</div>
+                  <div id="desc-hand" class="text-xs lg:text-sm font-bold text-white mt-0.5">Xoắn trái (LH)</div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+      </div>
+    </section>
+
+    <!-- ===================================================================== -->
+    <!-- TRANG 4: BIỂU DIỄN MỐI GHÉP REN (Cân đối 50% - 50% với khung 3D)       -->
+    <!-- ===================================================================== -->
+    <aside id="sidebar-page-4" class="hidden w-full lg:w-1/2 flex-1 max-h-[56vh] lg:max-h-full bg-slate-900 border-t lg:border-t-0 lg:border-l border-slate-800 p-4 lg:p-6 flex flex-col justify-between gap-4 overflow-y-auto z-10">
+      <div class="flex items-center justify-between shrink-0">
+        <h3 class="text-lg lg:text-xl font-bold text-white">Lắp ghép ren trong và ren ngoài</h3>
+      </div>
+
+      <!-- Bản vẽ 2D đồng bộ thời gian thực đặt phía trên ngang tầm khung 3D bên trái -->
+      <div class="tech-paper flex-1 flex flex-col justify-between rounded-2xl p-3.5 lg:p-4 border-2 border-slate-700 shadow-inner min-h-[240px]">
+        <div class="flex justify-between items-center mb-1.5 px-1">
+          <span class="text-xs font-bold uppercase text-slate-600">Hình cắt mối ghép ren</span>
+          <span class="text-xs font-mono font-bold text-emerald-700 bg-emerald-100 px-2.5 py-0.5 rounded">Quy ước: Ưu tiên vẽ ren trục</span>
+        </div>
+        <div class="flex-1 flex items-center justify-center">
+          <svg id="assembly-2d-svg" viewBox="0 0 420 175" class="w-full h-56 lg:h-[290px] max-h-full"></svg>
+        </div>
+      </div>
+
+      <!-- Điều khiển lắp ghép chuyển xuống dưới -->
+      <div class="bg-slate-950 border border-slate-800 rounded-xl p-3.5 lg:p-4 space-y-3 shrink-0">
+        <div class="flex justify-between items-center">
+          <span class="text-xs lg:text-sm font-bold text-white">Tiến trình lắp ghép:</span>
+          <span id="p4-status-badge" class="text-xs font-bold px-3 py-1 rounded-full bg-amber-500/20 text-amber-400">a) Chưa ăn khớp</span>
+        </div>
+        
+        <input type="range" id="p4-assembly-slider" min="0" max="100" value="0" oninput="updateP4Assembly(this.value)" class="w-full cursor-pointer">
+        
+        <div class="flex gap-2.5">
+          <button onclick="animateP4(true)" class="flex-1 bg-sky-600 hover:bg-sky-500 text-white text-xs lg:text-sm font-bold py-2.5 rounded-xl transition shadow-lg shadow-sky-600/20">
+            <i class="fa-solid fa-play mr-1.5"></i> Tự động lắp ghép
+          </button>
+          <button onclick="animateP4(false)" class="px-5 bg-slate-800 hover:bg-slate-700 text-slate-200 text-xs lg:text-sm font-bold py-2.5 rounded-xl transition">
+            <i class="fa-solid fa-rotate-left mr-1"></i> Đặt lại
+          </button>
+        </div>
+        <div class="grid grid-cols-2 gap-2 pt-1 border-t border-slate-800">
+          <button onclick="setAssemblyCutaway(false)" id="p4-asm-solid" class="btn-option-active border border-slate-700 py-1.5 px-2.5 rounded-lg text-xs font-bold transition">
+            Lỗ ren trong suốt
+          </button>
+          <button onclick="setAssemblyCutaway(true)" id="p4-asm-half" class="border border-slate-700 bg-slate-900 text-slate-300 hover:border-slate-500 py-1.5 px-2.5 rounded-lg text-xs font-bold transition">
+            Cắt 1/2 thấy ăn khớp
+          </button>
+        </div>
+      </div>
+    </aside>
+
+  </main>
+
+  <script type="module">
+    import * as THREE from 'three';
+    import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+
+    // =========================================================================
+    // QUẢN LÝ TRẠNG THÁI & KHỞI TẠO CẢNH THREE.JS
+    // =========================================================================
+    const state = {
+      currentPage: 1,
+      profile: 'M',
+      part: 'external',
+      internalMode: 'solid',
+      assemblyHalfCut: false,
+      p1Progress: 0,
+      p1AnimId: null,
+      convType: 'external',
+      p4Progress: 0,
+      p4AnimId: null,
+      wireframe: false
+    };
+
+    const container = document.getElementById('three-container');
+    const scene = new THREE.Scene();
+
+    const camera = new THREE.PerspectiveCamera(38, (container.clientWidth || 800) / (container.clientHeight || 600), 0.1, 100);
+    camera.position.set(2.4, 2.0, 8.0);
+
+    const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true });
+    renderer.setSize(container.clientWidth || 800, container.clientHeight || 600);
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+    renderer.toneMapping = THREE.ACESFilmicToneMapping;
+    renderer.toneMappingExposure = 1.2;
+    container.appendChild(renderer.domElement);
+
+    const controls = new OrbitControls(camera, renderer.domElement);
+    controls.enableDamping = true;
+    controls.dampingFactor = 0.07;
+    controls.minDistance = 3;
+    controls.maxDistance = 18;
+
+    // Bản đồ môi trường ánh kim giúp bề mặt sắt, thép phản chiếu chân thực
+    function createStudioEnvMap() {
+      const pmremGenerator = new THREE.PMREMGenerator(renderer);
+      const envScene = new THREE.Scene();
+      envScene.background = new THREE.Color(0x1e293b);
+
+      const lightStrip1 = new THREE.Mesh(
+        new THREE.PlaneGeometry(20, 4),
+        new THREE.MeshBasicMaterial({ color: 0xffffff, side: THREE.DoubleSide })
+      );
+      lightStrip1.position.set(0, 10, 5);
+      lightStrip1.rotation.x = Math.PI / 3;
+      envScene.add(lightStrip1);
+
+      const lightStrip2 = new THREE.Mesh(
+        new THREE.PlaneGeometry(20, 3),
+        new THREE.MeshBasicMaterial({ color: 0xbae6fd, side: THREE.DoubleSide })
+      );
+      lightStrip2.position.set(-10, -4, -6);
+      lightStrip2.lookAt(0, 0, 0);
+      envScene.add(lightStrip2);
+
+      const envRT = pmremGenerator.fromScene(envScene);
+      pmremGenerator.dispose();
+      return envRT.texture;
+    }
+    scene.environment = createStudioEnvMap();
+
+    // Hệ thống chiếu sáng cơ khí
+    const ambientLight = new THREE.AmbientLight(0xffffff, 0.75);
+    scene.add(ambientLight);
+
+    const dirLight1 = new THREE.DirectionalLight(0xffffff, 2.0);
+    dirLight1.position.set(6, 10, 8);
+    scene.add(dirLight1);
+
+    const dirLight2 = new THREE.DirectionalLight(0xe2e8f0, 1.1);
+    dirLight2.position.set(-8, -3, 6);
+    scene.add(dirLight2);
+
+    const rimLight = new THREE.DirectionalLight(0x94a3b8, 0.9);
+    rimLight.position.set(0, 6, -8);
+    scene.add(rimLight);
+
+
+    // Vật liệu sắt, thép cơ khí
+    const matExternal = new THREE.MeshStandardMaterial({
+      color: 0xcbd5e1,
+      metalness: 0.88,
+      roughness: 0.24,
+      side: THREE.DoubleSide
+    });
+
+    const matExternalCrest = new THREE.MeshStandardMaterial({
+      color: 0xdbeafe,
+      metalness: 0.9,
+      roughness: 0.2,
+      side: THREE.DoubleSide
+    });
+
+    const matInternal = new THREE.MeshStandardMaterial({
+      color: 0x64748b,
+      metalness: 0.85,
+      roughness: 0.32,
+      side: THREE.DoubleSide
+    });
+
+    const matInternalTransparent = new THREE.MeshPhysicalMaterial({
+      color: 0x94a3b8,
+      metalness: 0.45,
+      roughness: 0.15,
+      transparent: true,
+      opacity: 0.36,
+      depthWrite: false,
+      side: THREE.DoubleSide
+    });
+
+    const matCutFace = new THREE.MeshStandardMaterial({
+      color: 0xe2e8f0,
+      metalness: 0.65,
+      roughness: 0.4,
+      side: THREE.DoubleSide
+    });
+
+    const modelGroup = new THREE.Group();
+    scene.add(modelGroup);
+
+    let activeBoltGroup = null;
+    let activeNutGroup = null;
+
+    // =========================================================================
+    // TẠO HÌNH HỌC PROFIN REN 3D XOẮN ỐC THỰC TẾ (M, Sq, Tr)
+    // =========================================================================
+    // Profin ren viết theo pha u trong 1 bước ren (h = 0: chân ren trục, h = 1: đỉnh ren trục):
+    //  - M : tam giác đều, góc profin 60° (chiều sâu ren ≈ 0.83p)
+    //  - Tr: hình thang cân, góc profin 30° (chiều sâu ren = p/2)
+    //  - Sq: hình vuông, cạnh bên vuông góc với trục (chiều sâu ren = p/2)
+    // Mỗi profin chừa khe hở nhỏ để ren trục - ren lỗ ăn khớp không chồng lấn.
+    const THREAD_PROFILES = {
+      M:  [[0, 0], [0.015, 0], [0.495, 1], [0.505, 1], [0.985, 0], [1, 0]],
+      Tr: [[0, 0], [0.196, 0], [0.33, 1], [0.67, 1], [0.804, 0], [1, 0]],
+      Sq: [[0, 0], [0.27, 0], [0.27, 1], [0.73, 1], [0.73, 0], [1, 0]]
+    };
+    // Bước ren: ren thang, ren vuông dùng bước lớn hơn ren hệ mét (đúng thực tế, ví dụ M20 bước 2,5 – Tr20 bước 4)
+    // → răng to hơn, thấy rõ khác biệt hình thang (cạnh bên nghiêng 15°) và hình vuông (cạnh bên thẳng đứng)
+    const THREAD_PITCH = { M: 0.32, Tr: 0.48, Sq: 0.48 };
+    const THREAD_DEPTH = { M: 0.266, Tr: 0.24, Sq: 0.24 };  // M ≈ 0,83p (tam giác đều); Tr, Sq = p/2
+
+    function getProfileOffset(profileType, u) {
+      const pts = THREAD_PROFILES[profileType] || THREAD_PROFILES.Tr;
+      for (let k = 0; k < pts.length - 1; k++) {
+        const [u0, h0] = pts[k], [u1, h1] = pts[k + 1];
+        if (u1 > u0 && u >= u0 && u < u1) return h0 + (h1 - h0) * (u - u0) / (u1 - u0);
+      }
+      return pts[pts.length - 1][1];
+    }
+
+    function threadRadiusAt(profileType, radiusMajor, depth, pitch, isInternal, x, theta) {
+      const phase = ((x / pitch) - (theta / (Math.PI * 2))) % 1;
+      const u = phase < 0 ? phase + 1 : phase;
+      const h = getProfileOffset(profileType, u);
+      return isInternal ? (radiusMajor - h * depth) : (radiusMajor - depth + h * depth);
+    }
+
+    // Lưới bám theo đường xoắn ốc: mỗi hàng giữ nguyên pha u và đặt đúng tại điểm gãy của profin
+    // → đỉnh ren, chân ren, cạnh bên là những đường xoắn liền, sắc nét (không răng cưa, không loang lổ)
+    function buildHelixStrips(profileType, length, pitch, phi0, phi1) {
+      const pts = THREAD_PROFILES[profileType] || THREAD_PROFILES.Tr;
+      const strips = [];
+      const kMin = Math.floor(-phi1) - 1;
+      const kMax = Math.ceil(length / pitch - phi0) + 1;
+      for (let k = kMin; k <= kMax; k++) {
+        for (let m = 0; m < pts.length - 1; m++) {
+          const [u0, h0] = pts[m], [u1, h1] = pts[m + 1];
+          const xMin = pitch * (k + u0 + phi0), xMax = pitch * (k + u1 + phi1);
+          if (xMax < 0 || xMin > length) continue;
+          const n = Math.max(1, Math.ceil((u1 - u0) / 0.12));
+          const rows = [];
+          for (let q = 0; q <= n; q++) {
+            const t = q / n;
+            rows.push({ s: k + u0 + (u1 - u0) * t, h: h0 + (h1 - h0) * t });
+          }
+          strips.push(rows);
+        }
+      }
+      return strips;
+    }
+
+    // Một điểm trên mặt ren: x = p·(s + θ/2π); phần vượt ra ngoài [0, length] được cắt phẳng ở mặt đầu.
+    // chamferLen > 0: vát mép 45° ở đầu trục, ren chạy thẳng vào mặt vát (không còn gờ thừa).
+    function helixRowPoint(profileType, radiusMajor, depth, length, pitch, isInternal, row, theta, chamferLen = 0) {
+      let x = pitch * (row.s + theta / (Math.PI * 2));
+      let r;
+      if (x < 0 || x > length) {
+        x = Math.min(length, Math.max(0, x));
+        r = threadRadiusAt(profileType, radiusMajor, depth, pitch, isInternal, x, theta);
+      } else {
+        r = isInternal ? (radiusMajor - row.h * depth) : (radiusMajor - depth + row.h * depth);
+      }
+      if (chamferLen > 0) r = Math.min(r, radiusMajor - depth + (length - x) * (depth / chamferLen));
+      return [x, r];
+    }
+
+    function endRingRadius(profileType, radiusMajor, depth, length, pitch, isInternal, x, theta, chamferLen = 0) {
+      let r = threadRadiusAt(profileType, radiusMajor, depth, pitch, isInternal, x, theta);
+      if (chamferLen > 0) r = Math.min(r, radiusMajor - depth + (length - x) * (depth / chamferLen));
+      return r;
+    }
+
+    function createHelicalThreadGeometry(profileType, radiusMajor, depth, length, pitch, isInternal = false, phiStart = 0, phiLength = Math.PI * 2, chamferLen = 0) {
+      const outerR = radiusMajor + 0.75;
+      const radialSegments = Math.max(12, Math.round(64 * (phiLength / (Math.PI * 2))));
+      const ringStride = radialSegments + 1;
+      const thetaAt = j => phiStart + (j / radialSegments) * phiLength;
+      const positions = [];
+      const indices = [];
+
+      // 1. Mặt ren xoắn ốc
+      const strips = buildHelixStrips(profileType, length, pitch, phiStart / (Math.PI * 2), (phiStart + phiLength) / (Math.PI * 2));
+      strips.forEach(rows => {
+        const base = positions.length / 3;
+        rows.forEach(row => {
+          for (let j = 0; j <= radialSegments; j++) {
+            const theta = thetaAt(j);
+            const [x, r] = helixRowPoint(profileType, radiusMajor, depth, length, pitch, isInternal, row, theta, chamferLen);
+            positions.push(x, r * Math.cos(theta), r * Math.sin(theta));
+          }
+        });
+        for (let i = 0; i < rows.length - 1; i++) {
+          for (let j = 0; j < radialSegments; j++) {
+            const a = base + i * ringStride + j;
+            const b = base + (i + 1) * ringStride + j;
+            const c = b + 1;
+            const d = a + 1;
+            if (!isInternal) indices.push(a, d, b, b, d, c);
+            else indices.push(a, b, d, b, c, d);
+          }
+        }
+      });
+
+      const ring = (x, radiusFn) => {
+        const start = positions.length / 3;
+        for (let j = 0; j <= radialSegments; j++) {
+          const theta = thetaAt(j);
+          const r = radiusFn(theta);
+          positions.push(x, r * Math.cos(theta), r * Math.sin(theta));
+        }
+        return start;
+      };
+      const threadEnd = (x) => (theta) => endRingRadius(profileType, radiusMajor, depth, length, pitch, isInternal, x, theta, chamferLen);
+
+      if (!isInternal) {
+        // 2. Hai mặt đầu của đoạn ren trục
+        [0, length].forEach((xEnd, e) => {
+          const ringStart = ring(xEnd, threadEnd(xEnd));
+          const center = positions.length / 3;
+          positions.push(xEnd, 0, 0);
+          for (let j = 0; j < radialSegments; j++) {
+            if (e === 0) indices.push(center, ringStart + j + 1, ringStart + j);
+            else indices.push(center, ringStart + j, ringStart + j + 1);
+          }
+        });
+      } else {
+        // 2. Mặt trụ ngoài của khối (thẳng nên chỉ cần 2 vòng)
+        const o0 = ring(0, () => outerR), o1 = ring(length, () => outerR);
+        for (let j = 0; j < radialSegments; j++) {
+          const a = o0 + j, b = o1 + j, c = o1 + j + 1, d = o0 + j + 1;
+          indices.push(a, d, b, b, d, c);
+        }
+        // 3. Hai mặt đầu hình vành khăn (đỉnh riêng để cạnh mép sắc nét)
+        const i0 = ring(0, threadEnd(0)), e0 = ring(0, () => outerR);
+        const i1 = ring(length, threadEnd(length)), e1 = ring(length, () => outerR);
+        for (let j = 0; j < radialSegments; j++) {
+          indices.push(i0 + j, i0 + j + 1, e0 + j, i0 + j + 1, e0 + j + 1, e0 + j);
+          indices.push(i1 + j, e1 + j, i1 + j + 1, i1 + j + 1, e1 + j, e1 + j + 1);
+        }
+      }
+
+      const geo = new THREE.BufferGeometry();
+      geo.setAttribute('position', new THREE.Float32BufferAttribute(positions, 3));
+      geo.setIndex(indices);
+      geo.computeVertexNormals();
+      return geo;
+    }
+
+    function createExternalBolt(profileType = 'M', threadLen = 3.2) {
+      const group = new THREE.Group();
+
+      const shankLen = 0.85;
+      const shankGeo = new THREE.CylinderGeometry(0.95, 0.95, shankLen, 64);
+      shankGeo.rotateZ(Math.PI / 2);
+      const shankMesh = new THREE.Mesh(shankGeo, matExternal);
+      shankMesh.position.x = shankLen / 2;
+      group.add(shankMesh);
+
+      const capGeo = new THREE.CircleGeometry(0.95, 64);
+      capGeo.rotateY(-Math.PI / 2);
+      const capMesh = new THREE.Mesh(capGeo, matExternal);
+      capMesh.position.x = 0;
+      group.add(capMesh);
+
+      const pitch = THREAD_PITCH[profileType] || 0.32;
+      const depth = THREAD_DEPTH[profileType] || 0.16;
+      const tipLen = 0.16;
+      // Ren chạy liền tới đầu trục; mặt vát 45° ở đầu trục cắt thẳng vào ren (tổng chiều dài giữ nguyên)
+      const helicalGeo = createHelicalThreadGeometry(profileType, 0.95, depth, threadLen + tipLen, pitch, false, 0, Math.PI * 2, depth);
+      const threadMesh = new THREE.Mesh(helicalGeo, matExternalCrest);
+      threadMesh.position.x = shankLen;
+      group.add(threadMesh);
+
+      return group;
+    }
+
+    // =========================================================================
+    // LỖ REN (REN TRONG) TRONG KHỐI TRỤ – dùng chung cho Trang 1, 2, 4
+    //  threadLen < length : sau đoạn ren là lỗ trơn đường kính D1 → có vai "giới hạn ren"
+    //  drillDepth         : lỗ tịt – lỗ khoan dừng lại, đáy côn 120°, phần còn lại là vật liệu đặc
+    //  chamferLen > 0     : vát mép miệng lỗ 45° (từ D ở mặt đầu xuống D1)
+    // =========================================================================
+    function holeThreadPoint(profileType, radiusMajor, depth, threadLen, pitch, row, theta, chamferLen) {
+      let x = pitch * (row.s + theta / (Math.PI * 2));
+      let r;
+      if (x < 0 || x > threadLen) {
+        x = Math.min(threadLen, Math.max(0, x));
+        r = threadRadiusAt(profileType, radiusMajor, depth, pitch, true, x, theta);
+      } else {
+        r = radiusMajor - row.h * depth;
+      }
+      if (chamferLen > 0) r = Math.max(r, radiusMajor - x * (depth / chamferLen));
+      return [x, r];
+    }
+
+    function holeEdgeRadius(profileType, radiusMajor, depth, pitch, x, theta, chamferLen) {
+      let r = threadRadiusAt(profileType, radiusMajor, depth, pitch, true, x, theta);
+      if (chamferLen > 0) r = Math.max(r, radiusMajor - x * (depth / chamferLen));
+      return r;
+    }
+
+    function holeOptions(radiusMajor, length, opts) {
+      const o = Object.assign({ threadLen: length, chamferLen: 0, drillDepth: null, outerR: radiusMajor + 0.75 }, opts || {});
+      o.threadLen = Math.min(o.threadLen, length);
+      o.boreEnd = o.drillDepth === null ? length : o.drillDepth;
+      o.hasBore = o.drillDepth !== null || o.threadLen < length - 1e-6;
+      return o;
+    }
+
+    function createHoleGeometry(profileType, radiusMajor, depth, length, pitch, phiStart, phiLength, opts) {
+      const o = holeOptions(radiusMajor, length, opts);
+      const rMin = radiusMajor - depth;
+      const apexX = o.drillDepth === null ? null : o.drillDepth + rMin / Math.tan(Math.PI / 3);
+      const radialSegments = Math.max(12, Math.round(64 * (phiLength / (Math.PI * 2))));
+      const ringStride = radialSegments + 1;
+      const thetaAt = j => phiStart + (j / radialSegments) * phiLength;
+      const positions = [];
+      const indices = [];
+
+      const ring = (x, rFn) => {
+        const start = positions.length / 3;
+        for (let j = 0; j <= radialSegments; j++) {
+          const theta = thetaAt(j);
+          const r = rFn(theta);
+          positions.push(x, r * Math.cos(theta), r * Math.sin(theta));
+        }
+        return start;
+      };
+      // Nối 2 vòng thành dải mặt; flip đảo chiều pháp tuyến
+      const band = (r0, r1, flip) => {
+        for (let j = 0; j < radialSegments; j++) {
+          const a = r0 + j, b = r1 + j, c = r1 + j + 1, d = r0 + j + 1;
+          if (flip) indices.push(a, b, d, b, c, d);
+          else indices.push(a, d, b, b, d, c);
+        }
+      };
+      const edge = x => theta => holeEdgeRadius(profileType, radiusMajor, depth, pitch, x, theta, o.chamferLen);
+
+      // 1. Mặt ren xoắn ốc (lưới bám đường xoắn)
+      buildHelixStrips(profileType, o.threadLen, pitch, phiStart / (Math.PI * 2), (phiStart + phiLength) / (Math.PI * 2)).forEach(rows => {
+        const base = positions.length / 3;
+        rows.forEach(row => {
+          for (let j = 0; j <= radialSegments; j++) {
+            const theta = thetaAt(j);
+            const [x, r] = holeThreadPoint(profileType, radiusMajor, depth, o.threadLen, pitch, row, theta, o.chamferLen);
+            positions.push(x, r * Math.cos(theta), r * Math.sin(theta));
+          }
+        });
+        for (let i = 0; i < rows.length - 1; i++) {
+          for (let j = 0; j < radialSegments; j++) {
+            const a = base + i * ringStride + j;
+            const b = a + ringStride;
+            indices.push(a, b, a + 1, b, b + 1, a + 1);
+          }
+        }
+      });
+
+      // 2. Vai cuối đoạn ren + lỗ trơn D1 (+ đáy côn 120° nếu là lỗ tịt)
+      if (o.hasBore) {
+        band(ring(o.threadLen, () => rMin), ring(o.threadLen, edge(o.threadLen)), false);
+        band(ring(o.threadLen, () => rMin), ring(o.boreEnd, () => rMin), true);
+        if (apexX !== null) band(ring(o.boreEnd, () => rMin), ring(apexX, () => 0), true);
+      }
+
+      // 3. Mặt trụ ngoài
+      band(ring(0, () => o.outerR), ring(length, () => o.outerR), false);
+
+      // 4. Mặt đầu phía miệng lỗ (x = 0)
+      band(ring(0, edge(0)), ring(0, () => o.outerR), false);
+
+      // 5. Mặt đầu phía cuối (x = length): vành khăn nếu lỗ thông, mặt kín nếu lỗ tịt
+      if (o.drillDepth === null) {
+        const innerEnd = o.hasBore ? (() => rMin) : edge(length);
+        band(ring(length, innerEnd), ring(length, () => o.outerR), true);
+      } else {
+        const rim = ring(length, () => o.outerR);
+        const center = positions.length / 3;
+        positions.push(length, 0, 0);
+        for (let j = 0; j < radialSegments; j++) indices.push(center, rim + j, rim + j + 1);
+      }
+
+      const geo = new THREE.BufferGeometry();
+      geo.setAttribute('position', new THREE.Float32BufferAttribute(positions, 3));
+      geo.setIndex(indices);
+      geo.computeVertexNormals();
+      return geo;
+    }
+
+    // Mặt cắt (mặt phẳng chứa trục) của khối có lỗ ren: mép trong bám đúng profin ren, lỗ trơn, đáy côn
+    function createCutFaceGeometry(profileType, radiusMajor, depth, length, pitch, theta, opts) {
+      const o = holeOptions(radiusMajor, length, opts);
+      const rMin = radiusMajor - depth;
+      const c = Math.cos(theta), s = Math.sin(theta);
+      const positions = [];
+      const indices = [];
+      const quad = (x0, r0, x1, r1) => {
+        const b = positions.length / 3;
+        positions.push(x0, r0 * c, r0 * s, x0, o.outerR * c, o.outerR * s, x1, r1 * c, r1 * s, x1, o.outerR * c, o.outerR * s);
+        indices.push(b, b + 2, b + 1, b + 1, b + 2, b + 3);
+      };
+      const f = theta / (Math.PI * 2);
+      buildHelixStrips(profileType, o.threadLen, pitch, f, f).forEach(rows => {
+        let prev = null;
+        rows.forEach(row => {
+          const pt = holeThreadPoint(profileType, radiusMajor, depth, o.threadLen, pitch, row, theta, o.chamferLen);
+          if (prev) quad(prev[0], prev[1], pt[0], pt[1]);
+          prev = pt;
+        });
+      });
+      if (o.hasBore) {
+        quad(o.threadLen, rMin, o.boreEnd, rMin);
+        if (o.drillDepth !== null) {
+          const apexX = o.drillDepth + rMin / Math.tan(Math.PI / 3);
+          quad(o.boreEnd, rMin, apexX, 0);
+          quad(apexX, 0, length, 0);
+        }
+      }
+      const geo = new THREE.BufferGeometry();
+      geo.setAttribute('position', new THREE.Float32BufferAttribute(positions, 3));
+      geo.setIndex(indices);
+      geo.computeVertexNormals();
+      return geo;
+    }
+
+    function createInternalNut(profileType = 'M', nutLen = 2.6, cutawayAngle = Math.PI * 1.45, phiStart = Math.PI * 0.3, holeOpts = {}) {
+      const group = new THREE.Group();
+      const pitch = THREAD_PITCH[profileType] || 0.32;
+      const depth = THREAD_DEPTH[profileType] || 0.16;
+      const geo = createHoleGeometry(profileType, 0.955, depth, nutLen, pitch, phiStart, cutawayAngle, holeOpts);
+      const nutMesh = new THREE.Mesh(geo, matInternal);
+      group.add(nutMesh);
+
+      if (cutawayAngle < Math.PI * 1.99) {
+        // Hai mặt cắt có mép trong là profin ren (thấy rõ răng ren, giới hạn ren, lỗ trơn)
+        [phiStart, phiStart + cutawayAngle].forEach(theta => {
+          const wall = new THREE.Mesh(createCutFaceGeometry(profileType, 0.955, depth, nutLen, pitch, theta, holeOpts), matCutFace);
+          group.add(wall);
+        });
+      }
+
+      return group;
+    }
+
+    // Cắt 1/2 theo mặt phẳng song song mặt phẳng chiếu đứng: bỏ nửa trước (z > 0), giữ nửa sau
+    // → bấm "Nhìn thẳng (chiếu đứng)" sẽ thấy đúng hình cắt như bản vẽ 2D
+    const HALF_CUT_START = Math.PI;
+
+    // Đặt trục ren để đầu có ren quay sang TRÁI, khớp với bản vẽ ren ngoài ở Trang 2 và hướng chiếu cạnh (từ trái sang)
+    function placeBoltThreadLeft(boltGroup, totalLen = 4.21) {
+      boltGroup.rotation.y = Math.PI;
+      boltGroup.position.x = totalLen / 2; // căn giữa gốc tọa độ
+    }
+
+    // Kích thước mô hình 3D Trang 2 & 4 lấy theo đúng tỉ lệ bản vẽ 2D bên cạnh
+    // (Trang 2 – ren trong: 1 px bản vẽ = 0.955 / 41 đơn vị 3D; D = 82 px ↔ 2 × 0.955)
+    const PX = 0.955 / 41;
+    const PAGE2_HOLE = {                      // Ren trong – hình cắt: lỗ thông, vát mép miệng, ren dài 127 px, khối dài 182 px, Ø128 px
+      length: 182 * PX, threadLen: 127 * PX, outerR: 64 * PX
+    };
+    const PAGE2_HIDDEN = {                    // Ren che khuất: lỗ tịt mở ở mặt phải, ren dài 115 px, khoan sâu 140 px, khối dài 190 px
+      length: 190 * PX, threadLen: 115 * PX, drillDepth: 140 * PX, outerR: 64 * PX
+    };
+    const PAGE2_BOLT_THREAD = 135 * (0.95 / 54) - 0.16; // Ren ngoài: đoạn ren (kể cả vát) dài 135 px với d = 108 px
+    const PAGE4_NUT_THREAD = 2.6 * 130 / 150;           // Mối ghép: ren lỗ dài 130/150 chiều dài khối, phần còn lại là lỗ trơn
+
+    // =========================================================================
+    // CẬP NHẬT MÔ HÌNH 3D THEO TRANG & CHẾ ĐỘ (Căn chính giữa tâm 0,0,0)
+    // =========================================================================
+    function rebuildScene() {
+      while (modelGroup.children.length > 0) {
+        const child = modelGroup.children[0];
+        // Giải phóng hình học cũ (tránh tràn bộ nhớ GPU khi bấm đổi chế độ nhiều lần); vật liệu dùng chung nên giữ lại
+        child.traverse(obj => { if (obj.geometry) obj.geometry.dispose(); });
+        modelGroup.remove(child);
+      }
+      activeBoltGroup = null;
+      activeNutGroup = null;
+      modelGroup.scale.set(1, 1, 1);
+      modelGroup.position.set(0, 0, 0);
+
+      if (state.currentPage === 1) {
+        if (state.part === 'external') {
+          activeBoltGroup = createExternalBolt(state.profile, 3.2);
+          // Tổng chiều dài trục = 0.85 (thân) + 3.2 (ren) + 0.16 (vát) = 4.21 -> căn giữa, đầu ren quay sang trái
+          placeBoltThreadLeft(activeBoltGroup);
+          modelGroup.add(activeBoltGroup);
+        } else if (state.part === 'internal') {
+          if (state.internalMode === 'solid') {
+            activeNutGroup = createInternalNut(state.profile, 2.8, Math.PI * 2);
+            activeNutGroup.children[0].material = matInternalTransparent;
+          } else {
+            activeNutGroup = createInternalNut(state.profile, 2.8, Math.PI, HALF_CUT_START);
+          }
+          // Chiều dài lỗ ren = 2.8 -> tâm tại -1.4
+          activeNutGroup.position.x = -1.4;
+          modelGroup.add(activeNutGroup);
+        } else if (state.part === 'assembly') {
+          activeBoltGroup = createExternalBolt(state.profile, 2.2);
+          activeNutGroup = state.assemblyHalfCut
+            ? createInternalNut(state.profile, 2.6, Math.PI, HALF_CUT_START)
+            : createInternalNut(state.profile, 2.6, Math.PI * 2);
+          if (!state.assemblyHalfCut) {
+            activeNutGroup.children[0].material = matInternalTransparent;
+          }
+          activeBoltGroup.renderOrder = 1;
+          activeNutGroup.renderOrder = 2;
+          modelGroup.scale.set(0.84, 0.84, 0.84);
+          modelGroup.add(activeBoltGroup);
+          modelGroup.add(activeNutGroup);
+          updateP1Assembly(state.p1Progress);
+        }
+      } else if (state.currentPage === 2) {
+        // Mô hình 3D dựng đúng cấu tạo & tỉ lệ của bản vẽ 2D bên cạnh
+        if (state.convType === 'external') {
+          // Trục: đầu vát + đoạn ren + giới hạn ren + thân trục
+          activeBoltGroup = createExternalBolt('M', PAGE2_BOLT_THREAD);
+          placeBoltThreadLeft(activeBoltGroup, 0.85 + PAGE2_BOLT_THREAD + 0.16);
+          modelGroup.add(activeBoltGroup);
+        } else if (state.convType === 'internal') {
+          // Lỗ thông: vát mép miệng lỗ (bên trái) + đoạn ren + giới hạn ren + lỗ trơn; cắt bỏ nửa trước
+          activeNutGroup = createInternalNut('M', PAGE2_HOLE.length, Math.PI, HALF_CUT_START, {
+            threadLen: PAGE2_HOLE.threadLen, chamferLen: THREAD_DEPTH.M, outerR: PAGE2_HOLE.outerR
+          });
+          activeNutGroup.position.x = -PAGE2_HOLE.length / 2;
+          modelGroup.add(activeNutGroup);
+        } else if (state.convType === 'hidden') {
+          // Lỗ ren tịt mở ở mặt PHẢI, nằm khuất trong khối (khối vẽ trong suốt để thấy ren bên trong)
+          activeNutGroup = createInternalNut('M', PAGE2_HIDDEN.length, Math.PI * 2, 0, {
+            threadLen: PAGE2_HIDDEN.threadLen, drillDepth: PAGE2_HIDDEN.drillDepth, outerR: PAGE2_HIDDEN.outerR
+          });
+          activeNutGroup.children[0].material = matInternalTransparent;
+          activeNutGroup.rotation.y = Math.PI;                 // quay miệng lỗ sang phải
+          activeNutGroup.position.x = PAGE2_HIDDEN.length / 2;
+          modelGroup.add(activeNutGroup);
+        }
+      } else if (state.currentPage === 4) {
+        // Thu gọn tỉ lệ cụm lắp ghép để nằm trọn vẹn, cân đối chính giữa nửa màn hình bên trái
+        activeBoltGroup = createExternalBolt('M', 2.2);
+        // Lỗ ren có giới hạn ren và đoạn lỗ trơn phía sau, khớp với bản vẽ mối ghép bên phải
+        activeNutGroup = state.assemblyHalfCut
+          ? createInternalNut('M', 2.6, Math.PI, HALF_CUT_START, { threadLen: PAGE4_NUT_THREAD })
+          : createInternalNut('M', 2.6, Math.PI * 2, 0, { threadLen: PAGE4_NUT_THREAD });
+        if (!state.assemblyHalfCut) {
+          activeNutGroup.children[0].material = matInternalTransparent;
+        }
+        activeBoltGroup.renderOrder = 1;
+        activeNutGroup.renderOrder = 2;
+        modelGroup.scale.set(0.76, 0.76, 0.76);
+        modelGroup.add(activeBoltGroup);
+        modelGroup.add(activeNutGroup);
+        updateP4Assembly(state.p4Progress);
+      }
+
+      controls.target.set(0, 0, 0);
+      controls.update();
+    }
+
+    // =========================================================================
+    // ĐIỀU HƯỚNG GIỮA 4 TRANG & CÂN ĐỐI BỐ CỤC 50% - 50% CHO TRANG 2, TRANG 4
+    // =========================================================================
+    window.switchPage = function(pageNum) {
+      state.currentPage = pageNum;
+
+      for (let i = 1; i <= 4; i++) {
+        const btn = document.getElementById(`nav-btn-${i}`);
+        if (i === pageNum) {
+          btn.className = 'tab-active px-3 lg:px-3.5 py-1.5 rounded-lg text-xs font-semibold transition-all flex items-center gap-1.5 border border-transparent whitespace-nowrap';
+        } else {
+          btn.className = 'px-3 lg:px-3.5 py-1.5 rounded-lg text-xs font-semibold text-slate-400 hover:text-white transition-all flex items-center gap-1.5 border border-transparent whitespace-nowrap';
+        }
+      }
+
+      const canvasWrapper = document.getElementById('canvas-wrapper');
+      const sb1 = document.getElementById('sidebar-page-1');
+      const sb2 = document.getElementById('sidebar-page-2');
+      const ws3 = document.getElementById('workspace-page-3');
+      const sb4 = document.getElementById('sidebar-page-4');
+
+      sb1.classList.add('hidden');
+      sb2.classList.add('hidden');
+      ws3.classList.add('hidden');
+      sb4.classList.add('hidden');
+
+      if (pageNum === 3) {
+        canvasWrapper.classList.add('hidden');
+        ws3.classList.remove('hidden');
+      } else {
+        canvasWrapper.classList.remove('hidden');
+
+        // Chia đều 50% - 50% giữa khung 3D bên trái và khung 2D bên phải ở Trang 2 & Trang 4
+        if (pageNum === 2 || pageNum === 4) {
+          canvasWrapper.classList.remove('lg:w-auto');
+          canvasWrapper.classList.add('lg:w-1/2');
+        } else {
+          canvasWrapper.classList.remove('lg:w-1/2');
+          canvasWrapper.classList.add('lg:w-auto');
+        }
+
+        if (pageNum === 1) sb1.classList.remove('hidden');
+        if (pageNum === 2) {
+          sb2.classList.remove('hidden');
+          renderConventionSVG();
+        }
+        if (pageNum === 4) {
+          sb4.classList.remove('hidden');
+          renderAssembly2DSVG(state.p4Progress);
+        }
+
+        // Cập nhật lại kích thước renderer Three.js ngay lập tức và sau nhịp layout
+        onWindowResize();
+        requestAnimationFrame(onWindowResize);
+        setTimeout(onWindowResize, 50);
+        rebuildScene();
+        setCameraView('iso');
+      }
+    };
+
+    // =========================================================================
+    // TƯƠNG TÁC TRANG 1
+    // =========================================================================
+    window.setThreadProfile = function(prof) {
+      state.profile = prof;
+      ['M', 'Sq', 'Tr'].forEach(p => {
+        const el = document.getElementById(`prof-${p}`);
+        if (p === prof) {
+          el.className = 'btn-option-active border border-slate-700 rounded-xl p-2.5 text-center transition flex flex-col items-center gap-1';
+        } else {
+          el.className = 'border border-slate-700 bg-slate-800/40 text-slate-300 hover:border-slate-500 rounded-xl p-2.5 text-center transition flex flex-col items-center gap-1';
+        }
+      });
+      renderProfileDetail(prof);
+      rebuildScene();
+    };
+
+    // Profin phóng to (mặt cắt dọc qua trục, nửa trên) của loại ren đang chọn – có dựng góc profin
+    function renderProfileDetail(prof) {
+      const svg = document.getElementById('profile-detail-svg');
+      const note = document.getElementById('profile-detail-note');
+      if (!svg) return;
+      const rootY = 150;
+      const P = prof === 'M' ? 80 : 110;
+      const depth = prof === 'M' ? P * Math.sqrt(3) / 2 : P / 2;  // M: tam giác đều; Tr, Sq: sâu p/2
+      const crestY = rootY - depth;
+      const tan15 = Math.tan(Math.PI / 12);
+      const crestTr = 0.366;                                        // bề rộng đỉnh ren thang ≈ 0,366p
+      const fTr = 0.5 * tan15;                                      // mỗi cạnh bên ren thang chiếm 0,134p
+      const aTr = 0.5 - crestTr / 2 - fTr;
+      const shape = prof === 'M' ? [[0, 0], [0.5, 1], [1, 0]]
+        : prof === 'Sq' ? [[0, 0], [0.25, 0], [0.25, 1], [0.75, 1], [0.75, 0], [1, 0]]
+        : [[0, 0], [aTr, 0], [aTr + fTr, 1], [0.5 + crestTr / 2, 1], [0.5 + crestTr / 2 + fTr, 0], [1, 0]];
+      const x0 = 150 - 1.5 * P;                                     // răng giữa có tâm tại x = 150
+      const pts = [];
+      for (let k = -1; k <= 3; k++) shape.forEach(([u, h]) => pts.push([x0 + (k + u) * P, rootY - h * depth]));
+      const line = pts.map(([x, y], i) => `${i ? 'L' : 'M'}${x.toFixed(1)} ${y.toFixed(1)}`).join(' ');
+      const fillPath = `${line} L${pts[pts.length - 1][0].toFixed(1)} 170 L${pts[0][0].toFixed(1)} 170 Z`;
+      const red = '#dc2626';
+      let extra = '';
+      if (prof === 'M') {
+        extra = `
+          <path d="M${150 - P / 2} ${rootY} L150 ${crestY} L${150 + P / 2} ${rootY}" fill="none" stroke="${red}" stroke-width="3.2" stroke-linejoin="round"/>
+          <path d="M${(150 - 9).toFixed(1)} ${(crestY + 15.6).toFixed(1)} A18 18 0 0 0 ${(150 + 9).toFixed(1)} ${(crestY + 15.6).toFixed(1)}" fill="none" stroke="${red}" stroke-width="1.8"/>
+          <text x="150" y="${(crestY - 8).toFixed(1)}" font-size="15" font-weight="bold" fill="${red}" text-anchor="middle">60°</text>`;
+        note.textContent = 'Tam giác đều – góc profin 60°';
+      } else if (prof === 'Tr') {
+        const half = crestTr * P / 2;
+        const apexY = crestY - half / tan15;
+        const L = 150 - half, R = 150 + half;
+        extra = `
+          <path d="M${(L - fTr * P).toFixed(1)} ${rootY} L${L.toFixed(1)} ${crestY} M${R.toFixed(1)} ${crestY} L${(R + fTr * P).toFixed(1)} ${rootY}" fill="none" stroke="${red}" stroke-width="3.2" stroke-linecap="round"/>
+          <path d="M${L.toFixed(1)} ${crestY} L150 ${apexY.toFixed(1)} L${R.toFixed(1)} ${crestY}" fill="none" stroke="${red}" stroke-width="1.3" stroke-dasharray="5,3"/>
+          <path d="M${(150 - 22 * Math.sin(Math.PI / 12)).toFixed(1)} ${(apexY + 22 * Math.cos(Math.PI / 12)).toFixed(1)} A22 22 0 0 0 ${(150 + 22 * Math.sin(Math.PI / 12)).toFixed(1)} ${(apexY + 22 * Math.cos(Math.PI / 12)).toFixed(1)}" fill="none" stroke="${red}" stroke-width="1.8"/>
+          <text x="${(150 + 14).toFixed(1)}" y="${(apexY + 14).toFixed(1)}" font-size="15" font-weight="bold" fill="${red}">30°</text>
+          <text x="${(150 + 14).toFixed(1)}" y="${(apexY + 29).toFixed(1)}" font-size="10.5" font-weight="bold" fill="#475569">(mỗi cạnh nghiêng 15°)</text>`;
+        note.textContent = 'Hình thang cân – góc giữa 2 cạnh bên 30°';
+      } else {
+        const L = 150 - P / 4, R = 150 + P / 4;
+        extra = `
+          <path d="M${L} ${rootY} L${L} ${crestY} L${R} ${crestY} L${R} ${rootY}" fill="none" stroke="${red}" stroke-width="3.2" stroke-linejoin="miter"/>
+          <path d="M${L} ${crestY + 10} L${L + 10} ${crestY + 10} L${L + 10} ${crestY} M${R} ${crestY + 10} L${R - 10} ${crestY + 10} L${R - 10} ${crestY}" fill="none" stroke="${red}" stroke-width="1.6"/>
+          <text x="150" y="${crestY - 8}" font-size="13" font-weight="bold" fill="${red}" text-anchor="middle">p/2</text>
+          <text x="${R + 6}" y="${(crestY + rootY) / 2 + 4}" font-size="13" font-weight="bold" fill="${red}">p/2</text>`;
+        note.textContent = 'Hình vuông – 2 cạnh bên vuông góc với trục';
+      }
+      svg.innerHTML = `
+        <path d="${fillPath}" fill="#e2e8f0"/>
+        <path d="${line}" fill="none" stroke="#0f172a" stroke-width="2.4" stroke-linejoin="round"/>
+        ${extra}`;
+    }
+
+    window.setThreadPart = function(part) {
+      state.part = part;
+      ['external', 'internal', 'assembly'].forEach(pt => {
+        const el = document.getElementById(`part-${pt}`);
+        const icon = el.querySelector('i.fa-circle-check, i.fa-circle');
+        if (pt === part) {
+          el.className = 'btn-option-active border border-slate-700 rounded-xl p-3 text-left transition flex items-center justify-between';
+          if (icon) icon.className = 'fa-solid fa-circle-check text-sky-400';
+        } else {
+          el.className = 'border border-slate-700 bg-slate-800/40 text-slate-300 hover:border-slate-500 rounded-xl p-3 text-left transition flex items-center justify-between';
+          if (icon) icon.className = 'fa-regular fa-circle text-slate-600';
+        }
+      });
+
+      const intControls = document.getElementById('p1-internal-controls');
+      if (part === 'internal') {
+        intControls.classList.remove('hidden');
+      } else {
+        intControls.classList.add('hidden');
+      }
+
+      const asmControls = document.getElementById('p1-assembly-controls');
+      if (part === 'assembly') {
+        asmControls.classList.remove('hidden');
+      } else {
+        asmControls.classList.add('hidden');
+      }
+      rebuildScene();
+    };
+
+    window.setInternalViewMode = function(mode) {
+      state.internalMode = mode;
+      ['solid', 'half'].forEach(m => {
+        const btn = document.getElementById(`int-mode-${m}`);
+        if (btn) {
+          btn.className = m === mode
+            ? 'btn-option-active border border-slate-700 py-2 px-2.5 rounded-lg text-xs font-bold transition flex items-center justify-center gap-1.5'
+            : 'border border-slate-700 bg-slate-900/60 text-slate-300 hover:border-slate-500 py-2 px-2.5 rounded-lg text-xs font-bold transition flex items-center justify-center gap-1.5';
+        }
+      });
+      rebuildScene();
+    };
+
+    window.setAssemblyCutaway = function(isHalf) {
+      state.assemblyHalfCut = isHalf;
+      [
+        ['asm-mode-solid', 'asm-mode-half', 'py-1.5 px-2 rounded-lg text-[11px] font-bold transition'],
+        ['p4-asm-solid', 'p4-asm-half', 'py-1.5 px-2.5 rounded-lg text-xs font-bold transition']
+      ].forEach(([solidId, halfId, baseCls]) => {
+        const sBtn = document.getElementById(solidId);
+        const hBtn = document.getElementById(halfId);
+        if (sBtn && hBtn) {
+          sBtn.className = !isHalf
+            ? `btn-option-active border border-slate-700 ${baseCls}`
+            : `border border-slate-700 bg-slate-900 text-slate-300 hover:border-slate-500 ${baseCls}`;
+          hBtn.className = isHalf
+            ? `btn-option-active border border-slate-700 ${baseCls}`
+            : `border border-slate-700 bg-slate-900 text-slate-300 hover:border-slate-500 ${baseCls}`;
+        }
+      });
+      rebuildScene();
+    };
+
+    window.updateP1Assembly = function(val) {
+      state.p1Progress = Number(val);
+      document.getElementById('p1-screw-percent').textContent = `${Math.round(state.p1Progress)}%`;
+      // Chỉ di chuyển mô hình khi đang ở Trang 1 - chế độ lắp ghép (tránh animation chạy ngầm làm xê dịch mô hình Trang 4)
+      if (state.currentPage === 1 && state.part === 'assembly' && activeBoltGroup && activeNutGroup) {
+        const t = state.p1Progress / 100;
+        const pitch = THREAD_PITCH[state.profile] || 0.32;
+        const shankLen = 0.85;
+        const threadLen = 2.2;
+        const tipLen = 0.16;
+        const nutLen = 2.6;
+        const turns = Math.round(2.56 / pitch);             // M: 8 vòng; Tr, Sq: 5 vòng
+
+        // Đồng bộ pha ren: khoảng lùi đầu trục so với cuối lỗ = (nutLen − threadLen − tipLen) + p/2
+        // → độ lệch pha đúng 1/2 bước ren: đỉnh ren trục nằm giữa rãnh ren lỗ, không chồng lấn
+        const tipInset = (nutLen - threadLen - tipLen) + pitch / 2;  // M: 0.40; Tr, Sq: 0.48
+        const nutX = 0.35 - t * 0.55;
+        const boltThreadStartAt100 = nutX + (nutLen - tipInset) - (threadLen + tipLen);
+        const alignedEndX = boltThreadStartAt100 - shankLen;
+        const alignedStartX = alignedEndX - turns * pitch; // Hành trình đúng số vòng nguyên
+
+        const currentBoltX = alignedStartX + t * (alignedEndX - alignedStartX);
+        const travel = currentBoltX - alignedStartX;
+
+        activeNutGroup.position.x = nutX;
+        activeBoltGroup.position.x = currentBoltX;
+        activeBoltGroup.rotation.x = (travel / pitch) * Math.PI * 2;
+      }
+    };
+
+    window.animateP1Screw = function(screwIn) {
+      if (state.p1AnimId) cancelAnimationFrame(state.p1AnimId);
+      const target = screwIn ? 100 : 0;
+      const speed = 0.5;
+      const step = () => {
+        if (screwIn && state.p1Progress < target) {
+          state.p1Progress = Math.min(100, state.p1Progress + speed);
+          document.getElementById('p1-screw-slider').value = state.p1Progress;
+          updateP1Assembly(state.p1Progress);
+          state.p1AnimId = requestAnimationFrame(step);
+        } else if (!screwIn && state.p1Progress > target) {
+          state.p1Progress = Math.max(0, state.p1Progress - speed);
+          document.getElementById('p1-screw-slider').value = state.p1Progress;
+          updateP1Assembly(state.p1Progress);
+          state.p1AnimId = requestAnimationFrame(step);
+        } else {
+          state.p1AnimId = null;
+        }
+      };
+      state.p1AnimId = requestAnimationFrame(step);
+    };
+
+    // =========================================================================
+    // TƯƠNG TÁC TRANG 2: BIỂU DIỄN QUY ƯỚC REN
+    // =========================================================================
+    window.setConventionType = function(type) {
+      state.convType = type;
+      ['external', 'internal', 'hidden'].forEach(t => {
+        const btn = document.getElementById(`conv-${t}`);
+        if (t === type) {
+          btn.className = 'btn-option-active border border-slate-700 py-2.5 px-2.5 rounded-xl text-xs lg:text-sm font-bold transition';
+        } else {
+          btn.className = 'border border-slate-700 bg-slate-800/50 text-slate-300 py-2.5 px-2.5 rounded-xl text-xs lg:text-sm font-bold transition';
+        }
+      });
+      renderConventionSVG();
+      rebuildScene();
+    };
+
+    window.showConvPart = function(name, rule) {
+      const nameEl = document.getElementById('conv-hover-name');
+      const ruleEl = document.getElementById('conv-hover-rule');
+      if (nameEl) nameEl.textContent = name;
+      if (ruleEl) ruleEl.textContent = rule;
+    };
+
+    window.resetConvPart = function() {
+      const nameEl = document.getElementById('conv-hover-name');
+      const ruleEl = document.getElementById('conv-hover-rule');
+      if (nameEl) nameEl.textContent = '...';
+      if (ruleEl) ruleEl.textContent = '';
+    };
+
+    function renderConventionSVG() {
+      const svg = document.getElementById('convention-svg');
+      resetConvPart();
+
+      if (state.convType === 'external') {
+        svg.innerHTML = `
+          <!-- Trục tâm -->
+          <line x1="35" y1="108" x2="285" y2="108" stroke="#64748b" stroke-width="1" stroke-dasharray="12,3,2,3"/>
+          <line x1="335" y1="108" x2="475" y2="108" stroke="#64748b" stroke-width="1" stroke-dasharray="12,3,2,3"/>
+          <line x1="405" y1="38" x2="405" y2="178" stroke="#64748b" stroke-width="1" stroke-dasharray="12,3,2,3"/>
+
+          <!-- Đường gióng & Kích thước d, d1 -->
+          <line x1="90" y1="54" x2="44" y2="54" stroke="#334155" stroke-width="0.9"/>
+          <line x1="90" y1="162" x2="44" y2="162" stroke="#334155" stroke-width="0.9"/>
+          <line x1="50" y1="54" x2="50" y2="162" stroke="#334155" stroke-width="1"/>
+          <polygon points="50,54 47.5,61 52.5,61" fill="#334155"/>
+          <polygon points="50,162 47.5,155 52.5,155" fill="#334155"/>
+          <text x="45" y="112" font-size="11" font-weight="bold" fill="#0f172a" text-anchor="end">d</text>
+
+          <line x1="80" y1="65" x2="62" y2="65" stroke="#334155" stroke-width="0.9"/>
+          <line x1="80" y1="151" x2="62" y2="151" stroke="#334155" stroke-width="0.9"/>
+          <line x1="68" y1="65" x2="68" y2="151" stroke="#334155" stroke-width="1"/>
+          <polygon points="68,65 65.5,72 70.5,72" fill="#334155"/>
+          <polygon points="68,151 65.5,144 70.5,144" fill="#334155"/>
+          <text x="64" y="112" font-size="10.5" font-weight="bold" fill="#0f172a" text-anchor="end">d1</text>
+
+          <!-- Vát mép đầu trục & Nét cắt lìa lượn sóng -->
+          <path d="M80 65 L91 54 M80 151 L91 162 M80 65 L80 151" fill="none" stroke="#0f172a" stroke-width="2.2"/>
+          <line x1="91" y1="54" x2="91" y2="162" stroke="#0f172a" stroke-width="2.2"/>
+          <!-- Thân trục kéo dài & nét cắt lìa -->
+          <line x1="215" y1="54" x2="262" y2="54" stroke="#0f172a" stroke-width="2.4"/>
+          <line x1="215" y1="162" x2="262" y2="162" stroke="#0f172a" stroke-width="2.4"/>
+          <path d="M262 54 Q256 81 262 108 T262 162" fill="none" stroke="#0f172a" stroke-width="1.3"/>
+
+          <!-- 1. ĐƯỜNG ĐỈNH REN (Nét liền đậm) -->
+          <g class="conv-hover-target" onmouseenter="showConvPart('Đường đỉnh ren', 'Vẽ bằng nét liền đậm')" onmouseleave="resetConvPart()">
+            <line class="conv-hit" x1="91" y1="54" x2="215" y2="54" stroke="transparent" stroke-width="14"/>
+            <line class="conv-hit" x1="91" y1="162" x2="215" y2="162" stroke="transparent" stroke-width="14"/>
+            <line class="conv-line" x1="91" y1="54" x2="215" y2="54" stroke="#0f172a" stroke-width="2.6"/>
+            <line class="conv-line" x1="91" y1="162" x2="215" y2="162" stroke="#0f172a" stroke-width="2.6"/>
+          </g>
+
+          <!-- 2. ĐƯỜNG GIỚI HẠN REN (Nét liền đậm) -->
+          <g class="conv-hover-target" onmouseenter="showConvPart('Đường giới hạn ren', 'Vẽ bằng nét liền đậm')" onmouseleave="resetConvPart()">
+            <line class="conv-hit" x1="215" y1="54" x2="215" y2="162" stroke="transparent" stroke-width="14"/>
+            <line class="conv-line" x1="215" y1="54" x2="215" y2="162" stroke="#0f172a" stroke-width="2.6"/>
+          </g>
+
+          <!-- 3. ĐƯỜNG CHÂN REN (Nét liền mảnh, kéo vào cả phần vát mép) -->
+          <g class="conv-hover-target" onmouseenter="showConvPart('Đường chân ren', 'Vẽ bằng nét liền mảnh')" onmouseleave="resetConvPart()">
+            <line class="conv-hit" x1="80" y1="65" x2="215" y2="65" stroke="transparent" stroke-width="12"/>
+            <line class="conv-hit" x1="80" y1="151" x2="215" y2="151" stroke="transparent" stroke-width="12"/>
+            <line class="conv-line" x1="80" y1="65" x2="215" y2="65" stroke="#0f172a" stroke-width="1.1"/>
+            <line class="conv-line" x1="80" y1="151" x2="215" y2="151" stroke="#0f172a" stroke-width="1.1"/>
+          </g>
+
+          <!-- 4. VÒNG ĐỈNH REN (Hình chiếu cạnh - Nét liền đậm khép kín) -->
+          <g class="conv-hover-target" onmouseenter="showConvPart('Vòng đỉnh ren', 'Vẽ kín bằng nét liền đậm')" onmouseleave="resetConvPart()">
+            <circle class="conv-hit" cx="405" cy="108" r="54" fill="none" stroke="transparent" stroke-width="14"/>
+            <circle class="conv-line" cx="405" cy="108" r="54" fill="none" stroke="#0f172a" stroke-width="2.6"/>
+          </g>
+
+          <!-- 5. VÒNG CHÂN REN (Hình chiếu cạnh - Nét liền mảnh, hở 3/4 vòng) -->
+          <g class="conv-hover-target" onmouseenter="showConvPart('Vòng chân ren', 'Vẽ hở (khoảng 3/4 vòng) bằng nét liền mảnh')" onmouseleave="resetConvPart()">
+            <path class="conv-hit" d="M 405 65 A 43 43 0 1 1 362 108" fill="none" stroke="transparent" stroke-width="14"/>
+            <path class="conv-line" d="M 405 65 A 43 43 0 1 1 362 108" fill="none" stroke="#0f172a" stroke-width="1.1"/>
+          </g>
+
+          <text x="165" y="198" font-size="11" font-style="italic" font-weight="bold" fill="#475569" text-anchor="middle">Hình chiếu đứng</text>
+          <text x="405" y="198" font-size="11" font-style="italic" font-weight="bold" fill="#475569" text-anchor="middle">Hình chiếu cạnh</text>
+        `;
+      } else if (state.convType === 'internal') {
+        svg.innerHTML = `
+          <defs>
+            <pattern id="hatch" width="8" height="8" patternTransform="rotate(45 0 0)" patternUnits="userSpaceOnUse">
+              <line x1="0" y1="0" x2="0" y2="8" stroke="#64748b" stroke-width="1.2" />
+            </pattern>
+          </defs>
+          <!-- Trục tâm -->
+          <line x1="35" y1="108" x2="285" y2="108" stroke="#64748b" stroke-width="1" stroke-dasharray="12,3,2,3"/>
+          <line x1="335" y1="108" x2="475" y2="108" stroke="#64748b" stroke-width="1" stroke-dasharray="12,3,2,3"/>
+          <line x1="405" y1="38" x2="405" y2="178" stroke="#64748b" stroke-width="1" stroke-dasharray="12,3,2,3"/>
+
+          <!-- Đường gióng & Kích thước D, D1 -->
+          <line x1="88" y1="67" x2="44" y2="67" stroke="#334155" stroke-width="0.9"/>
+          <line x1="88" y1="149" x2="44" y2="149" stroke="#334155" stroke-width="0.9"/>
+          <line x1="50" y1="67" x2="50" y2="149" stroke="#334155" stroke-width="1"/>
+          <polygon points="50,67 47.5,74 52.5,74" fill="#334155"/>
+          <polygon points="50,149 47.5,142 52.5,142" fill="#334155"/>
+          <text x="45" y="112" font-size="11" font-weight="bold" fill="#0f172a" text-anchor="end">D</text>
+
+          <line x1="98" y1="78" x2="62" y2="78" stroke="#334155" stroke-width="0.9"/>
+          <line x1="98" y1="138" x2="62" y2="138" stroke="#334155" stroke-width="0.9"/>
+          <line x1="68" y1="78" x2="68" y2="138" stroke="#334155" stroke-width="1"/>
+          <polygon points="68,78 65.5,85 70.5,85" fill="#334155"/>
+          <polygon points="68,138 65.5,131 70.5,131" fill="#334155"/>
+          <text x="64" y="112" font-size="10.5" font-weight="bold" fill="#0f172a" text-anchor="end">D1</text>
+
+          <!-- 0. ĐƯỜNG GẠCH GẠCH (Kẻ tới đường đỉnh ren, chừa tam giác vát mép miệng lỗ) -->
+          <g class="conv-hover-target" onmouseenter="showConvPart('Đường gạch gạch (mặt cắt)', 'Kẻ đến đường đỉnh ren')" onmouseleave="resetConvPart()">
+            <polygon points="88,44 270,44 270,78 98,78 88,67" fill="url(#hatch)"/>
+            <polygon points="88,172 270,172 270,138 98,138 88,149" fill="url(#hatch)"/>
+            <polygon class="conv-fill" fill="transparent" points="88,44 270,44 270,78 98,78 88,67"/>
+            <polygon class="conv-fill" fill="transparent" points="88,172 270,172 270,138 98,138 88,149"/>
+          </g>
+          <!-- Đường bao ngoài khối vật thể -->
+          <rect x="88" y="44" width="182" height="128" fill="none" stroke="#0f172a" stroke-width="2.4"/>
+          <!-- Vát mép miệng lỗ (cạnh thấy - nét liền đậm) -->
+          <line x1="88" y1="67" x2="98" y2="78" stroke="#0f172a" stroke-width="2.2"/>
+          <line x1="88" y1="149" x2="98" y2="138" stroke="#0f172a" stroke-width="2.2"/>
+          <line x1="98" y1="78" x2="98" y2="138" stroke="#0f172a" stroke-width="2.2"/>
+
+          <!-- 1. ĐƯỜNG CHÂN REN (Nằm phía ngoài - Nét liền mảnh) -->
+          <g class="conv-hover-target" onmouseenter="showConvPart('Đường chân ren', 'Nằm phía ngoài, vẽ bằng nét liền mảnh')" onmouseleave="resetConvPart()">
+            <line class="conv-hit" x1="88" y1="67" x2="215" y2="67" stroke="transparent" stroke-width="12"/>
+            <line class="conv-hit" x1="88" y1="149" x2="215" y2="149" stroke="transparent" stroke-width="12"/>
+            <line class="conv-line" x1="88" y1="67" x2="215" y2="67" stroke="#0f172a" stroke-width="1.1"/>
+            <line class="conv-line" x1="88" y1="149" x2="215" y2="149" stroke="#0f172a" stroke-width="1.1"/>
+          </g>
+
+          <!-- 2. ĐƯỜNG ĐỈNH REN (Nằm phía trong - Nét liền đậm) -->
+          <g class="conv-hover-target" onmouseenter="showConvPart('Đường đỉnh ren', 'Nằm phía trong, vẽ bằng nét liền đậm')" onmouseleave="resetConvPart()">
+            <line class="conv-hit" x1="98" y1="78" x2="270" y2="78" stroke="transparent" stroke-width="14"/>
+            <line class="conv-hit" x1="98" y1="138" x2="270" y2="138" stroke="transparent" stroke-width="14"/>
+            <line class="conv-line" x1="98" y1="78" x2="270" y2="78" stroke="#0f172a" stroke-width="2.6"/>
+            <line class="conv-line" x1="98" y1="138" x2="270" y2="138" stroke="#0f172a" stroke-width="2.6"/>
+          </g>
+
+          <!-- 3. ĐƯỜNG GIỚI HẠN REN (Nét liền đậm) -->
+          <g class="conv-hover-target" onmouseenter="showConvPart('Đường giới hạn ren', 'Vẽ bằng nét liền đậm')" onmouseleave="resetConvPart()">
+            <line class="conv-hit" x1="215" y1="67" x2="215" y2="149" stroke="transparent" stroke-width="14"/>
+            <line class="conv-line" x1="215" y1="67" x2="215" y2="149" stroke="#0f172a" stroke-width="2.6"/>
+          </g>
+
+          <!-- Hình chiếu cạnh: khối trụ (giống mô hình 3D) → đường bao là vòng tròn Ø128, cao bằng hình cắt đứng (y = 44 → 172) -->
+          <circle cx="405" cy="108" r="64" fill="none" stroke="#0f172a" stroke-width="2.2"/>
+
+          <!-- 4. VÒNG ĐỈNH REN (Trong - Nét liền đậm khép kín) -->
+          <g class="conv-hover-target" onmouseenter="showConvPart('Vòng đỉnh ren', 'Nằm trong, vẽ kín bằng nét liền đậm')" onmouseleave="resetConvPart()">
+            <circle class="conv-hit" cx="405" cy="108" r="30" fill="none" stroke="transparent" stroke-width="14"/>
+            <circle class="conv-line" cx="405" cy="108" r="30" fill="none" stroke="#0f172a" stroke-width="2.6"/>
+          </g>
+
+          <!-- 5. VÒNG CHÂN REN (Ngoài - Nét liền mảnh, hở 3/4 vòng) -->
+          <g class="conv-hover-target" onmouseenter="showConvPart('Vòng chân ren', 'Nằm ngoài, vẽ hở (khoảng 3/4 vòng) bằng nét liền mảnh')" onmouseleave="resetConvPart()">
+            <path class="conv-hit" d="M 405 67 A 41 41 0 1 1 364 108" fill="none" stroke="transparent" stroke-width="14"/>
+            <path class="conv-line" d="M 405 67 A 41 41 0 1 1 364 108" fill="none" stroke="#0f172a" stroke-width="1.1"/>
+          </g>
+
+          <text x="178" y="198" font-size="11" font-style="italic" font-weight="bold" fill="#475569" text-anchor="middle">Hình cắt đứng</text>
+          <text x="405" y="198" font-size="11" font-style="italic" font-weight="bold" fill="#475569" text-anchor="middle">Hình chiếu cạnh</text>
+        `;
+      } else {
+        svg.innerHTML = `
+          <!-- Lỗ ren tịt khoan từ mặt PHẢI vào, nên nhìn từ trái (hình chiếu cạnh) cũng không thấy lỗ -->
+          <!-- Khối đặc bao ngoài (vẽ nền trước, đường tâm vẽ sau để không bị nền che mất) -->
+          <rect x="75" y="44" width="190" height="128" fill="#f8fafc" stroke="#0f172a" stroke-width="2.4"/>
+          <circle cx="405" cy="108" r="64" fill="#f8fafc" stroke="#0f172a" stroke-width="2.2"/>
+          <line x1="95" y1="108" x2="285" y2="108" stroke="#64748b" stroke-width="1" stroke-dasharray="12,3,2,3"/>
+          <line x1="335" y1="108" x2="475" y2="108" stroke="#64748b" stroke-width="1" stroke-dasharray="12,3,2,3"/>
+          <line x1="405" y1="38" x2="405" y2="178" stroke="#64748b" stroke-width="1" stroke-dasharray="12,3,2,3"/>
+
+          <!-- 1. ĐƯỜNG CHÂN REN KHUẤT -->
+          <g class="conv-hover-target" onmouseenter="showConvPart('Đường chân ren (khuất)', 'Vẽ bằng nét đứt mảnh')" onmouseleave="resetConvPart()">
+            <line class="conv-hit" x1="150" y1="67" x2="265" y2="67" stroke="transparent" stroke-width="12"/>
+            <line class="conv-hit" x1="150" y1="149" x2="265" y2="149" stroke="transparent" stroke-width="12"/>
+            <line class="conv-line" x1="150" y1="67" x2="265" y2="67" stroke="#0f172a" stroke-width="1.3" stroke-dasharray="5,3"/>
+            <line class="conv-line" x1="150" y1="149" x2="265" y2="149" stroke="#0f172a" stroke-width="1.3" stroke-dasharray="5,3"/>
+          </g>
+
+          <!-- 2. ĐƯỜNG ĐỈNH REN KHUẤT (kéo tới đáy lỗ khoan) -->
+          <g class="conv-hover-target" onmouseenter="showConvPart('Đường đỉnh ren (khuất)', 'Vẽ bằng nét đứt mảnh')" onmouseleave="resetConvPart()">
+            <line class="conv-hit" x1="125" y1="78" x2="265" y2="78" stroke="transparent" stroke-width="12"/>
+            <line class="conv-hit" x1="125" y1="138" x2="265" y2="138" stroke="transparent" stroke-width="12"/>
+            <line class="conv-line" x1="125" y1="78" x2="265" y2="78" stroke="#0f172a" stroke-width="1.3" stroke-dasharray="5,3"/>
+            <line class="conv-line" x1="125" y1="138" x2="265" y2="138" stroke="#0f172a" stroke-width="1.3" stroke-dasharray="5,3"/>
+          </g>
+
+          <!-- 3. ĐƯỜNG GIỚI HẠN REN KHUẤT -->
+          <g class="conv-hover-target" onmouseenter="showConvPart('Đường giới hạn ren (khuất)', 'Vẽ bằng nét đứt mảnh')" onmouseleave="resetConvPart()">
+            <line class="conv-hit" x1="150" y1="67" x2="150" y2="149" stroke="transparent" stroke-width="14"/>
+            <line class="conv-line" x1="150" y1="67" x2="150" y2="149" stroke="#0f172a" stroke-width="1.3" stroke-dasharray="5,3"/>
+          </g>
+
+          <!-- 4. ĐÁY LỖ KHOAN KHUẤT (góc 120°) -->
+          <g class="conv-hover-target" onmouseenter="showConvPart('Đáy lỗ khoan (khuất)', 'Vẽ bằng nét đứt mảnh, góc đáy 120°')" onmouseleave="resetConvPart()">
+            <path class="conv-hit" d="M125 78 L107.7 108 L125 138" fill="none" stroke="transparent" stroke-width="12"/>
+            <path class="conv-line" d="M125 78 L107.7 108 L125 138" fill="none" stroke="#0f172a" stroke-width="1.3" stroke-dasharray="5,3"/>
+          </g>
+
+          <!-- Hình chiếu cạnh: đường bao tròn đã vẽ ở trên, cao bằng hình chiếu đứng (y = 44 → 172) -->
+          <g class="conv-hover-target" onmouseenter="showConvPart('Vòng đỉnh ren (khuất)', 'Vẽ bằng nét đứt mảnh')" onmouseleave="resetConvPart()">
+            <circle class="conv-hit" cx="405" cy="108" r="30" fill="none" stroke="transparent" stroke-width="14"/>
+            <circle class="conv-line" cx="405" cy="108" r="30" fill="none" stroke="#0f172a" stroke-width="1.3" stroke-dasharray="5,3"/>
+          </g>
+          <g class="conv-hover-target" onmouseenter="showConvPart('Vòng chân ren (khuất)', 'Vẽ hở 3/4 vòng bằng nét đứt mảnh')" onmouseleave="resetConvPart()">
+            <path class="conv-hit" d="M 405 67 A 41 41 0 1 1 364 108" fill="none" stroke="transparent" stroke-width="14"/>
+            <path class="conv-line" d="M 405 67 A 41 41 0 1 1 364 108" fill="none" stroke="#0f172a" stroke-width="1.3" stroke-dasharray="5,3"/>
+          </g>
+
+          <text x="170" y="198" font-size="11" font-style="italic" font-weight="bold" fill="#475569" text-anchor="middle">Hình chiếu đứng</text>
+          <text x="405" y="198" font-size="11" font-style="italic" font-weight="bold" fill="#475569" text-anchor="middle">Hình chiếu cạnh</text>
+        `;
+      }
+    }
+
+    // =========================================================================
+    // TƯƠNG TÁC TRANG 3: BỘ LẮP GHÉP KÍ HIỆU REN
+    // =========================================================================
+    const symState = { type: 'Tr', dia: '20', pitch: '2', hand: 'LH' };
+
+    window.updateSymbolBuilder = function(key, val) {
+      symState[key] = val;
+
+      if (key === 'type') {
+        ['M', 'Sq', 'Tr'].forEach(t => {
+          const btn = document.getElementById(`sym-type-${t}`);
+          btn.className = t === val 
+            ? 'btn-option-active border border-slate-700 py-2 rounded-xl text-xs lg:text-sm font-bold transition'
+            : 'border border-slate-700 bg-slate-800 text-slate-300 py-2 rounded-xl text-xs lg:text-sm font-bold transition';
+        });
+      }
+      if (key === 'hand') {
+        ['RH', 'LH'].forEach(h => {
+          const btn = document.getElementById(`sym-hand-${h}`);
+          btn.className = h === val 
+            ? 'btn-option-active border border-slate-700 py-2 rounded-xl text-xs lg:text-sm font-bold transition'
+            : 'border border-slate-700 bg-slate-800 text-slate-300 py-2 rounded-xl text-xs lg:text-sm font-bold transition';
+        });
+      }
+
+      document.getElementById('disp-type').textContent = symState.type;
+      document.getElementById('disp-dia').textContent = symState.dia;
+
+      // Theo TCVN: Ren hệ mét (M) bước lớn thì KHÔNG ghi bước ren p.
+      // Bước lớn phụ thuộc đường kính d: M10 → 1.5; M16 → 2; M20 → 2.5; M30 → 3.5
+      const METRIC_COARSE = { '10': 1.5, '16': 2, '20': 2.5, '30': 3.5 };
+      const coarseP = METRIC_COARSE[symState.dia];
+      const pitchNum = Number(symState.pitch);
+      const pitchEl = document.getElementById('disp-pitch');
+      const pitchMulEl = pitchEl.previousElementSibling;
+      const isMetCoarse = symState.type === 'M' && pitchNum === coarseP;
+      if (isMetCoarse) {
+        pitchEl.classList.add('hidden');
+        if (pitchMulEl) pitchMulEl.classList.add('hidden');
+      } else {
+        pitchEl.classList.remove('hidden');
+        if (pitchMulEl) pitchMulEl.classList.remove('hidden');
+        pitchEl.textContent = symState.pitch;
+      }
+      
+      const handEl = document.getElementById('disp-hand');
+      if (symState.hand === 'LH') {
+        handEl.classList.remove('hidden');
+        handEl.textContent = 'LH';
+      } else {
+        handEl.classList.add('hidden');
+      }
+
+      const typeNames = { 'M': 'Ren hệ mét (60°)', 'Sq': 'Ren vuông (profin vuông)', 'Tr': 'Ren thang (30°)' };
+      document.getElementById('desc-type').textContent = typeNames[symState.type];
+      document.getElementById('desc-dia').textContent = `${symState.dia} mm`;
+      let pitchDesc = `${symState.pitch} mm`;
+      if (symState.type === 'M') {
+        if (isMetCoarse) pitchDesc += ' (Bước lớn – không ghi)';
+        else if (pitchNum < coarseP) pitchDesc += ' (Bước nhỏ – phải ghi)';
+        else pitchDesc += ` (Không có trong tiêu chuẩn: M${symState.dia} bước lớn là ${coarseP} mm)`;
+      }
+      document.getElementById('desc-pitch').textContent = pitchDesc;
+      document.getElementById('desc-hand').textContent = symState.hand === 'LH' ? 'Xoắn trái (LH)' : 'Xoắn phải (mặc định)';
+    };
+
+    // =========================================================================
+    // TƯƠNG TÁC TRANG 4: MỐI GHÉP REN (Đồng bộ 3D & Hình chiếu cắt 2D chuẩn SGK)
+    // =========================================================================
+    // Thời điểm t đầu trục chạm miệng lỗ ren: khe hở ban đầu = 8p − (nutLen − 0.40) = 0.36
+    const ASM_ENGAGE_T = 1 - (2.6 - 0.40) / (8 * 0.32); // ≈ 0.14
+
+    window.updateP4Assembly = function(val) {
+      state.p4Progress = Number(val);
+      const t = state.p4Progress / 100;
+
+      // Chỉ di chuyển mô hình khi đang ở Trang 4 (tránh animation chạy ngầm làm xê dịch mô hình trang khác)
+      if (state.currentPage === 4 && activeBoltGroup && activeNutGroup) {
+        const pitch = 0.32;
+        const shankLen = 0.85;
+        const threadLen = 2.2;
+        const tipLen = 0.16;
+        const nutLen = 2.6;
+
+        // Đồng bộ pha ren: hằng số 0.40 cho độ lệch pha đúng 1/2 bước ren
+        // → đỉnh ren trục nằm giữa rãnh ren lỗ, không chồng lấn (bản cũ 0.35 làm ren lồng vào nhau)
+        const nutX = 0.45 - t * 0.65;
+        const boltThreadStartAt100 = nutX + (nutLen - 0.40) - (threadLen + tipLen);
+        const alignedEndX = boltThreadStartAt100 - shankLen;
+        const alignedStartX = alignedEndX - 8 * pitch;
+
+        const currentBoltX = alignedStartX + t * (alignedEndX - alignedStartX);
+        const travel = currentBoltX - alignedStartX;
+
+        activeNutGroup.position.x = nutX;
+        activeBoltGroup.position.x = currentBoltX;
+        activeBoltGroup.rotation.x = (travel / pitch) * Math.PI * 2;
+      }
+
+      const badge = document.getElementById('p4-status-badge');
+      if (t < ASM_ENGAGE_T) {
+        badge.textContent = 'a) Chưa ăn khớp';
+        badge.className = 'text-xs font-bold px-3 py-1 rounded-full bg-amber-500/20 text-amber-400';
+      } else if (t < 0.98) {
+        badge.textContent = `Đang vặn ăn khớp (${Math.round(state.p4Progress)}%)`;
+        badge.className = 'text-xs font-bold px-3 py-1 rounded-full bg-sky-500/20 text-sky-400';
+      } else {
+        badge.textContent = 'b) Đã ăn khớp hoàn toàn (100%)';
+        badge.className = 'text-xs font-bold px-3 py-1 rounded-full bg-emerald-500/20 text-emerald-400';
+      }
+
+      renderAssembly2DSVG(state.p4Progress);
+    };
+
+    function renderAssembly2DSVG(progress) {
+      const svg = document.getElementById('assembly-2d-svg');
+      const t = progress / 100;
+
+      // Tọa độ chuẩn cho hình chiếu cắt mối ghép ren:
+      // - Lỗ ren cố định bên phải: x từ 215 đến 365 (rộng 150), ren lỗ sâu tới x = 345
+      // - Trục ren di chuyển từ trái sang phải:
+      //   + Đầu trục chạm miệng lỗ (x = 215) đúng lúc mô hình 3D bắt đầu ăn khớp (t = ASM_ENGAGE_T ≈ 0.14)
+      //   + Tại t = 0: đầu trục ở x ≈ 197 (tách rời bên trái lỗ ren)
+      //   + Tại t = 1: đầu trục tiến vào tới x = 325 (nằm gọn bên trong chiều sâu ren lỗ 215..345, không vượt quá giới hạn ren lỗ)
+      const nutX = 215;
+      const nutW = 150;
+      const nutThreadEndX = nutX + 130; // x = 345
+
+      const boltLen = 165;
+      const boltEndX = nutX + ((t - ASM_ENGAGE_T) / (1 - ASM_ENGAGE_T)) * 110; // ≈197 (t=0) -> 325 (t=1)
+      const boltStartX = boltEndX - boltLen;
+      const threadLimitX = boltStartX + 45;  // Đường giới hạn ren trục (luôn nằm ngoài lỗ ren ở x = 205 khi t=1)
+
+      const overlapStart = Math.max(nutX, boltStartX);
+      const overlapEnd = Math.min(nutThreadEndX, boltEndX);
+      const hasOverlap = overlapEnd > overlapStart + 2;
+
+      svg.innerHTML = `
+        <defs>
+          <pattern id="hatch4" width="7" height="7" patternTransform="rotate(45 0 0)" patternUnits="userSpaceOnUse">
+            <line x1="0" y1="0" x2="0" y2="7" stroke="#64748b" stroke-width="1.2" />
+          </pattern>
+        </defs>
+
+        <!-- Đường trục tâm -->
+        <line x1="10" y1="88" x2="405" y2="88" stroke="#64748b" stroke-width="1" stroke-dasharray="10,3,2,3"/>
+
+        <!-- 1. REN LỖ (Hình cắt đứng) -->
+        <rect x="${nutX}" y="30" width="${nutW}" height="116" fill="none" stroke="#0f172a" stroke-width="2.2"/>
+        <!-- Gạch mặt cắt kéo tới đường đỉnh ren lỗ (y=63 và y=113) -->
+        <rect x="${nutX}" y="30" width="${nutW}" height="33" fill="url(#hatch4)"/>
+        <rect x="${nutX}" y="113" width="${nutW}" height="33" fill="url(#hatch4)"/>
+        <!-- Đường chân ren lỗ (nét liền mảnh y=55, y=121) -->
+        <line x1="${nutX}" y1="55" x2="${nutThreadEndX}" y2="55" stroke="#0f172a" stroke-width="1.1"/>
+        <line x1="${nutX}" y1="121" x2="${nutThreadEndX}" y2="121" stroke="#0f172a" stroke-width="1.1"/>
+        <!-- Đường đỉnh ren lỗ (nét liền đậm y=63, y=113) -->
+        <line x1="${nutX}" y1="63" x2="${nutX + nutW}" y2="63" stroke="#d97706" stroke-width="2.4"/>
+        <line x1="${nutX}" y1="113" x2="${nutX + nutW}" y2="113" stroke="#d97706" stroke-width="2.4"/>
+        <!-- Đường giới hạn ren lỗ -->
+        <line x1="${nutThreadEndX}" y1="55" x2="${nutThreadEndX}" y2="121" stroke="#d97706" stroke-width="2.2"/>
+
+        <!-- 2. REN TRỤC (Nền trắng đặc để che khuất hoàn toàn phần ren lỗ tại đoạn ăn khớp) -->
+        <path d="M${boltStartX} 55 L${boltEndX - 9} 55 L${boltEndX} 63 L${boltEndX} 113 L${boltEndX - 9} 121 L${boltStartX} 121 Z" fill="#ffffff" stroke="#0284c7" stroke-width="2.6"/>
+        <!-- Đường vát mép đầu trục -->
+        <line x1="${boltEndX - 9}" y1="55" x2="${boltEndX - 9}" y2="121" stroke="#0284c7" stroke-width="1.4"/>
+        <!-- Đường giới hạn ren trục (nét liền đậm) -->
+        <line x1="${threadLimitX}" y1="55" x2="${threadLimitX}" y2="121" stroke="#0284c7" stroke-width="2.5"/>
+        <!-- Đường chân ren trục (nét liền mảnh y=63, y=113) -->
+        <line x1="${threadLimitX}" y1="63" x2="${boltEndX}" y2="63" stroke="#0f172a" stroke-width="1.1"/>
+        <line x1="${threadLimitX}" y1="113" x2="${boltEndX}" y2="113" stroke="#0f172a" stroke-width="1.1"/>
+
+        ${hasOverlap ? `
+          <line x1="${overlapStart}" y1="154" x2="${overlapEnd}" y2="154" stroke="#059669" stroke-width="2"/>
+          <line x1="${overlapStart}" y1="148" x2="${overlapStart}" y2="160" stroke="#059669" stroke-width="1.5"/>
+          <line x1="${overlapEnd}" y1="148" x2="${overlapEnd}" y2="160" stroke="#059669" stroke-width="1.5"/>
+          <text x="${(overlapStart + overlapEnd)/2}" y="169" font-size="10.5" font-weight="bold" fill="#059669" text-anchor="middle">Đoạn ăn khớp (chỉ vẽ ren trục)</text>
+        ` : `
+          <text x="${(boltStartX + boltEndX)/2}" y="20" font-size="11" font-weight="bold" fill="#0284c7" text-anchor="middle">Ren trục</text>
+          <text x="${nutX + nutW/2}" y="20" font-size="11" font-weight="bold" fill="#d97706" text-anchor="middle">Ren lỗ</text>
+          <text x="210" y="168" font-size="10.5" font-weight="bold" fill="#64748b" text-anchor="middle">Hai chi tiết còn tách rời (chưa ăn khớp)</text>
+        `}
+      `;
+    }
+
+    window.animateP4 = function(engage) {
+      if (state.p4AnimId) cancelAnimationFrame(state.p4AnimId);
+      const target = engage ? 100 : 0;
+      const speed = 0.5;
+      const step = () => {
+        if (engage && state.p4Progress < target) {
+          state.p4Progress = Math.min(100, state.p4Progress + speed);
+          document.getElementById('p4-assembly-slider').value = state.p4Progress;
+          updateP4Assembly(state.p4Progress);
+          state.p4AnimId = requestAnimationFrame(step);
+        } else if (!engage && state.p4Progress > target) {
+          state.p4Progress = Math.max(0, state.p4Progress - speed);
+          document.getElementById('p4-assembly-slider').value = state.p4Progress;
+          updateP4Assembly(state.p4Progress);
+          state.p4AnimId = requestAnimationFrame(step);
+        } else {
+          state.p4AnimId = null;
+        }
+      };
+      state.p4AnimId = requestAnimationFrame(step);
+    };
+
+    // =========================================================================
+    // ĐIỀU KHIỂN CAMERA & VÒNG LẶP RENDER (Căn chính giữa nửa màn hình trái)
+    // =========================================================================
+    window.setCameraView = function(view) {
+      ['iso', 'front', 'side'].forEach(v => {
+        const btn = document.getElementById(`cam-${v}`);
+        if (btn) btn.classList.toggle('btn-option-active', v === view);
+      });
+
+      // Luôn đặt tâm xoay tại gốc tọa độ (0,0,0) để hình chiếu nằm chính giữa khung 3D
+      controls.target.set(0, 0, 0);
+      const isPage4 = state.currentPage === 4;
+
+      // Nhìn thẳng / nhìn ngang: thu hẹp góc mở ống kính và lùi camera ra xa (kích thước hiển thị giữ nguyên)
+      // → gần như phép chiếu vuông góc, không méo phối cảnh, thấy đúng profin răng ren ở đường bao
+      const k = setLens(view === 'iso' ? BASE_FOV : ORTHO_LIKE_FOV);
+
+      if (view === 'iso') {
+        camera.position.set(isPage4 ? 2.6 : 2.4, isPage4 ? 2.2 : 2.0, isPage4 ? 9.2 : 8.0);
+      } else if (view === 'front') {
+        camera.position.set(0, 0, (isPage4 ? 9.6 : 8.4) * k);
+      } else if (view === 'side') {
+        // Hình chiếu cạnh: hướng chiếu từ TRÁI sang (TCVN, phương pháp chiếu góc thứ nhất)
+        camera.position.set((isPage4 ? -9.6 : -8.4) * k, 0, 0);
+      }
+      controls.update();
+    };
+
+    const BASE_FOV = 38;
+    const ORTHO_LIKE_FOV = 12;
+    function setLens(fov) {
+      const k = Math.tan(THREE.MathUtils.degToRad(BASE_FOV / 2)) / Math.tan(THREE.MathUtils.degToRad(fov / 2));
+      camera.fov = fov;
+      camera.updateProjectionMatrix();
+      controls.minDistance = 3 * k;
+      controls.maxDistance = 18 * k;
+      return k;
+    }
+
+    window.resetCamera = function() {
+      setCameraView('iso');
+    };
+
+    function onWindowResize() {
+      if (!container.clientWidth || !container.clientHeight) return;
+      camera.aspect = container.clientWidth / container.clientHeight;
+      camera.updateProjectionMatrix();
+      renderer.setSize(container.clientWidth, container.clientHeight);
+    }
+    window.addEventListener('resize', onWindowResize);
+
+    function animate() {
+      requestAnimationFrame(animate);
+      controls.update();
+      renderer.render(scene, camera);
+    }
+
+    window.onload = function() {
+      onWindowResize();
+      renderProfileDetail(state.profile);
+      rebuildScene();
+      animate();
+    };
+  </script>
+</body>
+</html>

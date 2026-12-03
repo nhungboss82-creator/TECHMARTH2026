@@ -1,0 +1,1379 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Bài 14. Bản vẽ cơ khí – Công nghệ 10</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<script type="importmap">
+{
+  "imports": {
+    "three": "https://unpkg.com/three@0.160.0/build/three.module.js",
+    "three/addons/": "https://unpkg.com/three@0.160.0/examples/jsm/",
+    "three-mesh-bvh": "https://unpkg.com/three-mesh-bvh@0.7.8/build/index.module.js",
+    "three-bvh-csg": "https://unpkg.com/three-bvh-csg@0.0.17/build/index.module.js"
+  }
+}
+</script>
+<style>
+/*
+  Mô phỏng Bài 14 – Bản vẽ cơ khí (Công nghệ 10 · Thiết kế và Công nghệ · KNTT, SGK tr. 80–84)
+  Trái: mô hình 3D (three.js). Phải: trình tự đọc / lập bản vẽ + bản vẽ kĩ thuật 2D (SVG).
+  Bản vẽ 2D và nội dung bài học không phụ thuộc thư viện 3D: mất mạng vẫn dùng được.
+*/
+:root{
+  --bg:#0b1120;--bg2:#0f172a;--card:#111b2f;--card2:#0c1528;
+  --line:rgba(148,163,184,.18);--line2:rgba(148,163,184,.32);
+  --ink:#e2e8f0;--mute:#94a3b8;--dim:#64748b;
+  --sky:#38bdf8;--amber:#fbbf24;--emerald:#34d399;--rose:#fb7185;--violet:#a78bfa;
+}
+[hidden]{display:none!important}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%;margin:0}
+body{font:14px/1.5 'Be Vietnam Pro',system-ui,-apple-system,'Segoe UI',Roboto,sans-serif;background:var(--bg);color:var(--ink);display:flex;flex-direction:column;overflow:hidden}
+button{font:inherit;color:inherit;background:none;border:0;cursor:pointer;-webkit-user-select:none;user-select:none}
+button:focus-visible,input:focus-visible{outline:2px solid var(--sky);outline-offset:2px}
+svg.i{width:16px;height:16px;flex:none;stroke:currentColor;fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+b{font-weight:700}
+
+/* ---------- Header ---------- */
+.top{height:56px;flex:none;display:flex;align-items:center;justify-content:space-between;gap:12px;padding:0 16px;background:rgba(15,23,42,.97);border-bottom:1px solid var(--line);z-index:5}
+.brand{display:flex;align-items:center;gap:10px}
+.logo{width:34px;height:34px;border-radius:10px;background:linear-gradient(135deg,#0ea5e9,#1d4ed8);display:grid;place-items:center;box-shadow:0 6px 18px rgba(14,165,233,.25);flex:none}
+.logo svg{width:19px;height:19px;stroke:#fff}
+.badge{font-size:11px;font-weight:800;padding:3px 8px;border-radius:6px;background:rgba(251,191,36,.14);color:var(--amber);border:1px solid rgba(251,191,36,.32);flex:none}
+.brand h1{margin:0;font-size:17px;font-weight:800;line-height:1.15;white-space:nowrap}
+.brand p{margin:0;font-size:11.5px;color:var(--mute);white-space:nowrap}
+.tabs{display:flex;gap:4px;padding:4px;background:var(--bg);border:1px solid var(--line);border-radius:12px;flex:none}
+.tabs button{padding:7px 14px;border-radius:9px;font-size:13px;font-weight:700;color:var(--mute);display:flex;gap:8px;align-items:center}
+.tabs button:hover{color:#fff}
+.tabs .n{width:20px;height:20px;border-radius:50%;background:rgba(148,163,184,.15);display:grid;place-items:center;font-size:11px}
+.tabs button.on{background:linear-gradient(135deg,#0284c7,#2563eb);color:#fff;box-shadow:0 4px 14px rgba(2,132,199,.35)}
+.tabs button.on .n{background:rgba(255,255,255,.22)}
+
+/* ---------- Layout ---------- */
+.work{flex:1;display:flex;min-height:0}
+.stage{position:relative;width:44%;flex:none;background:radial-gradient(120% 90% at 50% 45%,#17233d 0%,#0b1120 72%);overflow:hidden;-webkit-user-select:none;user-select:none}
+.three{position:absolute;inset:0;cursor:grab}
+.three:active{cursor:grabbing}
+.three canvas{display:block}
+.panel{flex:1;display:flex;flex-direction:column;padding:5px;border-left:1px solid var(--line);background:var(--bg2);overflow-y:auto}
+.page{display:flex;flex-direction:column;gap:4px;flex:1;min-height:0}
+
+/* ---------- Tường nội dung (trên mô hình 3D) ---------- */
+.wall{position:absolute;top:10px;left:10px;right:10px;z-index:3;background:rgba(11,17,32,.88);-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px);border:1px solid rgba(56,189,248,.25);border-radius:14px;padding:10px 12px;box-shadow:0 10px 30px rgba(0,0,0,.35)}
+.wall-h{display:flex;align-items:center;gap:8px;font-size:12.5px;font-weight:800;text-transform:uppercase;letter-spacing:.03em;color:var(--sky)}
+.wall-h .sp{flex:1}
+.wall-h button{width:26px;height:26px;border-radius:7px;display:grid;place-items:center;color:var(--mute);border:1px solid var(--line2)}
+.wall-def{font-size:12.5px;color:#cbd5e1;margin:6px 0 8px;line-height:1.45}
+.chips{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px}
+.chip{display:flex;align-items:center;gap:7px;padding:7px 9px;border-radius:9px;background:rgba(30,41,59,.85);border:1px solid var(--line2);font-size:12.5px;font-weight:700;text-align:left;line-height:1.2}
+.chip .dot{width:9px;height:9px;border-radius:50%;background:var(--c);flex:none}
+.chip:hover{border-color:var(--c)}
+.chip.on{background:rgba(255,255,255,.07);border-color:var(--c);color:#fff;box-shadow:inset 0 0 0 1px var(--c)}
+.wall-desc{margin-top:8px;font-size:12.5px;color:#cbd5e1;line-height:1.45}
+.wall-desc .mute{color:var(--dim)}
+.wall.min .chips{display:none}
+.chips{margin-top:7px}
+
+.cams{position:absolute;left:12px;bottom:12px;display:flex;flex-wrap:wrap;gap:6px;z-index:3;max-width:calc(100% - 24px)}
+.cam{display:flex;align-items:center;gap:6px;padding:7px 11px;border-radius:9px;background:rgba(11,17,32,.88);border:1px solid var(--line2);font-size:12.5px;font-weight:600;color:#e2e8f0}
+.cam:hover{border-color:var(--sky)}
+.cam.on{border-color:var(--sky);color:var(--sky);background:rgba(14,165,233,.16)}
+.caption{position:absolute;right:12px;bottom:58px;z-index:2;text-align:right;font-size:11.5px;color:var(--mute);pointer-events:none;max-width:62%;line-height:1.4}
+.caption small{display:block;color:var(--dim);font-size:11px}
+.caption b{display:block;color:#e2e8f0;font-size:13px}
+.loading3d{position:absolute;inset:0;display:grid;place-items:center;color:var(--mute);font-size:13px;z-index:1;pointer-events:none;padding:40px;text-align:center;line-height:1.6}
+.loading3d.err{color:#fda4af}
+.lbl3d{position:absolute;left:0;top:0;z-index:2;width:24px;height:24px;border-radius:50%;background:#0ea5e9;color:#fff;font-size:12px;font-weight:800;display:grid;place-items:center;border:2px solid #fff;box-shadow:0 2px 8px rgba(0,0,0,.45);padding:0}
+.lbl3d.on{background:#f59e0b}
+.tip3d{position:absolute;left:0;top:0;z-index:4;pointer-events:none;padding:5px 10px;border-radius:8px;background:rgba(15,23,42,.95);border:1px solid #38bdf8;color:#fff;font-size:13.5px;font-weight:700;white-space:nowrap;box-shadow:0 6px 18px rgba(0,0,0,.45)}
+.tip3d .n{display:inline-grid;place-items:center;width:20px;height:20px;border-radius:50%;background:#0ea5e9;font-size:11.5px;margin-right:7px}
+.tip3d small{color:#94a3b8;font-weight:600;margin-left:7px}
+
+/* ---------- Panel components ---------- */
+.card{background:var(--card);border:1px solid var(--line);border-radius:12px}
+.seg{display:grid;grid-template-columns:1fr 1fr;gap:3px;padding:3px;background:var(--card2);border:1px solid var(--line);border-radius:12px;flex:none}
+.seg button{padding:5px 10px;border-radius:9px;font-size:13px;font-weight:700;color:var(--mute);display:flex;align-items:center;justify-content:center;gap:8px;border:1px solid transparent}
+.seg button:hover{color:#fff}
+.seg button.on{background:rgba(14,165,233,.16);border-color:rgba(56,189,248,.6);color:var(--sky)}
+.bar{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:4px 10px;padding:4px 8px;flex:none}
+.grp{display:flex;align-items:center;gap:6px;flex-wrap:wrap}
+.lbl{font-size:12px;font-weight:700;color:var(--mute);margin-right:2px}
+.tg{padding:5px 11px;border-radius:8px;border:1px solid var(--line2);background:rgba(30,41,59,.7);font-size:12.5px;font-weight:700;color:#cbd5e1;display:inline-flex;align-items:center;gap:6px}
+.tg:hover{border-color:var(--sky)}
+.tg small{font-weight:600;color:var(--dim);font-size:11px}
+.tg.on{background:rgba(14,165,233,.16);border-color:var(--sky);color:var(--sky)}
+.tg.on small{color:#7dd3fc}
+.act{padding:5px 11px;border-radius:8px;font-size:12.5px;font-weight:700;color:#fff;display:inline-flex;align-items:center;gap:6px}
+.act svg.i{width:14px;height:14px}
+.act.g{background:#059669}.act.g:hover{background:#10b981}
+.act.b{background:#0369a1}.act.b:hover{background:#0284c7}
+input[type=range]{accent-color:#0ea5e9;cursor:pointer}
+.status{font-size:12px;font-weight:700;padding:3px 9px;border-radius:7px;background:rgba(56,189,248,.14);color:var(--sky)}
+.status[data-s="0"]{background:rgba(251,191,36,.14);color:var(--amber)}
+.status[data-s="2"]{background:rgba(52,211,153,.14);color:var(--emerald)}
+.row{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.row .sp{flex:1}
+.stack{display:flex;flex-direction:column;gap:4px;padding:4px 8px;flex:none}
+
+.steps{display:grid;gap:3px;padding:3px;flex:none}
+.st{display:flex;align-items:center;justify-content:center;gap:6px;padding:5px 6px;border-radius:9px;border:1px solid var(--line);background:rgba(30,41,59,.55);font-size:12.5px;font-weight:700;color:#cbd5e1;text-align:center;line-height:1.2}
+.st:hover{border-color:var(--sky)}
+.st .k{width:20px;height:20px;border-radius:50%;flex:none;display:grid;place-items:center;font-size:11px;background:rgba(148,163,184,.18)}
+.st.done .k{background:rgba(52,211,153,.2);color:var(--emerald)}
+.st.on{background:linear-gradient(135deg,rgba(2,132,199,.4),rgba(37,99,235,.4));border-color:var(--sky);color:#fff}
+.st.on .k{background:var(--sky);color:#0b1120}
+.sub3{display:grid;grid-template-columns:repeat(3,1fr);gap:3px;padding:0 3px 3px}
+
+.info{padding:10px 12px;flex:none}
+.info-h{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.pill{font-size:11px;font-weight:800;padding:2px 8px;border-radius:999px;background:rgba(56,189,248,.15);color:var(--sky);white-space:nowrap}
+.info-h b{font-size:14.5px}
+.info-h .sp{flex:1}
+.mini{display:inline-flex;align-items:center;gap:5px;padding:5px 10px;border-radius:8px;background:rgba(16,185,129,.14);border:1px solid rgba(52,211,153,.45);color:#6ee7b7;font-size:12px;font-weight:700}
+.mini:hover{background:rgba(16,185,129,.26)}
+.mini svg.i{width:13px;height:13px}
+.nav{width:30px;height:30px;border-radius:8px;border:1px solid var(--line2);display:grid;place-items:center}
+.nav:hover:not(:disabled){border-color:var(--sky);color:var(--sky)}
+.nav:disabled{opacity:.3;cursor:default}
+.info-b{display:grid;grid-template-columns:minmax(0,.85fr) minmax(0,1.5fr);gap:12px;margin-top:8px}
+.col h4{margin:0 0 4px;font-size:11.5px;text-transform:uppercase;letter-spacing:.03em;color:var(--dim)}
+.col.ans h4{color:var(--emerald)}
+.col ul{margin:0;padding-left:18px}
+.col li{margin:2px 0;font-size:13px;line-height:1.45}
+.col.ans li::marker{color:var(--emerald)}
+.col.ans b{color:#fff}
+.note{margin-top:8px;padding:7px 10px;border-radius:8px;background:rgba(251,191,36,.08);border:1px dashed rgba(251,191,36,.4);font-size:12.5px;color:#fde68a;line-height:1.45}
+
+.bomrow2{display:flex;flex-wrap:wrap;gap:4px;align-items:center;padding:4px 8px;flex:none}
+.bc{display:inline-flex;align-items:center;gap:6px;padding:3px 9px;border-radius:8px;border:1px solid var(--line2);background:rgba(30,41,59,.6);font-size:12.5px;font-weight:600}
+.bc:hover{border-color:var(--sky)}
+.bc .no{width:18px;height:18px;border-radius:50%;display:grid;place-items:center;background:rgba(56,189,248,.18);color:var(--sky);font-size:11px;font-weight:800}
+.bc .q{color:var(--dim);font-size:11.5px}
+.bc.on{border-color:var(--amber);background:rgba(251,191,36,.14);color:#fff}
+.bc.on .no{background:var(--amber);color:#0b1120}
+
+/* ---------- Giấy vẽ ---------- */
+.paper{position:relative;flex:1;min-height:200px;border-radius:12px;border:2px solid #334155;background:#fff;background-image:linear-gradient(to right,rgba(148,163,184,.14) 1px,transparent 1px),linear-gradient(to bottom,rgba(148,163,184,.14) 1px,transparent 1px);background-size:18px 18px;display:flex;align-items:center;justify-content:center;padding:4px;overflow:hidden}
+.paper svg{width:100%;height:100%;display:block}
+.ptools{position:absolute;top:6px;right:6px;display:flex;gap:6px;z-index:2}
+.pt{display:grid;place-items:center;width:30px;height:30px;border-radius:8px;background:rgba(15,23,42,.82);color:#e2e8f0}
+.pt:hover{background:#0f172a}
+.pt svg.i{width:14px;height:14px}
+.paper.max{position:fixed;inset:10px;z-index:40;min-height:0;box-shadow:0 0 0 100vmax rgba(2,6,23,.78)}
+
+/* ---------- Bản vẽ kĩ thuật (SVG) ---------- */
+.dw{font-family:'Be Vietnam Pro',Arial,sans-serif}
+.dw .frame{fill:none;stroke:#0f172a;stroke-width:1.4}
+.dw .grp{--c:#0f172a;transition:opacity .25s}
+.dw .g-dims{--c:#3f4b5e}
+.dw .thick{fill:none;stroke:var(--c);stroke-width:1.45;stroke-linejoin:round;stroke-linecap:round}
+.dw .thin{fill:none;stroke:var(--c);stroke-width:.55}
+.dw .tb{fill:none;stroke:var(--c);stroke-width:.75}
+.dw .hid{fill:none;stroke:var(--c);stroke-width:.7;stroke-dasharray:3.2 1.8}
+.dw .ctr{fill:none;stroke:#64748b;stroke-width:.5;stroke-dasharray:11 2 1.6 2}
+.dw .nos{stroke:none}
+.dw .wf{fill:#fff}
+.dw .ah{fill:var(--c);stroke:none}
+.dw .bbox{fill:none;stroke:#94a3b8;stroke-width:.55;stroke-dasharray:3 2}
+.dw .pbox{fill:rgba(14,165,233,.05);stroke:#0284c7;stroke-width:.75;stroke-dasharray:4 2}
+.dw .bg{fill:transparent;stroke:none}
+.dw text{fill:var(--c);stroke:none}
+.dw .sk .thick,.dw .sk .hid{stroke:#94a3b8;stroke-width:.6}
+.dw .zA{fill:#bae6fd;stroke:#0284c7;stroke-width:.6}
+.dw .zB{fill:#fde68a;stroke:#d97706;stroke-width:.6}
+.dw .zC{fill:#fecdd3;stroke:#e11d48;stroke-width:.6}
+.dw[data-focus] .grp{opacity:.2}
+.dw[data-focus=views] .g-views,.dw[data-focus=dims] .g-dims,.dw[data-focus=reqs] .g-reqs,.dw[data-focus=title] .g-title,.dw[data-focus=bom] .g-bom{opacity:1}
+.dw[data-focus=views] .g-views{--c:#0369a1}
+.dw[data-focus=dims] .g-dims{--c:#c2410c}
+.dw[data-focus=reqs] .g-reqs{--c:#047857}
+.dw[data-focus=title] .g-title{--c:#be123c}
+.dw[data-focus=bom] .g-bom{--c:#6d28d9}
+.dw[data-pf] [data-p]{opacity:.15;transition:opacity .25s}
+.dw[data-pf="1"] [data-p~="1"],.dw[data-pf="2"] [data-p~="2"],.dw[data-pf="3"] [data-p~="3"],
+.dw[data-pf="4"] [data-p~="4"],.dw[data-pf="5"] [data-p~="5"],.dw[data-pf="6"] [data-p~="6"]{opacity:1;--c:#0369a1}
+.dw[data-pf="1"] .bomrow[data-p~="1"] .bg,.dw[data-pf="2"] .bomrow[data-p~="2"] .bg,.dw[data-pf="3"] .bomrow[data-p~="3"] .bg,
+.dw[data-pf="4"] .bomrow[data-p~="4"] .bg,.dw[data-pf="5"] .bomrow[data-p~="5"] .bg,.dw[data-pf="6"] .bomrow[data-p~="6"] .bg{fill:#e0f2fe}
+
+/* ---------- Bảng tổng hợp ---------- */
+.modal{position:fixed;inset:0;z-index:60;background:rgba(2,6,23,.75);display:grid;place-items:center;padding:16px}
+.mbox{width:min(1000px,100%);max-height:90vh;overflow:auto;background:#0f172a;border:1px solid var(--line2);border-radius:14px;padding:16px 18px;position:relative}
+.mbox h3{margin:0 40px 12px 0;font-size:17px}
+.mbox .x{position:absolute;top:12px;right:12px;width:32px;height:32px;border-radius:8px;border:1px solid var(--line2);display:grid;place-items:center}
+table.rt{width:100%;border-collapse:collapse;font-size:13.5px}
+.rt th,.rt td{border:1px solid var(--line2);padding:7px 9px;vertical-align:top;text-align:left;line-height:1.45}
+.rt th{background:#13203a;color:#bae6fd;font-size:12.5px}
+.rt td:first-child{font-weight:700;white-space:nowrap}
+.rt ul{margin:0;padding-left:16px}
+.rt b{color:#fff}
+
+/* ---------- Màn hình nhỏ ---------- */
+@media (max-width:1023px){
+  body{overflow:auto;height:auto;min-height:100%}
+  .work{flex-direction:column}
+  .stage{width:100%;height:54vh;min-height:360px}
+  .panel{border-left:0;border-top:1px solid var(--line);overflow:visible}
+  .paper{flex:none;min-height:0;aspect-ratio:500/285}
+}
+@media (max-width:700px){
+  .top{height:auto;padding:8px 10px;flex-wrap:wrap}
+  .brand p{display:none}
+  .tabs{width:100%}
+  .tabs button{flex:1;justify-content:center;padding:7px 8px}
+  .chips{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .info-b{grid-template-columns:1fr}
+  .st{flex-direction:column;gap:3px;font-size:11.5px;padding:6px 3px}
+  .caption{display:none}
+  .cams{max-width:none;right:12px}
+  .cam{padding:6px 9px;font-size:12px}
+}
+</style>
+</head>
+<body>
+
+<header class="top">
+  <div class="brand">
+    <span class="logo" id="logoIcon"></span>
+    <span class="badge">Bài 14</span>
+    <div>
+      <h1>Bản vẽ cơ khí</h1>
+      <p>Công nghệ 10 · Thiết kế và Công nghệ (Kết nối tri thức) · SGK tr. 80–84</p>
+    </div>
+  </div>
+  <nav class="tabs" aria-label="Chọn phần">
+    <button id="tab1" class="on"><span class="n">I</span><span>Bản vẽ chi tiết</span></button>
+    <button id="tab2"><span class="n">II</span><span>Bản vẽ lắp</span></button>
+  </nav>
+</header>
+
+<main class="work">
+  <!-- ============ CỘT TRÁI: MÔ HÌNH 3D ============ -->
+  <section class="stage" id="stage" aria-label="Mô hình 3D">
+    <div id="three" class="three"></div>
+    <div class="loading3d" id="loading3d">Đang tải mô hình 3D…</div>
+    <div id="labels3d"></div>
+    <div class="tip3d" id="tip3d" hidden></div>
+
+    <div class="wall" id="wall">
+      <div class="wall-h"><span id="wallIcon"></span><span id="wallTitle">Nội dung bản vẽ chi tiết</span><span class="sp"></span>
+        <button id="wallMin" title="Thu gọn / mở rộng" aria-label="Thu gọn hoặc mở rộng"></button></div>
+      <div class="chips" id="chips"></div>
+    </div>
+
+    <div class="cams" id="cams"></div>
+    <div class="caption"><b id="capT">Vòng chặn · Hình 14.1</b><small>Kéo: xoay · Cuộn: phóng to · Chuột phải: dời</small></div>
+  </section>
+
+  <!-- ============ CỘT PHẢI: NỘI DUNG + BẢN VẼ ============ -->
+  <aside class="panel" id="panel">
+
+    <!-- ===== TRANG I: BẢN VẼ CHI TIẾT ===== -->
+    <div class="page" id="page1">
+      <div class="seg" id="subtabs">
+        <button data-sub="read" class="on"><span data-ic="book"></span>1. Đọc bản vẽ chi tiết</button>
+        <button data-sub="create"><span data-ic="pen"></span>2. Lập bản vẽ chi tiết (vòng đai)</button>
+      </div>
+
+      <!-- 1. Đọc bản vẽ chi tiết -->
+      <div class="page" id="read">
+        <div class="card bar">
+          <div class="grp"><span class="lbl">Chi tiết</span>
+            <button class="tg on" data-part="vongchan">Vòng chặn <small>H.14.1</small></button>
+            <button class="tg" data-part="goido">Gối đỡ <small>H.14.2</small></button>
+          </div>
+          <div class="grp"><span class="lbl">Mô hình 3D</span>
+            <button class="tg on" data-cut="0">Nguyên khối</button>
+            <button class="tg" data-cut="1" title="Cắt bỏ nửa phía trước bằng mặt phẳng đi qua trục – ứng với hình cắt toàn bộ">Hình cắt</button>
+          </div>
+        </div>
+        <div class="paper">
+          <svg id="svgRead" class="dw" viewBox="0 0 500 280" preserveAspectRatio="xMidYMid meet" role="img" aria-label="Bản vẽ chi tiết"></svg>
+          <div class="ptools"><button class="pt" data-act="max" title="Phóng to / thu nhỏ bản vẽ" aria-label="Phóng to bản vẽ"><span data-ic="max"></span></button></div>
+        </div>
+      </div>
+
+      <!-- 2. Lập bản vẽ chi tiết vòng đai -->
+      <div class="page" id="create" hidden>
+        <div class="card bar">
+          <div class="grp"><span class="lbl">Mô hình 3D</span>
+            <button class="tg on" data-cm="assembly">Bộ vòng đai</button>
+            <button class="tg" data-cm="single">Chi tiết vòng đai</button>
+          </div>
+          <div class="grp" id="clampAsmCtl">
+            <span class="status" id="clampBadge" data-s="2">Đã lắp hoàn chỉnh</span>
+            <button class="act g" data-anim="cl1"><span data-ic="play"></span>Lắp</button>
+            <button class="act b" data-anim="cl0"><span data-ic="split"></span>Tháo</button>
+            <input type="range" id="clampRange" min="0" max="100" value="100" aria-label="Tiến trình lắp" style="width:110px">
+          </div>
+          <div class="grp" id="clampCutCtl" hidden>
+            <button class="tg on" data-ccut="0">Nguyên khối</button>
+            <button class="tg" data-ccut="1" title="Hình cắt một nửa: cắt bỏ phần phía trước, bên phải trục đối xứng">Cắt một nửa</button>
+          </div>
+        </div>
+        <div class="card">
+          <div class="steps" id="dsteps" style="grid-template-columns:repeat(4,minmax(0,1fr))"></div>
+          <div class="sub3" id="sub3" hidden>
+            <button class="tg" data-ph="1">a) Bố trí hình</button>
+            <button class="tg" data-ph="2">b) Vẽ mờ</button>
+            <button class="tg" data-ph="3">c) Tô đậm</button>
+          </div>
+        </div>
+        <div class="paper">
+          <svg id="svgDraft" class="dw" viewBox="0 0 500 280" preserveAspectRatio="xMidYMid meet" role="img" aria-label="Bản vẽ chi tiết vòng đai"></svg>
+          <div class="ptools"><button class="pt" data-act="max" title="Phóng to / thu nhỏ bản vẽ" aria-label="Phóng to bản vẽ"><span data-ic="max"></span></button></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ===== TRANG II: BẢN VẼ LẮP ===== -->
+    <div class="page" id="page2" hidden>
+      <div class="card stack">
+        <div class="row">
+          <span class="lbl">Mô phỏng tháo – lắp</span>
+          <span class="status" id="asmBadge" data-s="2">Hoàn chỉnh</span>
+          <span class="sp"></span>
+          <button class="act g" data-anim="asm1"><span data-ic="play"></span>Lắp theo thứ tự</button>
+          <button class="act b" data-anim="asm0"><span data-ic="split"></span>Tháo rời</button>
+        </div>
+        <div class="row">
+          <input type="range" id="asmRange" min="0" max="100" value="100" aria-label="Tiến trình lắp" style="flex:1">
+          <button class="tg" id="asmCutBtn" title="Cắt dọc qua trục như hình cắt trên bản vẽ">Hình cắt</button>
+          <button class="tg on" id="lblBtn">Số vị trí</button>
+        </div>
+      </div>
+      <div class="card bomrow2" id="bomChips"></div>
+      <div class="paper">
+        <svg id="svgAsm" class="dw" viewBox="0 0 500 280" preserveAspectRatio="xMidYMid meet" role="img" aria-label="Bản vẽ lắp bộ giá đỡ"></svg>
+        <div class="ptools"><button class="pt" data-act="max" title="Phóng to / thu nhỏ bản vẽ" aria-label="Phóng to bản vẽ"><span data-ic="max"></span></button></div>
+      </div>
+    </div>
+  </aside>
+</main>
+
+<div class="modal" id="modal" hidden>
+  <div class="mbox" role="dialog" aria-modal="true">
+    <button class="x" data-act="close" aria-label="Đóng"><span data-ic="x"></span></button>
+    <div id="mbody"></div>
+  </div>
+</div>
+
+<!-- =====================================================================
+     PHẦN 1 – GIAO DIỆN, NỘI DUNG SGK, BẢN VẼ 2D (không cần thư viện ngoài)
+     ===================================================================== -->
+<script>
+(function(){
+'use strict';
+const $=(s,r=document)=>r.querySelector(s), $$=(s,r=document)=>[...r.querySelectorAll(s)];
+
+/* ---------- Biểu tượng ---------- */
+const ICON={
+  compass:'<circle cx="12" cy="5" r="2"/><path d="M11 7 5.5 20M13 7l5.5 13M8 15.5h8"/>',
+  book:'<path d="M4 5a2 2 0 0 1 2-2h14v16H6a2 2 0 0 0-2 2z"/><path d="M4 19V5"/>',
+  pen:'<path d="M16 3l5 5L8 21H3v-5z"/><path d="M13 6l5 5"/>',
+  cube:'<path d="M12 2 21 7v10l-9 5-9-5V7z"/><path d="M12 22V12M21 7l-9 5-9-5"/>',
+  eye:'<path d="M2 12s4-7 10-7 10 7 10 7-4 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/>',
+  down:'<path d="M12 3v13M6 10l6 6 6-6"/><path d="M4 21h16"/>',
+  side:'<path d="M3 12h13M10 6l6 6-6 6"/><path d="M21 4v16"/>',
+  play:'<path d="M7 4v16l13-8z"/>',
+  split:'<path d="M3 12h6M15 12h6M6 9l-3 3 3 3M18 9l3 3-3 3"/>',
+  left:'<path d="M15 18l-6-6 6-6"/>', right:'<path d="M9 18l6-6-6-6"/>',
+  table:'<rect x="3" y="4" width="18" height="16" rx="2"/><path d="M3 10h18M9 4v16"/>',
+  max:'<path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/>',
+  x:'<path d="M6 6l12 12M18 6 6 18"/>',
+  list:'<path d="M9 6h12M9 12h12M9 18h12"/><circle cx="4" cy="6" r="1"/><circle cx="4" cy="12" r="1"/><circle cx="4" cy="18" r="1"/>',
+  layers:'<path d="M12 3 2 8l10 5 10-5z"/><path d="M2 13l10 5 10-5"/>',
+  up:'<path d="M6 15l6-6 6 6"/>', dn:'<path d="M6 9l6 6 6-6"/>'
+};
+const ic=(n,c='i')=>`<svg class="${c}" viewBox="0 0 24 24" aria-hidden="true">${ICON[n]}</svg>`;
+$$('[data-ic]').forEach(e=>{e.outerHTML=ic(e.dataset.ic);});
+$('#logoIcon').innerHTML=ic('compass','');
+
+/* ---------- Trạng thái ---------- */
+const S={page:1,sub:'read',part:'vongchan',cut:false,rstep:1,
+  clampMode:'assembly',clampCut:false,clampT:100,dstep:1,phase:1,
+  asmT:100,astep:1,asmCut:false,bom:0,labels:true,
+  focus:null,cam:'iso',wallMin:window.innerWidth<640};
+window.APP_STATE=S;
+
+/* ---------- Hình học dùng chung 2D/3D (mm) ---------- */
+function arcPts(cx,cy,r,a0,a1,n){const o=[];for(let i=0;i<=n;i++){const a=a0+(a1-a0)*i/n;o.push([cx+r*Math.cos(a),cy+r*Math.sin(a)]);}return o;}
+/* Giá đỡ (2) – thép tấm chữ L: tai nằm dày 16, thành đứng dày 16, cao 112 tính từ đáy tấm đỡ */
+function bracket(side){
+  const R=[[29.5,15],[115,15],[115,31],...arcPts(47.5,43,12,-Math.PI/2,-Math.PI,8),[35.5,112],[19.5,112],...arcPts(29.5,25,10,Math.PI,1.5*Math.PI,8).slice(0,-1)];
+  return side>0?R:R.map(([x,y])=>[-x,y]).reverse();
+}
+window.APP_GEO={bracket};
+
+/* =================== NỘI DUNG SGK =================== */
+const DEF={
+  detail:{title:'Nội dung bản vẽ chi tiết',
+    def:'Bản vẽ chi tiết thể hiện hình dạng, kích thước và yêu cầu kĩ thuật của chi tiết; dùng để chế tạo và kiểm tra chi tiết.',
+    items:[
+      {k:'views',n:'Hình biểu diễn',c:'#38bdf8',d:'Gồm hình chiếu, hình cắt, mặt cắt… thể hiện hình dạng và cấu tạo của chi tiết.'},
+      {k:'dims',n:'Kích thước',c:'#fbbf24',d:'Thể hiện độ lớn các bộ phận của chi tiết – số liệu cần cho chế tạo và kiểm tra.'},
+      {k:'reqs',n:'Yêu cầu kĩ thuật',c:'#34d399',d:'Gồm chỉ dẫn về gia công, xử lí bề mặt (tôi, mạ…), độ nhám bề mặt, dung sai…'},
+      {k:'title',n:'Khung tên',c:'#fb7185',d:'Ghi tên gọi chi tiết, vật liệu, tỉ lệ, người vẽ, người kiểm tra, cơ quan… để quản lí bản vẽ và sản phẩm.'}]},
+  asm:{title:'Nội dung bản vẽ lắp',
+    def:'Bản vẽ lắp thể hiện hình dạng, kết cấu và vị trí tương quan của một nhóm chi tiết được lắp với nhau; dùng trong lắp ráp, điều chỉnh, vận hành và kiểm tra sản phẩm.',
+    items:[
+      {k:'views',n:'Hình biểu diễn',c:'#38bdf8',d:'Thể hiện hình dạng, kết cấu và vị trí tương quan giữa các chi tiết của sản phẩm.'},
+      {k:'dims',n:'Kích thước',c:'#fbbf24',d:'Gồm kích thước chung, kích thước lắp giữa các chi tiết và kích thước xác định khoảng cách giữa các chi tiết.'},
+      {k:'bom',n:'Bảng kê',c:'#a78bfa',d:'Gồm số thứ tự, tên gọi chi tiết, số lượng, vật liệu… của từng chi tiết (số thứ tự khớp với số vị trí trên hình biểu diễn).'},
+      {k:'title',n:'Khung tên',c:'#fb7185',d:'Ghi tên sản phẩm, tỉ lệ, cơ quan thiết kế, người vẽ, người kiểm tra…'}]}
+};
+
+const RS=[
+  {k:'title',n:'Khung tên',need:['Tên gọi chi tiết','Vật liệu','Tỉ lệ']},
+  {k:'views',n:'Hình biểu diễn',need:['Tên gọi hình chiếu','Vị trí hình cắt']},
+  {k:'dims',n:'Kích thước',need:['Kích thước chung của chi tiết','Kích thước các phần của chi tiết']},
+  {k:'reqs',n:'Yêu cầu kĩ thuật',short:'Yêu cầu KT',need:['Gia công','Xử lí bề mặt']},
+  {k:'sum',n:'Tổng hợp',need:['Mô tả hình dạng và cấu tạo của chi tiết','Công dụng của chi tiết']}];
+const PART={
+  vongchan:{name:'Vòng chặn',fig:'Hình 14.1',ans:{
+    title:['Tên gọi: <b>Vòng chặn</b>','Vật liệu: <b>Thép</b>','Tỉ lệ: <b>1 : 1</b> (vẽ bằng kích thước thật)'],
+    views:['<b>Hình chiếu đứng</b> có <b>hình cắt toàn bộ</b> (mặt phẳng cắt đi qua trục)','<b>Hình chiếu cạnh</b>, đặt bên phải hình chiếu đứng'],
+    dims:['Kích thước chung: dài <b>25</b> (= 20 + 5), đường kính lớn nhất <b>Ø40</b>','Phần trụ <b>Ø30</b>, dài <b>20</b>; vai (gờ) <b>Ø40</b>, dày <b>5</b>','Lỗ suốt dọc trục <b>Ø16</b>; lỗ ngang <b>Ø6</b>, tâm cách mặt đầu trái <b>10</b>'],
+    reqs:['Gia công (nhiệt luyện): <b>tôi cứng</b>','Xử lí bề mặt: <b>mạ kẽm</b>'],
+    sum:['Ống trụ có vai Ø40 ở một đầu, lỗ suốt Ø16 dọc trục và lỗ ngang Ø6 vuông góc với trục','Công dụng: lắp trên trục để chặn, định vị chi tiết khác theo chiều trục; lỗ Ø6 dùng lắp chốt cố định vòng chặn với trục']},
+    notes:{views:'Hình cắt toàn bộ: phần đặc bị mặt phẳng cắt đi qua được kẻ gạch gạch; lỗ ngang Ø6 ở nửa phía sau hiện thành đường tròn trong lòng lỗ Ø16.'}},
+  goido:{name:'Gối đỡ',fig:'Hình 14.2',ans:{
+    title:['Tên gọi: <b>Gối đỡ</b>','Vật liệu: <b>Thép</b>','Tỉ lệ: <b>1 : 2</b> (hình vẽ thu nhỏ một nửa)'],
+    views:['<b>Hình chiếu đứng</b> có <b>hình cắt toàn bộ</b>','<b>Hình chiếu bằng</b>, đặt bên dưới hình chiếu đứng'],
+    dims:['Kích thước chung: dài <b>64</b>, rộng <b>56</b>, cao <b>38</b>','Đế: 64 × 56, dày <b>16</b>, bo bốn góc <b>R8</b>','Ống trụ <b>Ø45</b>, cao <b>24</b>; lỗ <b>Ø26</b> không thông, đáy hình côn'],
+    reqs:['<b>Làm tù cạnh</b> (bo, vát nhẹ các cạnh sắc)'],
+    sum:['Đế hình hộp bo góc R8, ở giữa là ống trụ Ø45; lỗ Ø26 không thông, đáy côn (vết mũi khoan)','Công dụng: đỡ trục hoặc chi tiết dạng trụ đặt vào lỗ Ø26']},
+    notes:{dims:'Góc phản biện: trên Hình 14.2 SGK, 24 + 16 = 40 mm, không khớp với chiều cao chung 38 mm. Hình vẽ SGK cho thấy đế dày khoảng 14 mm (= 38 − 24); mô hình 3D dựng theo 38 và 24.'}}
+};
+
+const DS=[
+  {n:'Tìm hiểu chi tiết',short:'Tìm hiểu chi tiết',
+    do:['Tìm hiểu công dụng, hình dạng, kết cấu của chi tiết','Tìm hiểu vật liệu và yêu cầu kĩ thuật'],
+    ap:['Vòng đai cùng nửa vòng đai thứ hai, 2 bu lông, 2 vòng đệm, 2 đai ốc tạo thành <b>bộ vòng đai</b> để kẹp chặt ống hoặc trục','Hình dạng: phần giữa là <b>nửa ống trụ rỗng</b> R25 – R40; hai bên là <b>hai tai</b> phẳng dày 12, rộng 40, mỗi tai có <b>1 lỗ Ø12</b>','Vật liệu: thép; yêu cầu: làm tù cạnh, mạ kẽm']},
+  {n:'Chọn phương án biểu diễn',short:'Chọn PA biểu diễn',
+    do:['Chọn hình biểu diễn chính (hình chiếu đứng) thể hiện rõ nhất hình dạng chi tiết','Chọn thêm hình chiếu, hình cắt cần thiết – đủ, không thừa'],
+    ap:['Hình chiếu đứng thể hiện rõ phần cong và hai tai; chi tiết đối xứng nên dùng <b>hình cắt một nửa</b>: nửa phải cắt để thấy lỗ Ø12, nửa trái giữ hình dạng bên ngoài (theo quy ước, nửa hình cắt đặt bên phải trục đối xứng)','<b>Hình chiếu bằng</b>: thể hiện chiều rộng 40 và vị trí hai lỗ Ø12']},
+  {n:'Vẽ các hình biểu diễn',short:'Vẽ hình biểu diễn',ph:[
+    {n:'a) Bố trí các hình biểu diễn',do:['Kẻ khung bản vẽ và khung tên','Bố trí các hình cân đối: vẽ đường trục, đường tâm, khung bao của từng hình'],ap:['Tỉ lệ 1 : 1; hình chiếu bằng đặt dưới hình chiếu đứng, dóng thẳng hàng','Chừa chỗ ghi kích thước và yêu cầu kĩ thuật']},
+    {n:'b) Vẽ mờ',do:['Vẽ mờ toàn bộ đường bao bằng nét mảnh','Vẽ từ phần chính đến phần phụ, giữ đúng quan hệ chiếu'],ap:['Vẽ hai cung R25, R40 trước, sau đó đến hai tai và hai lỗ Ø12','Hình chiếu bằng vẽ dóng từ hình chiếu đứng xuống']},
+    {n:'c) Tô đậm',do:['Tô đậm đường bao thấy bằng nét liền đậm','Vẽ đường bao khuất bằng nét đứt; kẻ gạch gạch trên mặt cắt'],ap:['Nửa phải: kẻ gạch gạch phần đặc, để trống lỗ Ø12','Nửa trái: lỗ Ø12 bị che khuất nên vẽ bằng nét đứt']}]},
+  {n:'Ghi kích thước, yêu cầu kĩ thuật, khung tên',short:'Ghi KT, YCKT, khung tên',
+    do:['Ghi kích thước','Ghi yêu cầu kĩ thuật','Ghi nội dung khung tên'],
+    ap:['Kích thước: <b>R25, R40, 12, 102, 130, 40, 2 lỗ Ø12</b>','Yêu cầu kĩ thuật: <b>làm tù cạnh, mạ kẽm</b>','Khung tên: <b>VÒNG ĐAI</b> – Thép – 1 : 1']}];
+
+const BOM=[null,
+  {n:'Tấm đỡ',q:1,m:'Thép',d:'Tấm phẳng 290 × 95, nằm dưới cùng, làm đế cho cả bộ.'},
+  {n:'Giá đỡ',q:2,m:'Thép',d:'Dạng chữ L, đặt đối xứng trên tấm đỡ; tai nằm có lỗ bắt vít, thành đứng có lỗ đỡ trục.'},
+  {n:'Vít M10×30',q:4,m:'Thép',d:'Bắt qua tai giá đỡ vào tấm đỡ, cố định giá đỡ với tấm đỡ.'},
+  {n:'Trục',q:1,m:'Thép',d:'Luồn qua hai giá đỡ và con lăn; một đầu có mũ sáu cạnh, đầu kia có ren M22.'},
+  {n:'Đai ốc M22',q:1,m:'Thép',d:'Vặn vào đầu ren của trục, hãm trục với giá đỡ.'},
+  {n:'Con lăn',q:1,m:'Thép',d:'Đường kính Ø78, có rãnh chữ V; lắp trên trục, nằm giữa hai giá đỡ.'}];
+
+const AS=[
+  {k:'title',n:'Khung tên',need:['Tên gọi sản phẩm','Tỉ lệ bản vẽ'],ans:['Tên sản phẩm: <b>Bộ giá đỡ</b>','Tỉ lệ: <b>1 : 2</b>','Cơ quan: Nhà máy cơ khí']},
+  {k:'bom',n:'Bảng kê',need:['Tên gọi chi tiết và số lượng chi tiết'],ans:['(1) Tấm đỡ – 1 · (2) Giá đỡ – 2 · (3) Vít M10×30 – 4','(4) Trục – 1 · (5) Đai ốc M22 – 1 · (6) Con lăn – 1','Đều làm bằng thép; tổng cộng <b>10</b> chi tiết']},
+  {k:'views',n:'Hình biểu diễn',need:['Tên gọi hình chiếu, hình cắt'],ans:['<b>Hình cắt</b> ở vị trí hình chiếu đứng (mặt phẳng cắt đi qua trục)','<b>Hình cắt A – A</b> ở vị trí hình chiếu cạnh','<b>Hình chiếu bằng</b>']},
+  {k:'dims',n:'Kích thước',need:['Kích thước chung','Kích thước lắp giữa các chi tiết','Kích thước xác định khoảng cách giữa các chi tiết'],ans:['Kích thước chung: dài <b>290</b>, rộng <b>95</b>, cao <b>112</b>','Kích thước lắp: <b>M10×30</b> (vít – tấm đỡ), <b>M22</b> (trục – đai ốc)','Khoảng cách: <b>150</b> (giữa hai hàng vít), <b>74</b> (từ mặt đáy đến tâm trục); con lăn <b>Ø78</b>']},
+  {k:'parts',n:'Phân tích chi tiết',short:'Phân tích CT',need:['Vị trí của các chi tiết','Hình dạng, công dụng của từng chi tiết'],ans:['Tấm đỡ (1) ở dưới cùng; hai giá đỡ (2) đặt trên tấm đỡ, cố định bằng 4 vít (3)','Con lăn (6) nằm giữa hai giá đỡ, lắp trên trục (4); đai ốc (5) vặn ở đầu ren của trục']},
+  {k:'sum',n:'Tổng hợp',need:['Trình tự tháo, lắp','Công dụng của sản phẩm'],ans:['Lắp: <b>1 → 2 → 3 → 6 → 4 → 5</b>','Tháo: <b>5 → 4 → 6 → 3 → 2 → 1</b>','Công dụng: <b>đỡ trục và con lăn</b>']}];
+const ASM_NOTES={
+  views:'Quy ước: trục (4), đai ốc (5), vít (3) là chi tiết đặc nên không cắt dọc – không kẻ gạch gạch; hai chi tiết kề nhau (tấm đỡ – giá đỡ) có đường gạch gạch khác hướng.',
+  dims:'Kích thước lắp M10×30, M22 được thể hiện qua tên gọi chi tiết trong bảng kê.',
+  sum:'Góc phản biện: một số sách giải ghi trình tự lắp 1 – 2 – 3 – 6 – 5 – 4 là chưa hợp lí, vì đai ốc (5) chỉ vặn được sau khi đã luồn trục (4).'};
+
+const READ_DEMO={2:'Xem hình cắt trên 3D',5:'Quan sát tổng thể'};
+const DRAFT_DEMO={1:'Mô phỏng lắp bộ vòng đai',2:'Xem hình cắt một nửa trên 3D',3:'Xem hình cắt một nửa trên 3D',4:'Quan sát trục đo'};
+const ASM_DEMO={2:'Tách rời các chi tiết',3:'Xem hình cắt trên 3D',5:'Lần lượt từng chi tiết',6:'Mô phỏng lắp'};
+
+/* =================== CÔNG CỤ VẼ SVG =================== */
+const f2=n=>Math.round(n*100)/100;
+const PTS=a=>a.map(p=>f2(p[0])+','+f2(p[1])).join(' ');
+const ln=(x1,y1,x2,y2,c='thin')=>`<line x1="${f2(x1)}" y1="${f2(y1)}" x2="${f2(x2)}" y2="${f2(y2)}" class="${c}"/>`;
+const pl=(a,c='thin')=>`<polyline points="${PTS(a)}" class="${c}"/>`;
+const pg=(a,c,st)=>`<polygon points="${PTS(a)}" class="${c}"${st?` style="${st}"`:''}/>`;
+const ci=(x,y,r,c)=>`<circle cx="${f2(x)}" cy="${f2(y)}" r="${f2(r)}" class="${c}"/>`;
+const rc=(x,y,w,h,c,rx)=>`<rect x="${f2(x)}" y="${f2(y)}" width="${f2(w)}" height="${f2(h)}"${rx?` rx="${rx}"`:''} class="${c}"/>`;
+const pa=(d,c,st)=>`<path d="${d}" class="${c}"${st?` style="${st}"`:''}/>`;
+const tx=(x,y,s,o={})=>`<text x="${f2(x)}" y="${f2(y)}" font-size="${o.fs||7}" text-anchor="${o.a||'middle'}"${o.w?` font-weight="${o.w}"`:''}${o.r?` transform="rotate(${o.r} ${f2(x)} ${f2(y)})"`:''}${o.fill?` style="fill:${o.fill}"`:''}>${s}</text>`;
+const hatch=(a,id,stroke=true)=>pg(a,stroke?'thick':'nos',`fill:url(#${id})`);
+function ah(x,y,ang){const L=3.3,W=1.1,c=Math.cos(ang),s=Math.sin(ang),bx=x-L*c,by=y-L*s;return pg([[x,y],[bx-W*s,by+W*c],[bx+W*s,by-W*c]],'ah');}
+function dline(x1,y1,x2,y2){const a=Math.atan2(y2-y1,x2-x1);return ln(x1,y1,x2,y2)+ah(x2,y2,a)+ah(x1,y1,a+Math.PI);}
+function dimH(xa,xb,y,t,ya,yb,o={}){
+  const e=(x,yf)=>{if(yf==null)return '';const d=y>yf?1:-1;return ln(x,yf+d*1.2,x,y+d*2.4);};
+  return e(xa,ya)+e(xb,yb)+dline(xa,y,xb,y)+tx(o.tx??(xa+xb)/2,y-1.4,t);
+}
+function dimV(ya,yb,x,t,xa,xb,o={}){
+  const e=(yv,xf)=>{if(xf==null)return '';const d=x>xf?1:-1;return ln(xf+d*1.2,yv,x+d*2.4,yv);};
+  return e(ya,xa)+e(yb,xb)+dline(x,ya,x,yb)+tx(x-1.4,o.ty??(ya+yb)/2,t,{r:-90});
+}
+function leader(pts,t,tp,o={}){const a=Math.atan2(pts[0][1]-pts[1][1],pts[0][0]-pts[1][0]);return pl(pts)+ah(pts[0][0],pts[0][1],a)+(t?tx(tp[0],tp[1],t,o):'');}
+/* Kích thước đường kính: đường kích thước qua tâm, mũi tên chạm đường tròn, kéo dài ra ngoài để ghi số */
+function dia(cx,cy,r,deg,ext,tp,label,o={}){
+  const a=deg*Math.PI/180,dx=r*Math.cos(a),dy=-r*Math.sin(a),p2=[cx+dx,cy+dy];
+  return dline(cx-dx,cy-dy,p2[0],p2[1])+pl([p2,...ext])+tx(tp[0],tp[1],label,o);
+}
+/* Kích thước bán kính: từ tâm tới cung, mũi tên chạm cung */
+function rad(cx,cy,r,deg,end,label,tp,o={}){
+  const a=deg*Math.PI/180,x=cx+r*Math.cos(a),y=cy-r*Math.sin(a);
+  return ln(cx,cy,end?end[0]:x,end?end[1]:y)+ah(x,y,Math.atan2(y-cy,x-cx))+tx(tp[0],tp[1],label,o);
+}
+function defs(p){return `<defs>
+<pattern id="${p}h1" width="4" height="4" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><line x1="0" y1="0" x2="0" y2="4" stroke="#64748b" stroke-width=".5"/></pattern>
+<pattern id="${p}h2" width="4" height="4" patternUnits="userSpaceOnUse" patternTransform="rotate(-45)"><line x1="0" y1="0" x2="0" y2="4" stroke="#64748b" stroke-width=".5"/></pattern>
+<pattern id="${p}h3" width="2.6" height="2.6" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><line x1="0" y1="0" x2="0" y2="2.6" stroke="#64748b" stroke-width=".45"/></pattern>
+</defs>`;}
+const FRAME=rc(6,6,488,268,'frame');
+/* Khung tên theo mẫu SGK (Bài 8 / Hình 14.1, 14.2, 14.8) */
+function titleBlock(o){
+  const x=294,y=226,w=200,h=48,H=o.heads||['Vật liệu','Tỉ lệ','Tờ số'];
+  let s=`<g class="grp g-title">`+rc(x,y,w,h,'thick');
+  s+=ln(x,y+24,x+w,y+24,'tb')+ln(x+100,y,x+100,y+h,'thick');
+  s+=ln(x+100,y+12,x+w,y+12,'tb')+ln(x+136,y,x+136,y+24,'tb')+ln(x+168,y,x+168,y+24,'tb');
+  s+=ln(x,y+36,x+100,y+36,'tb')+ln(x+36,y+24,x+36,y+h,'tb')+ln(x+68,y+24,x+68,y+h,'tb');
+  s+=tx(x+118,y+8.6,H[0],{fs:6})+tx(x+152,y+8.6,H[1],{fs:6})+tx(x+184,y+8.6,H[2],{fs:6});
+  s+=tx(x+18,y+32.4,'Người vẽ',{fs:6})+tx(x+18,y+44.4,'Kiểm tra',{fs:6});
+  if(o.filled!==false){
+    s+=tx(x+50,y+15.6,o.name,{fs:9.5,w:700});
+    if(o.mat)s+=tx(x+118,y+20.4,o.mat,{fs:6.6});
+    s+=tx(x+152,y+20.4,o.scale,{fs:6.6});
+    s+=tx(x+150,y+38.6,o.org||'TRƯỜNG THPT',{fs:7,w:700});
+  }
+  return s+'</g>';
+}
+
+/* ---------- Hình 14.1 – VÒNG CHẶN (tỉ lệ vẽ đều 3 đv/mm) ---------- */
+function drawVongChan(){
+  const X0=92,Y0=98,X=x=>X0+3*x,Y=r=>Y0-3*r,Xs=305;
+  const top=[[X(0),Y(15)],[X(20),Y(15)],[X(20),Y(20)],[X(25),Y(20)],[X(25),Y(8)],[X(0),Y(8)]];
+  const bot=top.map(([x,y])=>[x,2*Y0-y]);
+  let v='<g class="grp g-views">';
+  v+=hatch(top,'rh1')+hatch(bot,'rh1');
+  v+=ci(X(10),Y0,9,'thick wf');
+  v+=ln(X(-3),Y0,X(28),Y0,'ctr')+ln(X(10),Y0-15,X(10),Y0+15,'ctr');
+  v+=ci(Xs,Y0,60,'thick')+ci(Xs,Y0,45,'thick')+ci(Xs,Y0,24,'thick');
+  v+=ln(Xs-68,Y0,Xs+68,Y0,'ctr')+ln(Xs,Y0-68,Xs,Y0+68,'ctr');
+  v+='</g>';
+  let d='<g class="grp g-dims">';
+  d+=dimH(X(0),X(10),172,'10',Y(-15),null)+ln(X(10),Y0+15.6,X(10),174.4);
+  d+=dimH(X(0),X(20),188,'20',Y(-15),Y(-20));
+  d+=dimH(X(20),X(25),188,'5',null,Y(-20));
+  d+=dimV(Y(20),Y(-20),183,'Ø40',X(25),X(25));
+  d+=leader([[X(10)-6.36,Y0+6.36],[78,131],[58,131]],'Ø6',[67,129.4]);
+  d+=dia(Xs,Y0,24,45,[[Xs+52,Y0-52],[Xs+74,Y0-52]],[Xs+63,Y0-53.4],'Ø16');
+  d+=dia(Xs,Y0,45,-45,[[Xs+56,Y0+56],[Xs+78,Y0+56]],[Xs+67,Y0+54.4],'Ø30');
+  d+='</g>';
+  const q='<g class="grp g-reqs">'+tx(392,176,'Yêu cầu kĩ thuật:',{fs:7.5,a:'start',w:700})+tx(398,188,'1. Tôi cứng',{fs:7.5,a:'start'})+tx(398,200,'2. Mạ kẽm',{fs:7.5,a:'start'})+'</g>';
+  return defs('r')+FRAME+v+d+q+titleBlock({name:'VÒNG CHẶN',mat:'Thép',scale:'1 : 1'});
+}
+
+/* ---------- Hình 14.2 – GỐI ĐỠ (tỉ lệ vẽ đều 2 đv/mm) ---------- */
+function drawGoiDo(){
+  const X=x=>150+2*x,Y=y=>110-2*y,Yp=198,Z=z=>Yp+2*z;
+  const sec=[[X(-32),Y(0)],[X(32),Y(0)],[X(32),Y(14)],[X(22.5),Y(14)],[X(22.5),Y(38)],[X(13),Y(38)],[X(13),Y(14)],[X(0),Y(6.5)],[X(-13),Y(14)],[X(-13),Y(38)],[X(-22.5),Y(38)],[X(-22.5),Y(14)],[X(-32),Y(14)]];
+  let v='<g class="grp g-views">';
+  v+=hatch(sec,'rh1')+ln(X(-13),Y(14),X(13),Y(14),'thick');
+  v+=ln(X(0),Y(38)-8,X(0),Y(0)+8,'ctr');
+  v+=rc(X(-32),Z(-28),128,112,'thick',16)+ci(150,Yp,45,'thick')+ci(150,Yp,26,'thick');
+  v+=ln(78,Yp,222,Yp,'ctr')+ln(150,Z(-28)-8,150,Z(28)+8,'ctr');
+  v+='</g>';
+  let d='<g class="grp g-dims">';
+  d+=dimH(X(-22.5),X(22.5),22,'Ø45',Y(38),Y(38));
+  d+=dimV(Y(38),Y(14),68,'24',X(-22.5),X(-32));
+  d+=dimV(Y(14),Y(0),226,'16',X(32),X(32));
+  d+=dimV(Y(38),Y(0),242,'38',X(22.5),X(32));
+  d+=dimH(X(-32),X(32),128,'64',Z(-28)+14,Z(-28)+14);
+  d+=dimV(Z(-28),Z(28),230,'56',X(32)-14,X(32)-14);
+  d+=rad(102,158,16,135,null,'R8',[108,152.5],{a:'start'});
+  d+=dia(150,Yp,26,45,[[110,238],[90,238]],[100,236.4],'Ø26');
+  d+='</g>';
+  const q='<g class="grp g-reqs">'+tx(262,170,'Yêu cầu kĩ thuật:',{fs:7.5,a:'start',w:700})+tx(268,182,'Làm tù cạnh',{fs:7.5,a:'start'})+'</g>';
+  return defs('r')+FRAME+v+d+q+titleBlock({name:'GỐI ĐỠ',mat:'Thép',scale:'1 : 2'});
+}
+
+/* ---------- VÒNG ĐAI – các giai đoạn lập bản vẽ (tỉ lệ vẽ đều 1,6 đv/mm) ---------- */
+function drawVongDai(mode){
+  const X=x=>175+1.6*x,Y=y=>120-1.6*y,Z=z=>180+1.6*z;
+  const xj=Math.sqrt(40*40-12*12),XJ=f2(X(xj)),XJL=f2(X(-xj));
+  const h0=X(-57),h1=X(-45),r0=X(45),r1=X(57);
+  const yT=Y(12),yB=Y(0),yO=Y(40),yI=Y(25);
+  /* Hình cắt một nửa: nửa PHẢI trục đối xứng là hình cắt, nửa TRÁI là hình chiếu (quy ước) */
+  const secFill=pa(`M${X(65)} ${yB} H${r1} V${yT} H${X(65)} Z`,'nos','fill:url(#dh1)')
+    +pa(`M${r0} ${yB} H${X(25)} A40 40 0 0 0 ${X(0)} ${yI} V${yO} A64 64 0 0 1 ${XJ} ${yT} H${r0} Z`,'nos','fill:url(#dh1)');
+  const right=pl([[r1,yB],[X(65),yB],[X(65),yT],[r1,yT]],'thick')+ln(r1,yT,r1,yB,'thick')+ln(r0,yT,r0,yB,'thick')+ln(r0,yB,X(25),yB,'thick')
+    +pa(`M${r0} ${yT} H${XJ} A64 64 0 0 0 ${X(0)} ${yO}`,'thick')+pa(`M${X(25)} ${yB} A40 40 0 0 0 ${X(0)} ${yI}`,'thick');
+  const left=pa(`M${X(0)} ${yO} A64 64 0 0 0 ${XJL} ${yT} H${X(-65)} V${yB} H${X(-25)}`,'thick')+pa(`M${X(0)} ${yI} A40 40 0 0 0 ${X(-25)} ${yB}`,'thick');
+  const hid=ln(h0,yT,h0,yB,'hid')+ln(h1,yT,h1,yB,'hid');
+  const ctrF=ln(X(0),Y(45),X(0),yB+8,'ctr')+ln(X(-51),yT-5,X(-51),yB+4,'ctr')+ln(X(51),yT-5,X(51),yB+4,'ctr');
+  const plan=rc(X(-65),Z(-20),208,64,'thick')+ln(XJL,Z(-20),XJL,Z(20),'thick')+ln(XJ,Z(-20),XJ,Z(20),'thick')
+    +ln(X(-25),Z(-20),X(-25),Z(20),'hid')+ln(X(25),Z(-20),X(25),Z(20),'hid')+ci(X(-51),Z(0),9.6,'thick')+ci(X(51),Z(0),9.6,'thick');
+  const ctrP=ln(X(-70),Z(0),X(70),Z(0),'ctr')+ln(X(0),Z(-25),X(0),Z(25),'ctr')+ln(X(-51),Z(-8),X(-51),Z(8),'ctr')+ln(X(51),Z(-8),X(51),Z(8),'ctr');
+  const views=(sk,h)=>`<g class="grp g-views${sk?' sk':''}">${h?secFill:''}${left}${right}${hid}${plan}${ctrF}${ctrP}</g>`;
+  const TB=filled=>titleBlock({name:'VÒNG ĐAI',mat:'Thép',scale:'1 : 1',filled});
+  const head=defs('d')+FRAME;
+  if(mode==='analyze'){
+    let a='<g class="grp g-views">';
+    a+=tx(24,26,'TÌM HIỂU CHI TIẾT: VÒNG ĐAI',{a:'start',fs:9,w:700});
+    a+=tx(24,38,'Phân tích hình dạng: nửa ống trụ rỗng + hai tai phẳng có lỗ',{a:'start',fs:7});
+    a+=rc(X(-65),yT,XJL-X(-65),yB-yT,'zB')+rc(XJ,yT,X(65)-XJ,yB-yT,'zB');
+    a+=pa(`M${X(-40)} ${yB} A64 64 0 0 1 ${X(40)} ${yB} H${X(25)} A40 40 0 0 0 ${X(-25)} ${yB} Z`,'zA');
+    a+=rc(h0,yT,h1-h0,yB-yT,'zC')+rc(r0,yT,r1-r0,yB-yT,'zC');
+    a+=pa(`M${X(-65)} ${yB} H${X(-25)} A40 40 0 0 1 ${X(25)} ${yB} H${X(65)} V${yT} H${XJ} A64 64 0 0 0 ${XJL} ${yT} H${X(-65)} Z`,'thin');
+    a+=ln(X(0),Y(45),X(0),yB+6,'ctr');
+    a+=ci(X(0),Y(32.5),1.2,'ah')+pl([[X(0),Y(32.5)],[212,34],[312,34]])+tx(214,31.6,'Nửa ống trụ rỗng (R25 – R40)',{a:'start',fs:7.5});
+    a+=ci(X(-61),Y(6),1.2,'ah')+pl([[X(-61),Y(6)],[62,148],[24,148]])+tx(24,145.6,'Tai kẹp: dày 12, rộng 40',{a:'start',fs:7.5});
+    a+=ci(X(51),Y(6),1.2,'ah')+pl([[X(51),Y(6)],[286,148],[352,148]])+tx(288,145.6,'2 lỗ Ø12 để lắp bu lông',{a:'start',fs:7.5});
+    a+=ci(X(33),yB,1.2,'ah')+pl([[X(33),yB],[242,176],[372,176]])+tx(244,173.6,'Mặt lắp ghép với nửa vòng đai còn lại',{a:'start',fs:7.5});
+    a+=tx(24,200,'Vật liệu: thép · Yêu cầu: làm tù cạnh, mạ kẽm',{a:'start',fs:7.5});
+    a+='</g>';
+    return head+a+TB(false);
+  }
+  if(mode==='plan'){
+    let a='<g class="grp g-views">';
+    a+=rc(62,44,226,86,'pbox')+rc(62,142,226,78,'pbox');
+    a+=tx(62,40,'① Hình chiếu đứng – dùng hình cắt một nửa',{a:'start',fs:7.5,w:700,fill:'#0369a1'});
+    a+=tx(62,138.4,'② Hình chiếu bằng',{a:'start',fs:7.5,w:700,fill:'#0369a1'});
+    a+=`<g opacity=".55">${secFill}</g>`;
+    a+=`<g class="sk">${left}${right}${hid}${plan}</g>${ctrF}${ctrP}`;
+    a+=tx(300,72,'• Nửa phải cắt: thấy rõ lỗ Ø12',{a:'start',fs:7.2})+tx(300,84,'• Nửa trái: giữ hình dạng bên ngoài',{a:'start',fs:7.2});
+    a+=tx(300,170,'• Thể hiện chiều rộng 40',{a:'start',fs:7.2})+tx(300,182,'• Vị trí hai lỗ Ø12',{a:'start',fs:7.2});
+    a+='</g>';
+    return head+a+TB(false);
+  }
+  if(mode==='layout') return head+`<g class="grp g-views">${ctrF}${ctrP}${rc(X(-65),yO,208,64,'bbox')}${rc(X(-65),Z(-20),208,64,'bbox')}</g>`+TB(false);
+  if(mode==='sketch') return head+views(true,false)+TB(false);
+  if(mode==='bold') return head+views(false,true)+TB(false);
+  let d='<g class="grp g-dims">';
+  d+=rad(X(0),yB,64,135,[121,66],'R40',[119.5,63.6],{a:'end'});
+  d+=rad(X(0),yB,40,60,null,'R25',[189,106],{a:'start'});
+  d+=dimV(yT,yB,292,'12',X(65),X(65));
+  d+=ln(X(-51),yB+5,X(-51),138.4)+ln(X(51),yB+5,X(51),138.4)+dline(X(-51),136,X(51),136)+tx(X(0),134.6,'102');
+  d+=dimH(X(-65),X(65),226,'130',Z(20),Z(20));
+  d+=dimV(Z(-20),Z(20),58,'40',X(-65),X(-65));
+  d+=leader([[X(51)+6.79,Z(0)-6.79],[283,158],[318,158]],'2 lỗ Ø12',[285,155.6],{a:'start'});
+  d+='</g>';
+  const q='<g class="grp g-reqs">'+tx(330,178,'Yêu cầu kĩ thuật:',{fs:7.5,a:'start',w:700})+tx(336,190,'1. Làm tù cạnh',{fs:7.5,a:'start'})+tx(336,202,'2. Mạ kẽm',{fs:7.5,a:'start'})+'</g>';
+  return head+views(false,true)+d+q+TB(true);
+}
+
+/* ---------- Hình 14.8 – BẢN VẼ LẮP BỘ GIÁ ĐỠ (tỉ lệ vẽ đều 0,85 đv/mm) ---------- */
+function balloon(n,t,sx,sy){return `<g data-p="${n}">`+ln(t[0],t[1],sx,sy)+ln(sx,sy,sx+12,sy)+ci(t[0],t[1],0.9,'ah')+tx(sx+6,sy-1.6,n,{fs:8,w:700})+'</g>';}
+function bomTable(){
+  const x=294,w=200,rh=10.5,yH=215.5,cols=[316,400,432,464];
+  let s='';
+  for(let n=1;n<=6;n++){const y0=yH-n*rh;const b=BOM[n];
+    s+=`<g class="bomrow" data-p="${n}">`+rc(x,y0,w,rh,'bg')+tx(305,y0+7.4,n,{fs:6.6})+tx(320,y0+7.4,b.n,{fs:6.6,a:'start'})+tx(416,y0+7.4,b.q,{fs:6.6})+tx(448,y0+7.4,b.m,{fs:6.6})+'</g>';}
+  s+=tx(305,yH+7.4,'STT',{fs:6.2,w:700})+tx(358,yH+7.4,'Tên gọi',{fs:6.2,w:700})+tx(416,yH+7.4,'S.lượng',{fs:6.2,w:700})+tx(448,yH+7.4,'V.liệu',{fs:6.2,w:700});
+  s+=rc(x,yH-6*rh,w,7*rh,'tb');
+  for(let n=1;n<=5;n++)s+=ln(x,yH-n*rh,x+w,yH-n*rh,'tb');
+  s+=ln(x,yH,x+w,yH,'thick');
+  cols.forEach(c=>{s+=ln(c,yH-6*rh,c,yH+rh,'tb');});
+  return s;
+}
+function drawAsm(){
+  const k=0.85,Px=x=>148+k*x,Py=y=>124-k*y,P=(x,y)=>[Px(x),Py(y)],Qx=z=>360+k*z,Rz=z=>186+k*z;
+  let v='<g class="grp g-views">';
+  /* --- Hình cắt ở vị trí hình chiếu đứng --- */
+  v+=`<g data-p="1">${hatch([P(-145,15),P(145,15),P(145,0),P(-145,0)],'ah1')}</g>`;
+  v+=`<g data-p="2">${hatch(bracket(-1).map(q=>P(q[0],q[1])),'ah2')}${hatch(bracket(1).map(q=>P(q[0],q[1])),'ah2')}</g>`;
+  const rUp=[[-14.5,85],[-14.5,113],[-10.5,113],[-3,91],[3,91],[10.5,113],[14.5,113],[14.5,85]];
+  v+=`<g data-p="6">${hatch(rUp.map(q=>P(q[0],q[1])),'ah3')}${hatch(rUp.map(q=>P(q[0],148-q[1])),'ah3')}</g>`;
+  const sh=`M${f2(Px(-35.5))} ${f2(Py(85))} H${f2(Px(60))} L${f2(Px(61.5))} ${f2(Py(83.5))} V${f2(Py(64.5))} L${f2(Px(60))} ${f2(Py(63))} H${f2(Px(-35.5))} Z`;
+  v+=`<g data-p="4">${pa(sh,'thick wf')}${ln(Px(60),Py(85),Px(60),Py(63),'thick')}${ln(Px(29),Py(83.6),Px(61.4),Py(83.6))}${ln(Px(29),Py(64.4),Px(61.4),Py(64.4))}${ln(Px(29),Py(85),Px(29),Py(63),'thick')}`
+    +`${rc(Px(-51.5),Py(94),16*k,40*k,'thick wf')}${ln(Px(-51.5),Py(84),Px(-35.5),Py(84),'thick')}${ln(Px(-51.5),Py(64),Px(-35.5),Py(64),'thick')}</g>`;
+  v+=`<g data-p="5">${rc(Px(35.5),Py(94),16*k,40*k,'thick wf')}${ln(Px(35.5),Py(84),Px(51.5),Py(84),'thick')}${ln(Px(35.5),Py(64),Px(51.5),Py(64),'thick')}</g>`;
+  v+='<g data-p="3">'+[-75,75].map(x=>rc(Px(x-8.5),Py(38),17*k,7*k,'thick wf')+ln(Px(x-4.25),Py(38),Px(x-4.25),Py(31),'thick')+ln(Px(x+4.25),Py(38),Px(x+4.25),Py(31),'thick')).join('')+'</g>';
+  v+=ln(Px(-60),Py(74),Px(66),Py(74),'ctr')+ln(Px(-75),Py(42),Px(-75),Py(-5),'ctr')+ln(Px(75),Py(42),Px(75),Py(-5),'ctr');
+  const xa=Px(-75);
+  v+=ln(xa,76,xa,84,'thick')+ln(xa,127,xa,133,'thick')+ln(70,80,xa-0.6,80)+ah(xa-0.6,80,0)+ln(70,130,xa-0.6,130)+ah(xa-0.6,130,0)
+    +tx(66,82.8,'A',{fs:8,a:'end',w:700})+tx(66,132.8,'A',{fs:8,a:'end',w:700});
+  /* --- Hình cắt A–A ở vị trí hình chiếu cạnh --- */
+  v+=`<g data-p="1">${hatch([[Qx(-47.5),Py(15)],[Qx(47.5),Py(15)],[Qx(47.5),Py(0)],[Qx(-47.5),Py(0)]],'ah1')}</g>`;
+  v+=`<g data-p="2">${hatch([[Qx(-47.5),Py(31)],[Qx(47.5),Py(31)],[Qx(47.5),Py(15)],[Qx(-47.5),Py(15)]],'ah2')}${rc(Qx(-47.5),Py(112),95*k,81*k,'thick')}</g>`;
+  v+='<g data-p="3">'+[-27.5,27.5].map(z=>rc(Qx(z-5),Py(31),10*k,30*k,'thick wf')+ln(Qx(z-4.2),Py(15),Qx(z-4.2),Py(1))+ln(Qx(z+4.2),Py(15),Qx(z+4.2),Py(1))+rc(Qx(z-7.8),Py(38),15.6*k,7*k,'thick wf')+ln(Qx(z),Py(38),Qx(z),Py(31),'thick')).join('')+'</g>';
+  const hx=[0,1,2,3,4,5].map(i=>{const a=Math.PI/2+i*Math.PI/3;return [360+17*Math.cos(a),Py(74)-17*Math.sin(a)];});
+  v+=`<g data-p="6">${ci(360,Py(74),39*k,'hid')}</g><g data-p="4">${pg(hx,'thick wf')}</g>`;
+  v+=ln(Qx(-56),Py(74),Qx(56),Py(74),'ctr')+ln(360,Py(122),360,Py(-7),'ctr')+ln(Qx(-27.5),Py(42),Qx(-27.5),Py(-5),'ctr')+ln(Qx(27.5),Py(42),Qx(27.5),Py(-5),'ctr');
+  v+=tx(360,15.5,'A – A',{fs:8.5,w:700});
+  /* --- Hình chiếu bằng --- */
+  v+=`<g data-p="1">${rc(Px(-145),Rz(-47.5),290*k,95*k,'thick')}</g>`;
+  v+=`<g data-p="2">${[-115,-35.5,-19.5,19.5,35.5,115].map(x=>ln(Px(x),Rz(-47.5),Px(x),Rz(47.5),'thick')).join('')}</g>`;
+  const hexP=(cx,cy,r)=>pg([0,1,2,3,4,5].map(i=>[cx+r*Math.cos(i*Math.PI/3),cy+r*Math.sin(i*Math.PI/3)]),'thick wf');
+  v+='<g data-p="3">'+[[-75,-27.5],[-75,27.5],[75,-27.5],[75,27.5]].map(([x,z])=>hexP(Px(x),Rz(z),9*k)+ci(Px(x),Rz(z),6.4*k,'thin')).join('')+'</g>';
+  const rp=[[-14.5,-39],[-10.5,-39],[-3,-17],[3,-17],[10.5,-39],[14.5,-39],[14.5,39],[10.5,39],[3,17],[-3,17],[-10.5,39],[-14.5,39]].map(([x,z])=>[Px(x),Rz(z)]);
+  v+=`<g data-p="6">${pg(rp,'thick wf')}${ln(Px(-10.5),Rz(-39),Px(-10.5),Rz(39),'thick')}${ln(Px(10.5),Rz(-39),Px(10.5),Rz(39),'thick')}${ln(Px(-3),Rz(-17),Px(-3),Rz(17),'thick')}${ln(Px(3),Rz(-17),Px(3),Rz(17),'thick')}</g>`;
+  v+=`<g data-p="4">${rc(Px(-51.5),Rz(-17.32),16*k,34.64*k,'thick wf')}${ln(Px(-51.5),Rz(0),Px(-35.5),Rz(0),'thick')}${rc(Px(-19.5),Rz(-11),5*k,22*k,'thick wf')}${rc(Px(14.5),Rz(-11),5*k,22*k,'thick wf')}${rc(Px(51.5),Rz(-11),10*k,22*k,'thick wf')}</g>`;
+  v+=`<g data-p="5">${rc(Px(35.5),Rz(-17.32),16*k,34.64*k,'thick wf')}${ln(Px(35.5),Rz(0),Px(51.5),Rz(0),'thick')}</g>`;
+  v+=ln(Px(-152),Rz(0),Px(152),Rz(0),'ctr')+[-75,75].map(x=>ln(Px(x),Rz(-38),Px(x),Rz(-17),'ctr')+ln(Px(x),Rz(17),Px(x),Rz(38),'ctr')+ln(Px(x-12),Rz(-27.5),Px(x+12),Rz(-27.5),'ctr')+ln(Px(x-12),Rz(27.5),Px(x+12),Rz(27.5),'ctr')).join('');
+  v+='</g>';
+  /* --- Kích thước --- */
+  let d='<g class="grp g-dims">';
+  d+=ln(Px(-75),128.6,Px(-75),142.4)+ln(Px(75),128.6,Px(75),142.4)+dline(Px(-75),140,Px(75),140)+tx(148,138.6,'150');
+  d+=dimH(Px(-145),Px(145),238,'290',Rz(47.5),Rz(47.5));
+  d+=dimH(Qx(-47.5),Qx(47.5),140,'95',124,124);
+  d+=dimV(Py(112),Py(0),418,'112',Qx(47.5),Qx(47.5));
+  d+=dimV(Py(74),Py(0),306,'74',Qx(-56),Qx(-47.5));
+  d+=dia(360,Py(74),39*k,45,[[400,21],[422,21]],[411,19.4],'Ø78');
+  d+='</g>';
+  /* --- Số vị trí + bảng kê --- */
+  let b='<g class="grp g-bom">';
+  b+=balloon(6,P(-12,103),150,16)+balloon(5,P(43,88),192,16)+balloon(4,P(57,78),214,16)+balloon(3,P(78,35),236,62)+balloon(2,P(100,23),250,76)+balloon(1,P(130,7),262,90);
+  b+=bomTable()+'</g>';
+  return defs('a')+FRAME+v+d+b+titleBlock({name:'BỘ GIÁ ĐỠ',heads:['','Tỉ lệ','Bài số'],scale:'1 : 2',org:'NHÀ MÁY CƠ KHÍ'});
+}
+
+/* =================== GIAO DIỆN =================== */
+const call3D=(fn,...a)=>{const V=window.View3D;if(V&&typeof V[fn]==='function'){try{V[fn](...a);}catch(e){console.warn('[3D]',e);}}};
+const ul=a=>`<ul>${(a||[]).map(x=>`<li>${x}</li>`).join('')}</ul>`;
+function stepsHTML(list,cur){
+  return list.map((s,i)=>{const n=i+1,c=n===cur?'on':(n<cur?'done':'');
+    return `<button class="st ${c}" data-i="${n}" title="${s.n}"><span class="k">${n<cur?'✓':n}</span><span>${s.short||s.n}</span></button>`;}).join('');
+}
+function infoHTML(o){
+  return `<div class="info-h"><span class="pill">Bước ${o.i}/${o.total}</span><b>${o.name}</b><span class="sp"></span>`
+   +(o.demo?`<button class="mini" data-act="demo">${ic('play')}${o.demo}</button>`:'')
+   +`<button class="nav" data-act="table" title="${o.tableTitle||'Bảng tổng hợp'}" aria-label="Bảng tổng hợp">${ic('table')}</button>`
+   +`<button class="nav" data-act="prev" ${o.prevOff?'disabled':''} aria-label="Bước trước">${ic('left')}</button>`
+   +`<button class="nav" data-act="next" ${o.nextOff?'disabled':''} aria-label="Bước tiếp">${ic('right')}</button></div>`
+   +`<div class="info-b"><div class="col need"><h4>${o.needTitle||'Nội dung cần hiểu'}</h4>${ul(o.need)}</div><div class="col ans"><h4>${o.ansTitle}</h4>${ul(o.ans)}</div></div>`
+   +(o.note?`<div class="note">${o.note}</div>`:'');
+}
+function setFocus(svg,f){if(f)svg.setAttribute('data-focus',f);else svg.removeAttribute('data-focus');}
+function currentFocus(){if(S.page===2||S.sub==='read')return S.focus;return S.dstep===4?S.focus:null;}
+
+function renderWall(){
+  const ctx=S.page===2?DEF.asm:DEF.detail,w=$('#wall');
+  w.classList.toggle('min',S.wallMin);
+  $('#wallMin').innerHTML=ic(S.wallMin?'dn':'up');
+  $('#wallIcon').innerHTML=ic(S.page===2?'layers':'list');
+  $('#wallTitle').textContent=ctx.title;
+  const f=currentFocus();
+  $('#chips').innerHTML=ctx.items.map(it=>`<button class="chip ${f===it.k?'on':''}" style="--c:${it.c}" data-chip="${it.k}"><span class="dot"></span>${it.n}</button>`).join('');
+}
+function renderCams(){
+  const L=[['iso','cube','Trục đo'],['front','eye','Chiếu đứng'],['top','down','Chiếu bằng'],['side','side','Chiếu cạnh']];
+  $('#cams').innerHTML=L.map(([k,i,n])=>`<button class="cam ${S.cam===k?'on':''}" data-cam="${k}" title="${k==='side'?'Hình chiếu cạnh: nhìn từ trái sang (TCVN)':n}">${ic(i)}${n}</button>`).join('');
+}
+function renderCaption(){
+  const t=S.page===2?'Bộ giá đỡ · Hình 14.8':S.sub==='read'?`${PART[S.part].name} · ${PART[S.part].fig}`:S.clampMode==='assembly'?'Bộ vòng đai':'Chi tiết vòng đai';
+  $('#capT').textContent=t;
+}
+function clampBadge(){const t=S.clampT/100;if(t<=0)return['Các chi tiết đang tháo rời',0];if(t<.3)return['① Áp hai nửa vòng đai vào nhau',1];if(t<.55)return['② Luồn 2 bu lông từ dưới lên',1];if(t<.75)return['③ Lồng vòng đệm',1];if(t<1)return['④ Vặn đai ốc',1];return['Đã lắp hoàn chỉnh',2];}
+function asmBadge(){const t=S.asmT/100;if(t<=0)return['Các chi tiết đang tháo rời',0];if(t<.2)return['① Đặt 2 giá đỡ (2) lên tấm đỡ (1)',1];if(t<.4)return['② Bắt 4 vít M10×30 (3)',1];if(t<.6)return['③ Đặt con lăn (6) vào giữa hai giá đỡ',1];if(t<.8)return['④ Luồn trục (4) qua giá đỡ và con lăn',1];if(t<1)return['⑤ Vặn đai ốc M22 (5) hãm trục',1];return['Hoàn chỉnh: lắp 1 → 2 → 3 → 6 → 4 → 5',2];}
+function paintBadge(el,[t,s]){el.textContent=t;el.dataset.s=s;}
+
+function renderRead(){
+  $$('[data-part]').forEach(b=>b.classList.toggle('on',b.dataset.part===S.part));
+  $$('[data-cut]').forEach(b=>b.classList.toggle('on',(b.dataset.cut==='1')===S.cut));
+  const svg=$('#svgRead');
+  if(svg.dataset.part!==S.part){svg.innerHTML=S.part==='vongchan'?drawVongChan():drawGoiDo();svg.dataset.part=S.part;}
+  setFocus(svg,S.focus);
+}
+function renderCreate(){
+  $$('[data-cm]').forEach(b=>b.classList.toggle('on',b.dataset.cm===S.clampMode));
+  $('#clampAsmCtl').hidden=S.clampMode!=='assembly';
+  $('#clampCutCtl').hidden=S.clampMode!=='single';
+  $$('[data-ccut]').forEach(b=>b.classList.toggle('on',(b.dataset.ccut==='1')===S.clampCut));
+  $('#clampRange').value=S.clampT;paintBadge($('#clampBadge'),clampBadge());
+  $('#dsteps').innerHTML=DS.map((s,i)=>{const n=i+1,c=n===S.dstep?'on':(n<S.dstep?'done':'');
+    return `<button class="st ${c}" data-i="${n}" title="Bước ${n}: ${s.n}"><span class="k">${n<S.dstep?'✓':n}</span><span>${s.short}</span></button>`;}).join('');
+  $('#sub3').hidden=S.dstep!==3;
+  $$('#sub3 [data-ph]').forEach(b=>b.classList.toggle('on',+b.dataset.ph===S.phase));
+  const mode=S.dstep===1?'analyze':S.dstep===2?'plan':S.dstep===3?['layout','sketch','bold'][S.phase-1]:'full';
+  const svg=$('#svgDraft');
+  if(svg.dataset.mode!==mode){svg.innerHTML=drawVongDai(mode);svg.dataset.mode=mode;}
+  setFocus(svg,S.dstep===4?S.focus:null);
+}
+function renderAsm(){
+  $('#asmRange').value=S.asmT;paintBadge($('#asmBadge'),asmBadge());
+  $('#asmCutBtn').classList.toggle('on',S.asmCut);$('#lblBtn').classList.toggle('on',S.labels);
+  $('#bomChips').innerHTML=[1,2,3,4,5,6].map(n=>`<button class="bc ${S.bom===n?'on':''}" data-bom="${n}" title="${BOM[n].n} – số lượng ${BOM[n].q}"><span class="no">${n}</span>${BOM[n].n}</button>`).join('')
+    +`<button class="bc ${S.bom===0?'on':''}" data-bom="0">Tất cả</button>`;
+  const svg=$('#svgAsm');
+  if(!svg.dataset.built){svg.innerHTML=drawAsm();svg.dataset.built='1';}
+  setFocus(svg,S.focus);
+  if(S.bom)svg.setAttribute('data-pf',S.bom);else svg.removeAttribute('data-pf');
+}
+function render(){
+  $('#tab1').classList.toggle('on',S.page===1);$('#tab2').classList.toggle('on',S.page===2);
+  $('#page1').hidden=S.page!==1;$('#page2').hidden=S.page!==2;
+  $$('#subtabs button').forEach(b=>b.classList.toggle('on',b.dataset.sub===S.sub));
+  $('#read').hidden=S.sub!=='read';$('#create').hidden=S.sub!=='create';
+  if(S.page===1){if(S.sub==='read')renderRead();else renderCreate();}else renderAsm();
+  renderWall();renderCams();renderCaption();
+  call3D('update');
+}
+
+/* ---------- Điều hướng bước ---------- */
+function setRStep(n){S.rstep=Math.max(1,Math.min(5,n));const k=RS[S.rstep-1].k;S.focus=k==='sum'?null:k;render();}
+function setDStep(n,phase){S.dstep=Math.max(1,Math.min(4,n));if(phase)S.phase=phase;S.focus=null;S.clampMode=S.dstep===1?'assembly':'single';render();}
+function setAStep(n){S.astep=Math.max(1,Math.min(6,n));const k=AS[S.astep-1].k;S.focus=(k==='parts'||k==='sum')?null:k;stopCycle();if(k!=='parts')S.bom=0;render();}
+function stepBy(d){
+  if(S.page===2||S.sub==='read')return;
+  if(S.dstep===3&&((d>0&&S.phase<3)||(d<0&&S.phase>1))){S.phase+=d;return render();}
+  const n=S.dstep+d;if(n<1||n>4)return;setDStep(n,n===3?(d>0?1:3):null);
+}
+function setPage(p){
+  S.page=p;stopCycle();S.focus=null;
+  render();
+}
+function chip(k){
+  if(S.page===1&&S.sub==='create'){S.dstep=4;S.clampMode='single';}
+  S.focus=S.focus===k?null:k;render();
+}
+function cam(v){S.cam=v;renderCams();call3D('camera',v);}
+
+/* ---------- Hoạt cảnh tháo – lắp ---------- */
+let raf=0;
+function onExplode(prop){
+  if(prop==='asmT'){$('#asmRange').value=S.asmT;paintBadge($('#asmBadge'),asmBadge());}
+  else{$('#clampRange').value=S.clampT;paintBadge($('#clampBadge'),clampBadge());}
+  call3D('explode');
+}
+function animate(prop,target,speed){
+  cancelAnimationFrame(raf);
+  const tick=()=>{const v=S[prop];if(Math.abs(target-v)<=speed){S[prop]=target;onExplode(prop);return;}
+    S[prop]=v+Math.sign(target-v)*speed;onExplode(prop);raf=requestAnimationFrame(tick);};
+  raf=requestAnimationFrame(tick);
+}
+let cyc=0;
+function startCycle(){stopCycle();let n=0;const t=()=>{n=n%6+1;S.bom=n;render();};t();cyc=setInterval(t,1700);}
+function stopCycle(){if(cyc){clearInterval(cyc);cyc=0;}}
+
+function demo(){
+  if(S.page===1&&S.sub==='read'){
+    if(S.rstep===2){S.cut=true;render();cam('front');}
+    else if(S.rstep===5){S.cut=false;render();cam('iso');}
+  }else if(S.page===1){
+    if(S.dstep===1){S.clampMode='assembly';S.clampT=0;render();cam('iso');setTimeout(()=>animate('clampT',100,.8),200);}
+    else if(S.dstep<4){S.clampMode='single';S.clampCut=true;render();cam('front');}
+    else{S.clampMode='single';S.clampCut=false;render();cam('iso');}
+  }else{
+    const k=AS[S.astep-1].k;
+    if(k==='bom'){S.labels=true;render();animate('asmT',0,1);}
+    else if(k==='views'){S.asmCut=true;S.asmT=100;render();cam('front');}
+    else if(k==='parts'){startCycle();}
+    else if(k==='sum'){S.asmT=0;S.asmCut=false;S.bom=0;render();cam('iso');setTimeout(()=>animate('asmT',100,.5),250);}
+  }
+}
+
+/* ---------- Bảng tổng hợp (để chiếu cả lớp) ---------- */
+function openTable(){
+  let h;
+  if(S.page===2){
+    h=`<h3>Bảng đọc bản vẽ lắp – Bộ giá đỡ (Hình 14.8)</h3><table class="rt"><tr><th>Trình tự đọc</th><th>Nội dung cần hiểu</th><th>Bản vẽ lắp bộ giá đỡ</th></tr>`
+     +AS.map((s,i)=>`<tr><td>${i+1}. ${s.n}</td><td>${ul(s.need)}</td><td>${ul(s.ans)}</td></tr>`).join('')+'</table>';
+  }else if(S.sub==='read'){
+    const P=PART[S.part];
+    h=`<h3>Bảng đọc bản vẽ chi tiết – ${P.name} (${P.fig})</h3><table class="rt"><tr><th>Trình tự đọc</th><th>Nội dung cần hiểu</th><th>Bản vẽ ${P.name.toLowerCase()}</th></tr>`
+     +RS.map((s,i)=>`<tr><td>${i+1}. ${s.n}</td><td>${ul(s.need)}</td><td>${ul(P.ans[s.k])}</td></tr>`).join('')+'</table>';
+  }else{
+    h=`<h3>Các bước lập bản vẽ chi tiết – Vòng đai</h3><table class="rt"><tr><th>Bước</th><th>Việc cần làm</th><th>Áp dụng cho vòng đai</th></tr>`
+     +DS.map((s,i)=>s.ph?`<tr><td>Bước ${i+1}. ${s.n}</td><td>${s.ph.map(p=>`<b>${p.n}</b>${ul(p.do)}`).join('')}</td><td>${s.ph.map(p=>`<b>${p.n}</b>${ul(p.ap)}`).join('')}</td></tr>`
+       :`<tr><td>Bước ${i+1}. ${s.n}</td><td>${ul(s.do)}</td><td>${ul(s.ap)}</td></tr>`).join('')+'</table>';
+  }
+  $('#mbody').innerHTML=h;$('#modal').hidden=false;
+}
+function closeModal(){$('#modal').hidden=true;}
+function toggleMax(btn){const p=btn.closest('.paper'),on=!p.classList.contains('max');p.classList.toggle('max',on);btn.title=on?'Thu nhỏ bản vẽ (Esc)':'Phóng to / thu nhỏ bản vẽ';}
+
+/* ---------- Sự kiện ---------- */
+document.addEventListener('click',e=>{
+  const t=e.target.closest('button');if(!t)return;const d=t.dataset;
+  if(t.id==='tab1')setPage(1);
+  else if(t.id==='tab2')setPage(2);
+  else if(t.id==='wallMin'){S.wallMin=!S.wallMin;renderWall();}
+  else if(t.id==='asmCutBtn'){S.asmCut=!S.asmCut;render();}
+  else if(t.id==='lblBtn'){S.labels=!S.labels;render();}
+  else if(d.sub){S.sub=d.sub;S.focus=null;render();}
+  else if(d.part){S.part=d.part;render();}
+  else if(d.cut){S.cut=d.cut==='1';render();}
+  else if(d.i&&t.closest('#dsteps'))setDStep(+d.i,+d.i===3?1:null);
+  else if(d.ph){S.phase=+d.ph;render();}
+  else if(d.cm){S.clampMode=d.cm;render();}
+  else if(d.ccut){S.clampCut=d.ccut==='1';render();}
+  else if(d.anim){
+    const m={cl1:['clampT',100,.8],cl0:['clampT',0,1.2],asm1:['asmT',100,.5],asm0:['asmT',0,1]}[d.anim];
+    if(d.anim==='cl1'&&S.clampT>=100){S.clampT=0;onExplode('clampT');}
+    if(d.anim==='asm1'&&S.asmT>=100){S.asmT=0;onExplode('asmT');}
+    animate(...m);
+  }
+  else if(d.bom!==undefined){stopCycle();const n=+d.bom;S.bom=(S.bom===n?0:n);render();}
+  else if(d.chip)chip(d.chip);
+  else if(d.cam)cam(d.cam);
+  else if(d.act==='prev')stepBy(-1);
+  else if(d.act==='next')stepBy(1);
+  else if(d.act==='demo')demo();
+  else if(d.act==='table')openTable();
+  else if(d.act==='max')toggleMax(t);
+  else if(d.act==='close')closeModal();
+});
+$('#modal').addEventListener('click',e=>{if(e.target.id==='modal')closeModal();});
+$('#clampRange').addEventListener('input',e=>{cancelAnimationFrame(raf);S.clampT=+e.target.value;onExplode('clampT');});
+$('#asmRange').addEventListener('input',e=>{cancelAnimationFrame(raf);S.asmT=+e.target.value;onExplode('asmT');});
+document.addEventListener('keydown',e=>{
+  if(e.target.matches&&e.target.matches('input,textarea,select'))return;
+  if(e.key==='ArrowRight'){stepBy(1);e.preventDefault();}
+  else if(e.key==='ArrowLeft'){stepBy(-1);e.preventDefault();}
+  else if(e.key==='Escape'){closeModal();$$('.paper.max').forEach(p=>p.classList.remove('max'));}
+});
+
+window.APP_BOM=BOM;
+window.APP={render,state:S,selectBom(n){stopCycle();S.bom=(S.bom===n?0:n);render();}};
+render();
+setTimeout(()=>{if(!window.View3D){const el=$('#loading3d');el.classList.add('err');
+  el.innerHTML='Chưa tải được mô hình 3D – cần kết nối Internet để tải thư viện three.js.<br>Nội dung bài học và bản vẽ 2D bên phải vẫn dùng bình thường.';}},20000);
+})();
+</script>
+
+<!-- =====================================================================
+     PHẦN 2 – MÔ HÌNH 3D (three.js + three-bvh-csg để khoét lỗ, cắt mặt cắt)
+     ===================================================================== -->
+<script type="module">
+import * as THREE from 'three';
+import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
+
+let CSG = null;
+try { CSG = await import('three-bvh-csg'); }
+catch (e) { console.warn('[3D] Không tải được three-bvh-csg – dùng chế độ rút gọn (không khoét lỗ).', e); }
+
+const S = window.APP_STATE, GEO = window.APP_GEO;
+const box = document.getElementById('three'), wall = document.getElementById('wall');
+const loading = document.getElementById('loading3d'), labelLayer = document.getElementById('labels3d');
+const TAU = Math.PI * 2, EPS = 0.04;
+const smooth = t => t * t * (3 - 2 * t), c01 = t => Math.max(0, Math.min(1, t));
+
+/* ---------- Renderer, scene, camera ---------- */
+const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true });
+renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+renderer.toneMapping = THREE.ACESFilmicToneMapping;
+renderer.toneMappingExposure = 1.05;
+renderer.localClippingEnabled = true;
+box.appendChild(renderer.domElement);
+
+const scene = new THREE.Scene();
+const pmrem = new THREE.PMREMGenerator(renderer);
+scene.environment = pmrem.fromScene(new RoomEnvironment(), 0.04).texture;
+pmrem.dispose();
+scene.add(new THREE.HemisphereLight(0xf1f5f9, 0x1e293b, 0.55));
+
+const FR = 10;
+const camera = new THREE.OrthographicCamera(-FR / 2, FR / 2, FR / 2, -FR / 2, 0.1, 200);
+const key = new THREE.DirectionalLight(0xffffff, 1.5); key.position.set(4, 6, 3); camera.add(key);
+const fill = new THREE.DirectionalLight(0xdbeafe, 0.4); fill.position.set(-6, -2, 2); camera.add(fill);
+scene.add(camera);
+const DIRS = { iso: [1, 0.8, 1.25], front: [0, 0, 1], top: [0, 1, 0.0001], side: [-1, 0, 0] };
+camera.position.set(...DIRS.iso).setLength(40);
+
+const controls = new OrbitControls(camera, renderer.domElement);
+controls.enableDamping = true; controls.dampingFactor = 0.08;
+controls.minZoom = 0.45; controls.maxZoom = 4;
+
+function resize() {
+  const W = box.clientWidth, H = box.clientHeight;
+  if (!W || !H) return;
+  renderer.setSize(W, H);
+  const a = W / H;
+  camera.left = -FR * a / 2; camera.right = FR * a / 2; camera.top = FR / 2; camera.bottom = -FR / 2;
+  const topPad = wall.offsetHeight + 12, botPad = 52;
+  const shift = (topPad - botPad) / 2;          // dời hình xuống vùng trống dưới "tường" nội dung
+  if (Math.abs(shift) > 1) camera.setViewOffset(W, H, 0, -shift, W, H); else camera.clearViewOffset();
+  camera.updateProjectionMatrix();
+  if (typeof fitModel === 'function') fitModel();
+}
+new ResizeObserver(resize).observe(box);
+new ResizeObserver(resize).observe(wall);
+
+/* ---------- Vật liệu ---------- */
+const C = { zinc: 0xd5dce6, steel: 0xb4bec9, dark: 0x434b57, paint: 0x5f86b3, base: 0x8b949f, roller: 0xe3e8ef, hole: 0x6f7a88 };
+function M(color, metal = 0.7, rough = 0.32, extra = {}) {
+  return new THREE.MeshStandardMaterial({ color, metalness: metal, roughness: rough, polygonOffset: true, polygonOffsetFactor: 1, polygonOffsetUnits: 1, ...extra });
+}
+/* Vật liệu mặt cắt: gạch gạch như quy ước vẽ kĩ thuật (dir = ±1 đổi hướng gạch) */
+function hatchMat(dir, size, spacing) {
+  const c = document.createElement('canvas'); c.width = c.height = 64;
+  const g = c.getContext('2d');
+  g.fillStyle = '#dfe6ee'; g.fillRect(0, 0, 64, 64);
+  g.strokeStyle = '#334155'; g.lineWidth = 7; g.beginPath();
+  for (let k = -64; k <= 128; k += 32) { if (dir > 0) { g.moveTo(k, 64); g.lineTo(k + 64, 0); } else { g.moveTo(k, 0); g.lineTo(k + 64, 64); } }
+  g.stroke();
+  const t = new THREE.CanvasTexture(c);
+  t.wrapS = t.wrapT = THREE.RepeatWrapping; t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8;
+  const rep = size / (2.5 * spacing); t.repeat.set(rep, rep);
+  return new THREE.MeshStandardMaterial({ map: t, metalness: 0.05, roughness: 0.85, polygonOffset: true, polygonOffsetFactor: 1, polygonOffsetUnits: 1 });
+}
+
+/* ---------- Đường cạnh (nét liền) ---------- */
+function featureEdges(geo, angle = 28) {
+  const pos = geo.attributes.position, idx = geo.index;
+  const triCount = idx ? idx.count / 3 : pos.count / 3;
+  geo.computeBoundingBox();
+  const q = Math.max(geo.boundingBox.getSize(new THREE.Vector3()).length() * 2e-5, 1e-6);
+  const ids = new Map(), vid = new Int32Array(pos.count), P = [];
+  for (let i = 0; i < pos.count; i++) {
+    const k = Math.round(pos.getX(i) / q) + '_' + Math.round(pos.getY(i) / q) + '_' + Math.round(pos.getZ(i) / q);
+    let id = ids.get(k);
+    if (id === undefined) { id = P.length / 3; ids.set(k, id); P.push(pos.getX(i), pos.getY(i), pos.getZ(i)); }
+    vid[i] = id;
+  }
+  const edges = new Map(), N = [], a = new THREE.Vector3(), b = new THREE.Vector3(), c = new THREE.Vector3(), n = new THREE.Vector3(), e1 = new THREE.Vector3();
+  for (let t = 0; t < triCount; t++) {
+    const i0 = vid[idx ? idx.getX(3 * t) : 3 * t], i1 = vid[idx ? idx.getX(3 * t + 1) : 3 * t + 1], i2 = vid[idx ? idx.getX(3 * t + 2) : 3 * t + 2];
+    if (i0 === i1 || i1 === i2 || i0 === i2) continue;
+    a.fromArray(P, i0 * 3); b.fromArray(P, i1 * 3); c.fromArray(P, i2 * 3);
+    n.subVectors(b, a).cross(e1.subVectors(c, a));
+    const L = n.length(); if (L < q * q) continue;
+    n.divideScalar(L);
+    const fi = N.length / 3; N.push(n.x, n.y, n.z);
+    for (const [u, v] of [[i0, i1], [i1, i2], [i2, i0]]) {
+      const k = u < v ? u + '_' + v : v + '_' + u;
+      const arr = edges.get(k); if (arr) arr.push(fi); else edges.set(k, [fi]);
+    }
+  }
+  const cosT = Math.cos(angle * Math.PI / 180), out = [];
+  for (const [k, fl] of edges) {
+    if (fl.length !== 2) continue;
+    const f1 = fl[0] * 3, f3 = fl[1] * 3;
+    if (N[f1] * N[f3] + N[f1 + 1] * N[f3 + 1] + N[f1 + 2] * N[f3 + 2] < cosT) {
+      const [u, v] = k.split('_').map(Number);
+      out.push(P[u * 3], P[u * 3 + 1], P[u * 3 + 2], P[v * 3], P[v * 3 + 1], P[v * 3 + 2]);
+    }
+  }
+  const g = new THREE.BufferGeometry();
+  g.setAttribute('position', new THREE.Float32BufferAttribute(out, 3));
+  return g;
+}
+function finish(mesh) {
+  const e = new THREE.LineSegments(featureEdges(mesh.geometry), new THREE.LineBasicMaterial({ color: 0x0b1220, transparent: true, opacity: 0.45 }));
+  mesh.add(e);
+  return mesh;
+}
+
+/* ---------- Khối đặc: cộng / trừ / cắt bằng CSG (dự phòng: mặt phẳng xén) ---------- */
+const EV = CSG ? new CSG.Evaluator() : null;
+if (EV) { EV.attributes = ['position', 'uv', 'normal']; EV.useGroups = true; }
+function brush(geo, mat) { const g = geo.clone(); g.clearGroups(); const b = new CSG.Brush(g, mat); b.updateMatrixWorld(); return b; }
+function solid(base, o = {}) {
+  if (EV) {
+    try {
+      let r = brush(base.geo, base.mat);
+      for (const a of o.add || []) r = EV.evaluate(r, brush(a.geo, a.mat), CSG.ADDITION);
+      for (const s of o.sub || []) r = EV.evaluate(r, brush(s.geo, s.mat), CSG.SUBTRACTION);
+      if (o.cut) r = EV.evaluate(r, brush(o.cut.geo, o.cut.mat), CSG.SUBTRACTION);
+      return finish(new THREE.Mesh(r.geometry, r.material));
+    } catch (e) { console.warn('[3D] CSG lỗi – dùng dạng rút gọn', e); }
+  }
+  const g = new THREE.Group();
+  for (const it of [base, ...(o.add || [])]) {
+    const m = it.mat;
+    if (o.cut) { m.clippingPlanes = o.cut.planes; m.clipIntersection = !!o.cut.inter; m.side = THREE.DoubleSide; }
+    g.add(finish(new THREE.Mesh(it.geo, m)));
+  }
+  return g;
+}
+/* Lặp lại các điểm góc của biên dạng để mép tiện sắc nét (không bị bo tròn pháp tuyến) */
+const lathe = (prof, seg = 120) => {
+  const pts = [];
+  prof.forEach((p, i) => { pts.push(new THREE.Vector2(p[0], p[1])); if (i > 0 && i < prof.length - 1) pts.push(new THREE.Vector2(p[0], p[1])); });
+  return new THREE.LatheGeometry(pts, seg, Math.PI / seg);
+};
+const cyl = (r, h, seg = 48) => new THREE.CylinderGeometry(r, r, h, seg, 1, false, Math.PI / seg);
+const cube = (cx, cy, cz, s) => new THREE.BoxGeometry(s, s, s).translate(cx, cy, cz);
+const PZ = () => [new THREE.Plane(new THREE.Vector3(0, 0, -1), 0)];
+const grp = (...objs) => { const g = new THREE.Group(); objs.forEach(o => g.add(o)); return g; };
+
+/* ---------- 1. Vòng chặn (Hình 14.1) ---------- */
+function mVongChan(cut) {
+  const g = lathe([[8, 0], [15, 0], [15, 20], [20, 20], [20, 25], [8, 25], [8, 0]]); g.rotateZ(-Math.PI / 2); // trục quay theo X, x = 0…25
+  const hole = cyl(3, 60, 40); hole.rotateX(Math.PI / 2); hole.translate(10, 0, 0);                  // lỗ ngang Ø6 xuyên tâm
+  const S0 = 90;
+  const o = { sub: [{ geo: hole, mat: M(C.hole, 0.6, 0.45) }] };
+  if (cut) o.cut = { geo: cube(12.5, 0, S0 / 2 + EPS, S0), mat: hatchMat(1, S0, 1.3), planes: PZ() };
+  return { root: grp(solid({ geo: g, mat: M(C.zinc, 0.75, 0.25) }, o)), fit: 4.6 };
+}
+/* ---------- 2. Gối đỡ (Hình 14.2) ---------- */
+function roundedRect(w, h, r) {
+  const s = new THREE.Shape(), x = w / 2, y = h / 2;
+  s.moveTo(-x + r, -y); s.lineTo(x - r, -y); s.absarc(x - r, -y + r, r, -Math.PI / 2, 0);
+  s.lineTo(x, y - r); s.absarc(x - r, y - r, r, 0, Math.PI / 2);
+  s.lineTo(-x + r, y); s.absarc(-x + r, y - r, r, Math.PI / 2, Math.PI);
+  s.lineTo(-x, -y + r); s.absarc(-x + r, -y + r, r, Math.PI, 1.5 * Math.PI);
+  return s;
+}
+function mGoiDo(cut) {
+  const base = new THREE.ExtrudeGeometry(roundedRect(64, 56, 8), { depth: 14, bevelEnabled: false, curveSegments: 16 });
+  base.rotateX(-Math.PI / 2);                                  // đế 64 × 56, y = 0…14
+  const tube = cyl(22.5, 28, 120).translate(0, 24, 0);          // ống trụ Ø45, đỉnh y = 38
+  const hole = lathe([[0, 6.5], [13, 14], [13, 42], [0, 42]]);  // lỗ Ø26 không thông, đáy côn 120°
+  const mat = M(C.steel, 0.7, 0.34), S0 = 120;
+  const o = { add: [{ geo: tube, mat }], sub: [{ geo: hole, mat: M(C.hole, 0.6, 0.45) }] };
+  if (cut) o.cut = { geo: cube(0, 19, S0 / 2 + EPS, S0), mat: hatchMat(1, S0, 1.8), planes: PZ() };
+  return { root: grp(solid({ geo: base, mat }, o)), fit: 5 };
+}
+/* ---------- 3. Vòng đai & bộ vòng đai ---------- */
+function vongDaiGeo() {
+  const s = new THREE.Shape(), xj = Math.sqrt(40 * 40 - 12 * 12), aj = Math.atan2(12, xj);
+  s.moveTo(-65, 0); s.lineTo(-25, 0); s.absarc(0, 0, 25, Math.PI, 0, true);
+  s.lineTo(65, 0); s.lineTo(65, 12); s.lineTo(xj, 12); s.absarc(0, 0, 40, aj, Math.PI - aj, false);
+  s.lineTo(-65, 12); s.closePath();
+  return new THREE.ExtrudeGeometry(s, { depth: 40, bevelEnabled: false, curveSegments: 60 }).translate(0, 0, -20);
+}
+function vongDai(cut) {
+  const hm = M(C.hole, 0.6, 0.45), S0 = 150;
+  const o = { sub: [-51, 51].map(x => ({ geo: cyl(6, 40, 40).translate(x, 6, 0), mat: hm })) };
+  // Hình cắt một nửa: bỏ phần phía trước, bên phải trục đối xứng (x > 0, z > 0)
+  if (cut) o.cut = { geo: cube(S0 / 2 + EPS, 20, S0 / 2 + EPS, S0), mat: hatchMat(1, S0, 2.2),
+    planes: [new THREE.Plane(new THREE.Vector3(0, 0, -1), 0), new THREE.Plane(new THREE.Vector3(-1, 0, 0), 0)], inter: true };
+  return grp(solid({ geo: vongDaiGeo(), mat: M(C.zinc, 0.72, 0.28) }, o));
+}
+function mVongDai(cut) { return { root: vongDai(cut), fit: 6.2 }; }
+function mClamp() {
+  const root = new THREE.Group();
+  const top = vongDai(false), bot = vongDai(false); bot.rotation.x = Math.PI;
+  const head = M(C.dark, 0.6, 0.4, { flatShading: true }), shank = M(C.dark, 0.6, 0.4), bright = M(C.roller, 0.8, 0.22),
+        nutM = M(C.dark, 0.6, 0.38, { flatShading: true }), hm = M(C.hole, 0.6, 0.45);
+  const bolts = [], washers = [], nuts = [];
+  for (const x of [-51, 51]) {
+    const b = grp(finish(new THREE.Mesh(new THREE.CylinderGeometry(8.7, 8.7, 7, 6).translate(0, -15.5, 0), head)),
+                  finish(new THREE.Mesh(cyl(5, 38, 24).translate(0, 7, 0), shank)));
+    b.userData.base = new THREE.Vector3(x, 0, 0); bolts.push(b);
+    const w = grp(finish(new THREE.Mesh(lathe([[5.3, 0], [10.5, 0], [10.5, 2], [5.3, 2], [5.3, 0]], 64), bright)));
+    w.userData.base = new THREE.Vector3(x, 12, 0); washers.push(w);
+    const n = grp(solid({ geo: new THREE.CylinderGeometry(8.7, 8.7, 8, 6), mat: nutM }, { sub: [{ geo: cyl(5, 20, 24), mat: hm }] }));
+    n.userData.base = new THREE.Vector3(x, 18, 0); nuts.push(n);
+  }
+  root.add(top, bot, ...bolts, ...washers, ...nuts);
+  const explode = t => {
+    const st = (a, b) => smooth(c01((t - a) / (b - a)));
+    const a = st(0, .3), b = st(.3, .55), c = st(.55, .75), d = st(.75, 1);
+    top.position.y = 30 * (1 - a); bot.position.y = -30 * (1 - a);
+    bolts.forEach(o => { o.position.copy(o.userData.base); o.position.y -= 80 * (1 - b) + 30 * (1 - a); });
+    washers.forEach(o => { o.position.copy(o.userData.base); o.position.y += 30 * (1 - a) + 34 * (1 - c); });
+    nuts.forEach(o => { o.position.copy(o.userData.base); o.position.y += 30 * (1 - a) + 52 * (1 - d); o.rotation.y = (1 - d) * TAU * 2; });
+  };
+  return { root, explode, fit: 5.6 };
+}
+/* ---------- 4. Bộ giá đỡ (Hình 14.8) ---------- */
+function mBracket(cut) {
+  const root = new THREE.Group(), S0 = 460;
+  const cutter = (dir, sp, cy = 60) => cut ? { geo: cube(0, cy, S0 / 2 + EPS, S0), mat: hatchMat(dir, S0, sp), planes: PZ() } : null;
+  const screwXZ = [[-75, -27.5], [-75, 27.5], [75, -27.5], [75, 27.5]];
+  // (1) Tấm đỡ
+  const hm1 = M(C.hole, 0.6, 0.45);
+  const P1 = grp(solid({ geo: new THREE.BoxGeometry(290, 15, 95).translate(0, 7.5, 0), mat: M(C.base, 0.55, 0.48) },
+    { sub: screwXZ.map(([x, z]) => ({ geo: cyl(5, 40, 24).translate(x, 7.5, z), mat: hm1 })), cut: cutter(1, 3.2) }));
+  P1.userData = { no: 1, base: new THREE.Vector3() };
+  // (2) Giá đỡ × 2
+  const paint = M(C.paint, 0.35, 0.5), hm2 = M(C.hole, 0.6, 0.45);
+  const mkBracket = side => {
+    const shape = new THREE.Shape(GEO.bracket(side).map(q => new THREE.Vector2(q[0], q[1])));
+    const g = new THREE.ExtrudeGeometry(shape, { depth: 95, bevelEnabled: false, curveSegments: 12 }).translate(0, 0, -47.5);
+    const subs = [{ geo: cyl(11.5, 40, 40).rotateZ(Math.PI / 2).translate(side * 27.5, 74, 0), mat: hm2 },
+      ...[-27.5, 27.5].map(z => ({ geo: cyl(5.5, 40, 24).translate(side * 75, 23, z), mat: hm2 }))];
+    const o = grp(solid({ geo: g, mat: paint }, { sub: subs, cut: cutter(-1, 3.2) }));
+    o.userData = { no: 2, base: new THREE.Vector3(), side };
+    return o;
+  };
+  const BL = mkBracket(-1), BR = mkBracket(1);
+  // (6) Con lăn – rãnh chữ V
+  const rg = lathe([[11, -14.5], [39, -14.5], [39, -10.5], [17, -3], [17, 3], [39, 10.5], [39, 14.5], [11, 14.5], [11, -14.5]]);
+  rg.rotateZ(-Math.PI / 2);
+  const P6 = grp(solid({ geo: rg, mat: M(C.roller, 0.8, 0.2) }, { cut: cutter(1, 2.4, 0) }));
+  P6.userData = { no: 6, base: new THREE.Vector3(0, 74, 0) };
+  // (4) Trục: mũ sáu cạnh + thân Ø22 (chi tiết đặc – không cắt)
+  const zinc = M(C.zinc, 0.75, 0.3), zincF = M(C.zinc, 0.75, 0.3, { flatShading: true });
+  const P4 = grp(finish(new THREE.Mesh(cyl(11, 106.5, 48).rotateZ(Math.PI / 2).translate(8.25, 0, 0), zinc)),
+                 finish(new THREE.Mesh(new THREE.CylinderGeometry(20, 20, 16, 6).rotateZ(Math.PI / 2).rotateX(Math.PI / 2).translate(-43.5, 0, 0), zincF)));
+  P4.userData = { no: 4, base: new THREE.Vector3(0, 74, 0) };
+  // (5) Đai ốc M22
+  const P5 = grp(solid({ geo: new THREE.CylinderGeometry(20, 20, 16, 6).rotateZ(Math.PI / 2).rotateX(Math.PI / 2), mat: M(C.dark, 0.6, 0.38, { flatShading: true }) },
+    { sub: [{ geo: cyl(11, 30, 40).rotateZ(Math.PI / 2), mat: M(C.hole, 0.6, 0.45) }] }));
+  P5.userData = { no: 5, base: new THREE.Vector3(43.5, 74, 0) };
+  // (3) Vít M10×30 × 4
+  const dk = M(C.dark, 0.6, 0.4, { flatShading: true }), dk2 = M(C.dark, 0.6, 0.4);
+  const screws = screwXZ.map(([x, z]) => {
+    const s = grp(finish(new THREE.Mesh(new THREE.CylinderGeometry(9, 9, 7, 6).rotateY(Math.PI / 2).translate(0, 34.5, 0), dk)),
+                  finish(new THREE.Mesh(cyl(5, 30, 24).translate(0, 16, 0), dk2)));
+    s.userData = { no: 3, base: new THREE.Vector3(x, 0, z), side: x < 0 ? -1 : 1 };
+    return s;
+  });
+  root.add(P1, BL, BR, P6, P4, P5, ...screws);
+  const explode = t => {
+    const st = (a, b) => smooth(c01((t - a) / (b - a)));
+    const s1 = st(0, .2), s2 = st(.2, .4), s3 = st(.4, .6), s4 = st(.6, .8), s5 = st(.8, 1);
+    const off = side => new THREE.Vector3(side * 70 * (1 - s1), 80 * (1 - s1), 0);
+    BL.position.copy(off(-1)); BR.position.copy(off(1));
+    screws.forEach(s => { s.position.copy(s.userData.base).add(off(s.userData.side)); s.position.y += 70 * (1 - s2); s.rotation.y = (1 - s2) * TAU * 3; });
+    P6.position.set(0, 74 + 130 * (1 - s3), 0);
+    P4.position.set(-200 * (1 - s4), 74, 0);
+    P5.position.set(43.5 + 110 * (1 - s5), 74, 0); P5.rotation.x = (1 - s5) * TAU * 3;
+  };
+  const V = (x, y, z) => new THREE.Vector3(x, y, z);
+  return {
+    root, explode, fit: 8.2,
+    parts: { 1: [P1], 2: [BL, BR], 3: screws, 4: [P4], 5: [P5], 6: [P6] },
+    anchors: [{ no: 1, obj: P1, p: V(135, 15, 47.5) }, { no: 2, obj: BR, p: V(100, 31, 47.5) }, { no: 3, obj: screws[3], p: V(0, 38, 0) },
+              { no: 4, obj: P4, p: V(61.5, 0, 0) }, { no: 5, obj: P5, p: V(0, 20, 0) }, { no: 6, obj: P6, p: V(0, 39, 0) }]
+  };
+}
+
+/* ---------- Quản lí mô hình ---------- */
+const cache = new Map(); let cur = null, curKey = '';
+function sceneKey() {
+  if (S.page === 2) return 'bracket:' + (S.asmCut ? 1 : 0);
+  if (S.sub === 'read') return S.part + ':' + (S.cut ? 1 : 0);
+  return S.clampMode === 'assembly' ? 'clamp:0' : 'vongdai:' + (S.clampCut ? 1 : 0);
+}
+function makeModel(k) {
+  const [name, c] = k.split(':'), cut = c === '1';
+  const m = name === 'vongchan' ? mVongChan(cut) : name === 'goido' ? mGoiDo(cut) : name === 'vongdai' ? mVongDai(cut) : name === 'clamp' ? mClamp() : mBracket(cut);
+  if (m.explode) m.explode(1);
+  const bb = new THREE.Box3().setFromObject(m.root), size = bb.getSize(new THREE.Vector3()), ctr = bb.getCenter(new THREE.Vector3());
+  ctr.z = 0;
+  const holder = new THREE.Group(); holder.add(m.root);
+  m.root.position.sub(ctr);
+  return { holder, m, dim: Math.max(size.x, size.y, size.z) };
+}
+function show(k) {
+  if (cur) scene.remove(cur.holder);
+  let it = cache.get(k);
+  if (!it) { it = makeModel(k); cache.set(k, it); }
+  cur = it; curKey = k; scene.add(it.holder); fitModel();
+}
+/* Thu phóng vừa khung nhìn (mô hình rộng như bộ giá đỡ không tràn khi màn hình hẹp) */
+function fitModel() {
+  if (!cur) return;
+  const a = (box.clientWidth || 1) / (box.clientHeight || 1);
+  cur.holder.scale.setScalar(Math.min(cur.m.fit || 6.2, FR * a * 0.8) / cur.dim);
+}
+function applyExplode() {
+  if (!cur || !cur.m.explode) return;
+  cur.m.explode(curKey.startsWith('clamp') ? S.clampT / 100 : curKey.startsWith('bracket') ? S.asmT / 100 : 1);
+}
+function look(obj, mode) {
+  obj.traverse(o => {
+    if (o.isLineSegments) { o.material.opacity = mode === 'ghost' ? 0.06 : 0.45; return; }
+    if (!o.isMesh) return;
+    (Array.isArray(o.material) ? o.material : [o.material]).forEach(m => {
+      const g = mode === 'ghost';
+      if (m.transparent !== g) { m.transparent = g; m.needsUpdate = true; }
+      m.opacity = g ? 0.13 : 1; m.depthWrite = !g;
+      if (m.emissive) m.emissive.setHex(mode === 'hi' ? 0x0c4a6e : mode === 'hover' ? 0x16406a : 0x000000);
+    });
+  });
+}
+function applyHighlight() {
+  if (!cur || !cur.m.parts) return;
+  const n = S.page === 2 ? S.bom : 0;
+  for (const [no, objs] of Object.entries(cur.m.parts)) objs.forEach(o => {
+    let mode = n === 0 ? 'normal' : (+no === n ? 'hi' : 'ghost');
+    if (+no === hoverNo && mode === 'normal') mode = 'hover';
+    look(o, mode);
+  });
+}
+
+/* ---------- Rê chuột / chạm vào chi tiết (bản vẽ lắp) → hiện tên chi tiết ---------- */
+const tip = document.getElementById('tip3d'), ray = new THREE.Raycaster(), ndc = new THREE.Vector2();
+ray.params.Line.threshold = 0.001;
+let hoverNo = 0, pointer = null, pointerDirty = false, downAt = null;
+function partAt(cx, cy) {
+  if (!cur || !cur.m.parts || S.page !== 2) return 0;
+  const r = renderer.domElement.getBoundingClientRect();
+  ndc.set((cx - r.left) / r.width * 2 - 1, -(cy - r.top) / r.height * 2 + 1);
+  ray.setFromCamera(ndc, camera);
+  for (const h of ray.intersectObject(cur.holder, true)) {
+    if (!h.object.isMesh) continue;
+    let o = h.object; while (o && !(o.userData && o.userData.no)) o = o.parent;
+    if (o) return o.userData.no;
+  }
+  return 0;
+}
+function showTip(no, x, y) {
+  if (no !== hoverNo) { hoverNo = no; applyHighlight(); }
+  renderer.domElement.style.cursor = no ? 'pointer' : '';
+  if (!no) { tip.hidden = true; return; }
+  const b = (window.APP_BOM || [])[no];
+  tip.innerHTML = `<span class="n">${no}</span>${b ? b.n : ''}<small>× ${b ? b.q : ''}</small>`;
+  tip.hidden = false;
+  const W = box.clientWidth, tw = tip.offsetWidth;
+  tip.style.transform = `translate(${Math.min(x + 14, W - tw - 6)}px, ${y + 18}px)`;
+}
+function updateHover() {
+  if (S.page !== 2) { if (hoverNo || !tip.hidden) showTip(0); return; }
+  if (!pointer || !pointerDirty) return;
+  pointerDirty = false;
+  const r = box.getBoundingClientRect();
+  showTip(partAt(pointer.x, pointer.y), pointer.x - r.left, pointer.y - r.top);
+}
+const cv = renderer.domElement;
+cv.addEventListener('pointermove', e => { if (e.pointerType === 'mouse') { pointer = { x: e.clientX, y: e.clientY }; pointerDirty = true; } });
+cv.addEventListener('pointerleave', () => { pointer = null; showTip(0); });
+cv.addEventListener('pointerdown', e => { downAt = [e.clientX, e.clientY]; });
+cv.addEventListener('pointerup', e => {
+  if (!downAt) return;
+  const moved = Math.hypot(e.clientX - downAt[0], e.clientY - downAt[1]); downAt = null;
+  if (moved > 5 || S.page !== 2) return;
+  const no = partAt(e.clientX, e.clientY);
+  if (e.pointerType !== 'mouse') { const r = box.getBoundingClientRect(); showTip(no, e.clientX - r.left, e.clientY - r.top); }
+  if (no && window.APP && window.APP.selectBom) window.APP.selectBom(no);
+});
+
+/* ---------- Số vị trí trên 3D ---------- */
+const labels = [1, 2, 3, 4, 5, 6].map(n => {
+  const b = document.createElement('button'); b.className = 'lbl3d'; b.dataset.bom = n; b.textContent = n; b.style.display = 'none';
+  b.addEventListener('pointerenter', () => { const r = box.getBoundingClientRect(), q = b.getBoundingClientRect(); showTip(n, q.left - r.left, q.top - r.top + 6); });
+  b.addEventListener('pointerleave', () => showTip(0));
+  labelLayer.appendChild(b); return b;
+});
+const _v = new THREE.Vector3();
+function updateLabels() {
+  const on = cur && cur.m.anchors && S.page === 2 && S.labels;
+  if (!on) { labels.forEach(l => { l.style.display = 'none'; }); return; }
+  const W = box.clientWidth, H = box.clientHeight;
+  cur.m.anchors.forEach(a => {
+    const el = labels[a.no - 1];
+    _v.copy(a.p); a.obj.localToWorld(_v); _v.project(camera);
+    el.style.display = '';
+    el.style.transform = `translate(${(_v.x + 1) / 2 * W - 12}px, ${(1 - _v.y) / 2 * H - 30}px)`;
+    el.classList.toggle('on', S.bom === a.no);
+  });
+}
+
+/* ---------- Camera ---------- */
+let tween = null;
+function setCamera(v) {
+  const to = new THREE.Vector3(...(DIRS[v] || DIRS.iso)).setLength(40);
+  tween = { from: camera.position.clone(), to, t0: performance.now(), z0: camera.zoom, tg: controls.target.clone() };
+}
+const ORIGIN = new THREE.Vector3();
+function frame(now) {
+  requestAnimationFrame(frame);
+  if (tween) {
+    const k = Math.min(1, (now - tween.t0) / 550), e = k < .5 ? 2 * k * k : 1 - Math.pow(-2 * k + 2, 2) / 2;
+    camera.position.lerpVectors(tween.from, tween.to, e).setLength(40);
+    camera.zoom = tween.z0 + (1 - tween.z0) * e;
+    controls.target.lerpVectors(tween.tg, ORIGIN, e);
+    camera.updateProjectionMatrix();
+    if (k >= 1) tween = null;
+  }
+  controls.update();
+  updateHover();
+  renderer.render(scene, camera);
+  updateLabels();
+}
+
+window.View3D = {
+  update() { const k = sceneKey(); if (k !== curKey) show(k); applyExplode(); applyHighlight(); },
+  explode() { applyExplode(); },
+  camera: setCamera,
+  resize
+};
+loading.hidden = true;
+resize();
+window.View3D.update();
+requestAnimationFrame(frame);
+</script>
+</body>
+</html>
