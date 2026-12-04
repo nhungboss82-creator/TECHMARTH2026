@@ -3718,6 +3718,8 @@ function qComposer(root, opts = {}) {
   const V_ = s => { const el = Q(s); return el ? el.value : ''; };
   const S = !!opts.simple;   // Giao bài: chỉ câu hỏi + phương án + đáp án đúng (không gợi ý, không hướng dẫn chấm, điểm theo quy định của app)
   const unpaste = pasteImgTo('qcimg');
+  let daImg = null;   /* 05/12/2026: ảnh đáp án cho câu tự luận vẽ – HS không thấy, AI đối chiếu bài vẽ với ảnh này */
+  const daHtml = () => type === 'L' ? imgDrop('qcda', 'Ảnh đáp án (câu vẽ)', 'HS không thấy · AI đối chiếu bài vẽ với ảnh này · bấm để tải tệp, kéo thả, Ctrl+V', daImg) : '';
   const save = () => { if (!Q('#qcf')) return; kSel = Q('#qck').value; rieng = Q('#qcr').checked;
     ['cd', 'bai', 'md', 's', 'ans', 'pt', 'e', 'h', 'o0', 'o1', 'o2', 'o3'].forEach(k => { const el = Q('#qc' + k); if (el) keep[k] = el.value; }); };
   const val = k => esc(keep[k] || '');
@@ -3729,7 +3731,7 @@ function qComposer(root, opts = {}) {
           ${type !== 'T' ? `<select id="qcmd" aria-label="Mức độ">${['Biết', 'Hiểu', 'Vận dụng'].map(m => `<option ${(keep.md || (type === 'L' ? 'Hiểu' : 'Biết')) === m ? 'selected' : ''}>${m}</option>`).join('')}</select>` : ''}</div>
         <textarea id="qcs" required placeholder="Nội dung câu hỏi">${val('s')}</textarea>
         ${imgDrop('qcimg', 'Hình', '', img)}
-        ${type === 'L' ? `<textarea id="qcans" class="qcs-ans" placeholder="Đáp án (để trống: AI tự chấm theo SGK)">${val('ans')}</textarea>`
+        ${type === 'L' ? `<textarea id="qcans" class="qcs-ans" placeholder="Đáp án (để trống: AI tự chấm theo SGK)">${val('ans')}</textarea>${daHtml()}`
           : [0, 1, 2, 3].map(i => `<div class="qcs-o">${type === 'M' ? `<label class="qcs-r"><input type="radio" name="qcans" value="${LETTERS[i]}" ${i === 0 ? 'checked' : ''}><b>${LETTERS[i]}</b></label>` : `<b class="qcs-r">${'abcd'[i]})</b>`}
             <input id="qco${i}" type="text" required placeholder="${type === 'M' ? 'Phương án ' + LETTERS[i] : 'Ý ' + 'abcd'[i]}" value="${val('o' + i)}">
             ${type === 'T' ? `<select id="qca${i}" aria-label="Đúng hoặc Sai"><option value="Đ">Đúng</option><option value="S">Sai</option></select>` : ''}</div>`).join('')}
@@ -3745,8 +3747,8 @@ function qComposer(root, opts = {}) {
         <label for="qcs">Nội dung câu hỏi</label><textarea id="qcs" required>${val('s')}</textarea>
         <div class="bv-pick"><label class="btn ghost sm">📷 Chụp hình<input id="qccam" type="file" accept="image/*" capture="environment" hidden></label><button type="button" class="btn ghost sm" id="qcpaste">📋 Dán hình</button><span class="hint">hoặc tải tệp (ảnh, PDF, Word) · chuột phải vào ô dưới → Dán · Ctrl+V</span></div>
         ${imgDrop('qcimg', 'Hình cho câu hỏi (không bắt buộc)', 'Bấm để tải tệp · kéo thả · Ctrl+V', img)}
-        ${type === 'L' && S ? `<label for="qcans">Đáp án đúng để AI chấm <span class="hint">(HS không thấy khi làm bài · có thể để trống: AI tự chấm theo kiến thức SGK)</span></label><textarea id="qcans" style="min-height:100px" placeholder="- Ý 1: …&#10;- Ý 2: …">${val('ans')}</textarea>` : ''}
-        ${type === 'L' && !S ? `<label for="qcans">Đáp án mẫu (các ý cần có – AI dựa vào đây để chấm)</label><textarea id="qcans" required style="min-height:120px" placeholder="- Ý 1: …&#10;- Ý 2: …">${val('ans')}</textarea>
+        ${type === 'L' && S ? `<label for="qcans">Đáp án đúng để AI chấm <span class="hint">(HS không thấy khi làm bài · có thể để trống: AI tự chấm theo kiến thức SGK)</span></label><textarea id="qcans" style="min-height:100px" placeholder="- Ý 1: …&#10;- Ý 2: …">${val('ans')}</textarea>${daHtml()}` : ''}
+        ${type === 'L' && !S ? `<label for="qcans">Đáp án mẫu (các ý cần có – AI dựa vào đây để chấm)</label><textarea id="qcans" required style="min-height:120px" placeholder="- Ý 1: …&#10;- Ý 2: …">${val('ans')}</textarea>${daHtml()}
         <div class="row"><div style="width:140px"><label for="qcpt">Điểm tối đa</label><input id="qcpt" type="number" min="0.25" max="10" step="0.25" value="${val('pt') || 1}"></div>
           <div class="grow hint" style="align-self:end">So với câu trắc nghiệm 0,25 điểm và câu Đúng/Sai 1 điểm.</div></div>` : ''}
         ${type === 'L' ? '' : [0, 1, 2, 3].map(i => `<label for="qco${i}">${type === 'M' ? 'Phương án ' + LETTERS[i] : 'Ý ' + 'abcd'[i] + ')'}</label><div class="row"><input id="qco${i}" type="text" required style="flex:1" value="${val('o' + i)}">
@@ -3759,6 +3761,7 @@ function qComposer(root, opts = {}) {
         <div id="qcmsg"></div><div class="row" style="margin-top:14px">${opts.onCancel ? '<button type="button" class="btn ghost" id="qcx">Đóng</button>' : ''}<button class="btn grow" id="qcgo">${opts.saveLabel || 'Lưu vào ngân hàng'}</button></div></form>`;
     $$('[data-qt]', root).forEach(b => b.onclick = () => { save(); type = b.dataset.qt; draw(); });
     bindImgDrop('qcimg', v => { save(); img = v; draw(); });
+    if (Q('#qcda')) bindImgDrop('qcda', v => { save(); daImg = v; draw(); });
     if (Q('#qccam')) Q('#qccam').onchange = e => { const f = e.target.files[0]; if (f) Q('#qcimg')._take(f); };
     if (Q('#qcpaste')) Q('#qcpaste').onclick = () => pasteFromClipboard('qcimg');
     if (Q('#qcx')) Q('#qcx').onclick = () => { unpaste(); opts.onCancel(); };
@@ -3779,8 +3782,11 @@ function qComposer(root, opts = {}) {
       await busy(Q('#qcgo'), async () => {
         try {
           const c = collect(); if (img) c.image = img;
+          if (daImg && type === 'L') { const u = await api('gv_upload_dapan_image', { image: daImg });
+            const base = c.answer && c.answer !== AI_TU_CHAM ? c.answer : 'Đối chiếu bài vẽ của học sinh với ảnh đáp án của giáo viên.';
+            c.answer = base + '\n[Ảnh đáp án: https://drive.google.com/file/d/' + u.id + '/view]'; }
           const r = await api('add_question', { question: c }); await syncBank(true); toast('Đã lưu câu ' + r.id);
-          img = null; ['s', 'ans', 'e', 'h', 'o0', 'o1', 'o2', 'o3'].forEach(k => delete keep[k]); save();
+          img = null; daImg = null; ['s', 'ans', 'e', 'h', 'o0', 'o1', 'o2', 'o3'].forEach(k => delete keep[k]); save();
           if (opts.onSaved) { unpaste(); opts.onSaved(r.id); } else draw();
         } catch (err) { errBox(Q('#qcmsg'), err); }
       });

@@ -1045,6 +1045,8 @@ function cn2811AnhTL_() {
     const f = saveImage_(req.image, 'TL_' + t.u + '_' + Date.now() + '.jpg');
     return { id: f.id };
   };
+  /* 05/12/2026: GV tải ảnh đáp án cho câu tự luận vẽ – đáp án ghi link Drive, AI chấm đối chiếu ảnh này */
+  API.gv_upload_dapan_image = req => { const t = auth_(req, 'gv'); teacher_(t); const f = saveImage_(req.image, 'DA_' + t.u + '_' + Date.now() + '.jpg'); return { id: f.id }; };
   API.get_answer_image = req => {
     const t = auth_(req);
     const id = String(req.id || '');
