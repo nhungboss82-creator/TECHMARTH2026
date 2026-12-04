@@ -2256,6 +2256,9 @@ function cn0312ChamVe_() {
     if (Array.isArray(a.classes)) p.DanhSachLop = lopsOf_(t, g, a.classes, b.Khoi).map(c => c.MaLop).join(',');
     if (a.attempts != null) p.SoLan = Math.max(0, Math.min(50, Number(a.attempts) || 0));
     if (a.deadline !== undefined) p.HanNop = isoOrEmpty_(a.deadline);
+    /* 04/12/2026: GV bổ sung / thay ảnh đáp án mẫu, ảnh đề cho bài đã giao (AI chấm lại theo đáp án mới) */
+    if (a.anhMau) p.AnhMau = saveImage_(a.anhMau, 'MAU_' + b.MaBV + '_' + Date.now() + '.jpg').id;
+    if (a.anhDe) p.AnhDe = saveImage_(a.anhDe, 'DE_' + b.MaBV + '_' + Date.now() + '.jpg').id;
     update_('BaiVe', b._r, p);
     return publicDrawTask_(rows_('BaiVe').find(r => r.MaBV === b.MaBV));
   });

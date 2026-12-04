@@ -2188,19 +2188,27 @@ function editTaskModal(kind, a, cls, onSaved) {
       <div><label for="edd">■ Hạn nộp</label><input id="edd" type="datetime-local" value="${localDT(a.HanNop)}"></div>
       ${quiz ? `<div><label for="edm">⏱ Thời gian làm (phút)</label><input id="edm" type="number" min="0" max="600" value="${+a.ThoiGian || 0}"><span class="hint">0 = không giới hạn</span></div>` : ''}
       <div><label for="eda">🔁 Số lần làm</label><input id="eda" type="number" min="0" max="50" value="${+a.SoLan || 0}"><span class="hint">0 = không giới hạn</span></div></div>
+    ${quiz ? '' : `<label>Ảnh đáp án <span class="hint">(HS không thấy · ${a.CoAnhMau ? 'đã có – tải ảnh mới để thay' : 'chưa có'})</span></label>
+      <label class="btn ghost block">🖼️ Chọn ảnh đáp án<input id="edmau" type="file" accept="${FILE_ACCEPT}" hidden></label><div id="edmauv"></div>`}
     <p class="hint">Bỏ một lớp: HS lớp đó không thấy bài nữa, kết quả đã nộp vẫn giữ. Bỏ trống ô thời gian = không đặt giờ.</p>
     <div id="edmsg"></div><div class="row"><button class="btn ghost" data-x>Huỷ</button><span class="spacer"></span><button class="btn" id="edok">💾 Lưu thay đổi</button></div></div>`;
   const close = () => { ov.remove(); document.removeEventListener('keydown', k); }; const k = e => { if (e.key === 'Escape') { e.preventDefault(); close(); } };
   document.body.appendChild(ov); document.addEventListener('keydown', k);
   ov.onclick = e => { if (e.target === ov || e.target.closest('[data-x]')) close(); };
+  /* 04/12/2026: bổ sung / thay ảnh đáp án cho bài vẽ đã giao */
+  let edMau = null;
+  if ($('#edmau', ov)) $('#edmau', ov).onchange = async e => { const f = e.target.files[0]; if (!f) return;
+    try { edMau = await readAnyFile(f, 1600); $('#edmauv', ov).innerHTML = `<img src="${edMau}" alt="Ảnh đáp án" style="width:100%;max-height:260px;object-fit:contain;margin-top:6px;border-radius:10px;border:1px solid var(--line)">`; }
+    catch (err) { toast(err.message || 'Không đọc được tệp'); } };
   $('#edok', ov).onclick = e => busy(e.currentTarget, async () => {
     const classes = $$('[data-lop]', ov).filter(i => i.checked).map(i => i.dataset.lop);
     if (!classes.length) { errBox($('#edmsg', ov), 'Chọn ít nhất một lớp'); return; }
     const iso = id => { const el = $(id, ov); return el && el.value ? new Date(el.value).toISOString() : ''; };
     const o = { title: $('#edt', ov).value.trim(), classes, deadline: iso('#edd'), attempts: +$('#eda', ov).value || 0 };
     if (quiz) Object.assign(o, { startAt: iso('#eds'), minutes: +$('#edm', ov).value || 0 });
+    else if (edMau) o.anhMau = edMau;
     if (o.startAt && o.deadline && new Date(o.deadline) <= new Date(o.startAt)) { errBox($('#edmsg', ov), 'Hạn nộp phải sau giờ mở bài'); return; }
-    try { const r = quiz ? await api('update_assignment', { maBai: a.MaBai, assignment: o }) : await api('update_drawing_task', { maBV: a.MaBV, task: o }); close(); toast('Đã lưu thay đổi'); onSaved && onSaved(r); }
+    try { const r = quiz ? await api('update_assignment', { maBai: a.MaBai, assignment: o }) : await api('update_drawing_task', { maBV: a.MaBV, task: o }); close(); toast('Đã lưu thay đổi'); onSaved && onSaved(r, { mau: !quiz && !!edMau }); }
     catch (err) { errBox($('#edmsg', ov), /không hợp lệ|Unknown|không có/i.test(err.message || '') && !/lớp|thời gian|hạn/i.test(err.message || '') ? 'Máy chủ chưa cập nhật chức năng sửa bài. Thầy/cô thử lại sau ít phút.' : err); }
   });
 }
@@ -4209,6 +4217,7 @@ function nxHtml(t, s, marks, gv) {
     const ideas = L(ai.y_tuong).concat(ai.y_tuong ? [] : L(ai.goi_y_sua));
     if (ideas.length) h += `<div class="rv-sec">💡 Nhắc nhở</div>${ideas.slice(0, 3).map(x => `<p class="rv-p">• ${esc(x)}</p>`).join('')}`;
   }
+  if (gv && ai) h += '<button type="button" class="btn ghost sm" data-regrade style="margin-top:8px">🔄 AI chấm lại bài này</button>';
   if (gv) {
     h += `<div class="rv-sec">Thầy/cô đánh dấu thêm <span class="hint">(bấm vào bài làm)</span></div><div id="gvmk">${marks.map((m, i) => `<div class="rv-mk"><span class="rv-n gv">${String.fromCharCode(65 + i)}</span><input type="text" maxlength="200" data-mk="${i}" value="${esc(m.n || '')}" placeholder="Lỗi / yêu cầu sửa"><button type="button" class="btn ghost sm" data-mkx="${i}" title="Bỏ">✕</button></div>`).join('') || '<p class="hint">Chưa có.</p>'}</div>`;
   } else if (marks.length) {
@@ -4752,7 +4761,7 @@ route(/^\/gv\/baive\/(V\w+)$/, async (params, maBV) => {
     const stats = drwStats(d.items);
     const tab = (k, lb) => `<button class="btn ${pn === k ? '' : 'ghost'} sm" data-pn="${k}">${lb}</button>`;
     setView(`<div class="dv-hd"><a href="#/gv/baive">← Bài vẽ</a><h1>${esc(t.TieuDe)}</h1><span class="hint">${esc(t.LoaiTen)} · lớp ${esc(t.DanhSachLop.join(', '))} · ${d.items.length} bài · ${pending} chờ xác nhận${d.items.some(aiQ) ? ` · <b id="aiqn" class="aiq-n">${d.items.filter(aiQ).length} bài chờ AI chấm</b>` : ''}</span></div>
-      <div class="card dv-bar"><div class="row">${tab('up', '📷 Gửi bài làm của HS')}${tab('kq', '🏆 Điểm cao nhất')}${tab('de', '📄 Đề & bảng chấm')}${t.CoAnhMau ? tab('mau', '🖼 Đáp án mẫu') : ''}<span class="grow"></span><button class="btn ghost sm" id="ex">⬇ Xuất điểm</button>${t.cuaToi !== false || session.role === 'admin' ? '<button class="btn ghost sm" id="edit">✏️ Sửa bài</button>' : ''}<button class="btn danger sm" id="del">Xóa bài</button></div>
+      <div class="card dv-bar"><div class="row">${tab('up', '📷 Gửi bài làm của HS')}${tab('kq', '🏆 Điểm cao nhất')}${tab('de', '📄 Đề & bảng chấm')}${t.CoAnhMau ? tab('mau', '🖼 Đáp án mẫu') : ''}${t.CoAnhMau && d.items.length ? '<button class="btn ghost sm" id="regall">🔄 AI chấm lại tất cả theo đáp án</button>' : ''}<span class="grow"></span><button class="btn ghost sm" id="ex">⬇ Xuất điểm</button>${t.cuaToi !== false || session.role === 'admin' ? '<button class="btn ghost sm" id="edit">✏️ Sửa bài</button>' : ''}<button class="btn danger sm" id="del">Xóa bài</button></div>
         ${pn === 'up' ? upPanel() : ''}
         ${pn === 'kq' ? `<div class="dv-kq"><table class="tbl"><thead><tr><th>STT</th><th>Họ và tên</th><th>Lớp</th><th>Số lần nộp</th><th>Điểm từng lần</th><th>Điểm cao nhất</th></tr></thead><tbody>${stats.map((h, i) => `<tr><td>${i + 1}</td><td>${esc(h.HoTen)}</td><td>${esc(h.TenLop || '')}</td><td>${h.lan.length}</td><td>${h.lan.map(s => { const v = drwScore(s); return `<span class="kq-l${s._best ? ' best' : ''}" title="${dt(s.ThoiDiem)}">L${s._lan}: ${v == null ? (aiQ(s) ? '⏳' : '–') : fmt(v)}</span>`; }).join(' ')}</td><td><b>${h.diem == null ? '–' : fmt(h.diem) + '/' + max}</b></td></tr>`).join('') || '<tr><td colspan="6" class="hint">Chưa có bài nộp</td></tr>'}</tbody></table><div class="hint" style="margin-top:6px">Điểm cao nhất lấy điểm thầy/cô đã xác nhận; lần nào chưa xác nhận thì lấy điểm AI chấm.</div></div>` : ''}
         ${pn === 'de' ? `<div class="dv-de"><div style="white-space:pre-wrap">${esc(t.DeBai)}</div><b>Tiêu chí</b><div style="white-space:pre-wrap" class="hint">${esc(t.TieuChi)}</div></div>` : ''}
@@ -4808,7 +4817,23 @@ route(/^\/gv\/baive\/(V\w+)$/, async (params, maBV) => {
     });
     $('#del').onclick = async () => { if (!confirm('Xóa bài vẽ này? Ảnh HS đã nộp vẫn giữ trong Drive.')) return; try { await api('delete_drawing_task', { maBV }); location.hash = '#/gv/baive'; } catch (e) { toast(e.message); } };
     if ($('#edit')) $('#edit').onclick = e => busy(e.currentTarget, async () => { let cls; try { cls = await api('my_classes'); } catch (err) { toast(err.message); return; }
-      editTaskModal('ve', t, cls, r => { if (r) Object.assign(t, r); roster = null; draw(); }); });
+      editTaskModal('ve', t, cls, (r, x) => { if (r) Object.assign(t, r); roster = null;
+        if (x && x.mau) { t.CoAnhMau = true; delete drwImgCache['m_' + maBV]; mauSrc = null; }
+        draw(); if (x && x.mau && d.items.length) setTimeout(() => { const b = $('#regall'); if (b && confirm('Đã lưu ảnh đáp án. Cho AI chấm lại ' + d.items.length + ' bài đã nộp theo đáp án mới?')) b.click(); }, 300); }); });
+    /* 04/12/2026: AI chấm lại lần lượt mọi bài đã nộp theo đáp án hiện tại; bài GV đã xác nhận vẫn giữ điểm chính thức */
+    if ($('#regall')) $('#regall').onclick = async e => {
+      const b = e.currentTarget, L = d.items.slice();
+      if (!e.isTrusted && !L.length) return;
+      if (e.isTrusted && !confirm('AI chấm lại ' + L.length + ' bài đã nộp theo đáp án? Mỗi bài mất khoảng 10–30 giây. Bài thầy/cô đã xác nhận điểm vẫn giữ điểm chính thức.')) return;
+      b.disabled = true; let ok = 0, bad = 0;
+      for (let i = 0; i < L.length; i++) {
+        b.textContent = `🔄 Đang chấm lại ${i + 1}/${L.length}…`;
+        try { const r = await api('gv_regrade_drawing', { maNop: L[i].MaNop }); Object.assign(L[i], r, { GVDanhDau: L[i].GVDanhDau }); if (r.AI) ok++; else bad++; }
+        catch (err) { bad++; }
+        if (location.hash.indexOf('#/gv/baive/' + maBV) !== 0) return;
+      }
+      toast(`AI đã chấm lại ${ok}/${L.length} bài${bad ? ` · ${bad} bài chưa chấm được, bấm lại sau` : ''}`); draw();
+    };
   };
   draw(); pumpGV();
 });
