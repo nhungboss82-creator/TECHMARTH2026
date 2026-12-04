@@ -4145,16 +4145,28 @@ function levelCam() {
 .lc-msg{position:absolute;left:8px;right:8px;top:10px;text-align:center;font-weight:700;font-size:16px;padding:8px 12px;border-radius:10px;background:rgba(0,0,0,.55)}
 .lc-ck{position:absolute;left:8px;right:8px;bottom:10px;display:flex;gap:6px;justify-content:center;flex-wrap:wrap}
 .lc-ck span{font-size:13px;font-weight:600;padding:4px 9px;border-radius:999px;background:rgba(239,68,68,.85)}.lc-ck span.ok{background:rgba(34,197,94,.85)}
-.lc-bar{display:flex;align-items:center;justify-content:space-between;padding:12px 18px calc(12px + env(safe-area-inset-bottom));background:#000}
-.lc-bar button{background:none;border:0;color:#fff;font-size:15px;font-weight:600;padding:10px;min-width:70px}
+.lc-bar{display:grid;grid-template-columns:1fr auto 1fr;align-items:center;padding:12px 18px calc(12px + env(safe-area-inset-bottom));background:#000}
+.lc-bar button{background:none;border:0;color:#fff;font-size:15px;font-weight:600;padding:10px 6px}.lc-bar>button:first-child{justify-self:start}.lc-rt{justify-self:end;display:flex;gap:2px}
 .lc-shot{width:72px;height:72px;min-width:72px!important;border-radius:50%!important;border:5px solid #fff!important;background:#ef4444!important;opacity:.35}
 .lc-ov.ok .lc-shot{background:#22c55e!important;opacity:1}
+.lc-gd{position:absolute;inset:0;z-index:2;background:rgba(0,0,0,.88);display:flex;align-items:center;justify-content:center;padding:14px;overflow:auto}
+.lc-gb{max-width:420px;text-align:center}.lc-gb ol{text-align:left;padding-left:20px;margin:10px 0 14px;line-height:1.5;font-size:15px}.lc-gb li{margin:4px 0}
 .lc-alt{position:absolute;left:0;right:0;bottom:46px;text-align:center}.lc-alt button{background:rgba(255,255,255,.15);border:1px solid rgba(255,255,255,.4);color:#fff;border-radius:999px;padding:6px 12px;font-size:13px}`;
       document.head.appendChild(s); }
     const ov = document.createElement('div'); ov.className = 'lc-ov';
     ov.innerHTML = `<div class="lc-st"><video playsinline autoplay muted></video><div class="lc-fr"><i></i><i></i><i></i><i></i></div><div class="lc-lv"><span class="lc-dot"></span></div>
       <div class="lc-msg">Đặt bài vẽ trên mặt bàn, đưa trọn tờ giấy vào khung</div><div class="lc-ck"></div><div class="lc-alt" hidden><button type="button" data-n>Không chụp được? Dùng camera thường</button></div></div>
-      <div class="lc-bar"><button type="button" data-c>✕ Huỷ</button><button type="button" class="lc-shot" data-s aria-label="Chụp" disabled></button><button type="button" data-t style="visibility:hidden">🔦 Đèn</button></div>`;
+      <div class="lc-gd"${store.get('lc_seen', 0) >= 3 ? ' hidden' : ''}><div class="lc-gb"><b style="font-size:18px">📷 Cách chụp bài vẽ đúng</b>
+        <svg viewBox="0 0 220 120" width="220" height="120" aria-hidden="true"><rect x="10" y="98" width="200" height="8" rx="2" fill="#8b5e34"/><rect x="45" y="88" width="130" height="10" fill="#fff" stroke="#999"/>
+          <rect x="60" y="22" width="100" height="14" rx="4" fill="#1f2937" stroke="#9ca3af"/><circle cx="110" cy="36" r="3" fill="#22c55e"/><path d="M110 42 L110 82" stroke="#22c55e" stroke-width="3" stroke-dasharray="5 4"/><path d="M104 76 L110 84 L116 76" fill="none" stroke="#22c55e" stroke-width="3"/>
+          <text x="168" y="33" fill="#fff" font-size="11">điện thoại</text><text x="180" y="93" fill="#fff" font-size="11">giấy</text><circle cx="30" cy="20" r="9" fill="#facc15"/><text x="44" y="16" fill="#fde68a" font-size="10">đủ sáng</text></svg>
+        <ol><li><b>Đặt tờ giấy nằm phẳng trên mặt bàn</b> (nền bàn tối màu hơn giấy càng tốt).</li>
+          <li><b>Cầm điện thoại nằm ngang, song song mặt giấy</b>, camera hướng thẳng xuống giữa tờ giấy – không cầm chéo, không nghiêng.</li>
+          <li><b>Đưa trọn tờ giấy vào khung</b>, cách giấy khoảng 25–35 cm.</li>
+          <li><b>Chụp chỗ đủ sáng</b>, không để bóng tay, bóng điện thoại hay đèn chói rơi lên giấy.</li>
+          <li>Đợi <b>chấm tròn vào giữa</b> và 4 ô kiểm tra hiện <b style="color:#22c55e">✓ xanh</b> rồi bấm nút chụp.</li></ol>
+        <button type="button" class="btn block" data-g>Đã hiểu – bắt đầu chụp</button></div></div>
+      <div class="lc-bar"><button type="button" data-c>✕ Huỷ</button><button type="button" class="lc-shot" data-s aria-label="Chụp" disabled></button><span class="lc-rt"><button type="button" data-t style="visibility:hidden">🔦 Đèn</button><button type="button" data-h title="Cách chụp">❓</button></span></div>`;
     document.body.appendChild(ov);
     const vid = ov.querySelector('video'), dot = ov.querySelector('.lc-dot'), msg = ov.querySelector('.lc-msg'), ck = ov.querySelector('.lc-ck'), shot = ov.querySelector('[data-s]');
     vid.srcObject = st;
@@ -4215,6 +4227,9 @@ function levelCam() {
     const alt = setTimeout(() => { const a = ov.querySelector('.lc-alt'); if (a) a.hidden = false; }, 30000);
     const end = f => { if (fin) return; fin = true; clearInterval(timer); clearTimeout(noSensor); clearTimeout(alt); window.removeEventListener('deviceorientation', onOri); st.getTracks().forEach(t => t.stop()); ov.remove(); done(f); };
     ov.querySelector('[data-c]').onclick = () => end(null);
+    const gd = ov.querySelector('.lc-gd');
+    ov.querySelector('[data-g]').onclick = () => { gd.hidden = true; store.set('lc_seen', (store.get('lc_seen', 0) || 0) + 1); };
+    ov.querySelector('[data-h]').onclick = () => { gd.hidden = false; };
     ov.querySelector('[data-n]').onclick = () => { window._lcOff = true; end(null); toast('Bấm 📷 lần nữa để dùng camera của máy – nhớ chụp thẳng, đủ sáng'); };
     shot.onclick = () => {
       if (shot.disabled || !vid.videoWidth) return;
