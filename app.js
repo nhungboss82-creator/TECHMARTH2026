@@ -958,7 +958,7 @@ const K12_TOPICS = {
   k12b22: { file: 'cn12_bai22.html', name: 'Bài 22. Một số mạch xử lí tín hiệu trong điện tử số', k: '12' },
   k12b23: { file: 'cn12_bai23.html', name: 'Bài 23. Thực hành: Lắp ráp, kiểm tra mạch báo cháy sử dụng các cổng logic cơ bản', k: '12' }
 };
-const LESSON_V = '20261203b';
+const LESSON_V = '20261204a';
 const fsEl = () => document.fullscreenElement || document.webkitFullscreenElement || null;
 route(/^\/(hcat|hctd|bai8|khoan|tien|phay|quytrinh|k11b18|k11b19|k11b20|k12b8|k12b9|k12b10|k12b15|k12b16|k12b17|k12b19|k12b20|k12b21|k12b22|k12b23|k10b13|k10b14|k10b15)$/, (params, key) => {
   const T = K12_TOPICS[key], b = params && params.get('bai');
@@ -6300,7 +6300,7 @@ route(/^\/hcvg$/, params => {
           <canvas id="hc3d" class="hc3d"></canvas>
           <div class="hvctl">
             ${step === 'unfold' ? `<label class="hvrange">Lật <input id="tt" type="range" min="0" max="100" value="100"></label><button class="btn ghost sm" id="replay">▶ Lật lại</button>` : step === 'project' ? '<button class="btn ghost sm" id="reproj">▶ Chiếu lại</button><span class="hvhint">Lần lượt: đứng → bằng → cạnh</span>' : '<span class="hvhint">🖱️ Kéo để xoay · cuộn để phóng to</span>'}
-            <span class="grow"></span><button class="btn ghost sm" id="iso">↺ Hình gốc</button><button class="btn ghost sm${xray ? ' on' : ''}" id="xr" title="Làm vật thể trong suốt để nhìn xuyên thấy phần bị che">🔍 Trong suốt</button><button class="btn ghost sm" id="fr">👁 Từ trước</button><button class="btn ghost sm" id="lf">⬅ Từ trái</button><button class="btn ghost sm" id="rt">➡ Từ phải</button><button class="btn ghost sm" id="tp">⬇ Từ trên</button><button class="btn ghost sm" id="bk">↩ Từ sau</button></div>
+            <span class="grow"></span><button class="btn ghost sm${xray ? '' : ' on'}" id="og" title="Vật thể đặc, màu trắng">◼ Hình gốc</button><button class="btn ghost sm${xray ? ' on' : ''}" id="xr" title="Làm vật thể trong suốt để nhìn xuyên thấy phần bị che">🔍 Trong suốt</button><span class="hvsep"></span><button class="btn ghost sm" id="iso" title="Về góc nhìn trục đo ban đầu">↺ Trục đo</button><button class="btn ghost sm" id="fr">👁 Từ trước</button><button class="btn ghost sm" id="lf">⬅ Từ trái</button><button class="btn ghost sm" id="rt">➡ Từ phải</button><button class="btn ghost sm" id="tp">⬇ Từ trên</button><button class="btn ghost sm" id="bk">↩ Từ sau</button></div>
         </section>
         <aside class="hvinfo">
           <div class="hvmeth"><span>${m === 1 ? 'Phương pháp chiếu góc thứ nhất' : 'Phương pháp chiếu góc thứ ba'}</span><b>Hình ${oi + 1}. ${esc(hcShort(O.ten))}</b></div>
@@ -6318,12 +6318,12 @@ route(/^\/hcvg$/, params => {
     if ($('#next')) $('#next').onclick = () => { step = step === 'object' ? 'planes' : step === 'planes' ? 'project' : 'unfold'; draw(); };
     if ($('#tt')) $('#tt').oninput = e => sc.setT(+e.target.value / 100);
     if ($('#replay')) $('#replay').onclick = () => { sc.set({ show: 'planes', t: 0 }); sc.iso(); setTimeout(() => sc.unfold(), 700); };
-    // nhìn theo hướng vuông góc: tự bật trong suốt để thấy phần khuất; về góc nhìn ban đầu thì tắt
-    const setX = on => { xray = sc.xray(on); $('#xr').classList.toggle('on', xray); };
-    $('#xr').onclick = () => setX(!xray);
-    $('#iso').onclick = () => { setX(false); sc.iso(); }; $('#fr').onclick = () => { setX(true); sc.view(0, 0); };
-    $('#lf').onclick = () => { setX(true); sc.view(Math.PI / 2, 0); }; $('#rt').onclick = () => { setX(true); sc.view(-Math.PI / 2, 0); };
-    $('#tp').onclick = () => { setX(true); sc.view(0, 1.5707); }; $('#bk').onclick = () => { setX(true); sc.view(Math.PI, 0); };
+    // chọn kiểu vật thể (Hình gốc / Trong suốt) độc lập với hướng nhìn: bấm hướng nào cũng giữ kiểu đang chọn
+    const setX = on => { xray = sc.xray(on); $('#xr').classList.toggle('on', xray); $('#og').classList.toggle('on', !xray); };
+    $('#og').onclick = () => setX(false); $('#xr').onclick = () => setX(true);
+    $('#iso').onclick = () => sc.iso(); $('#fr').onclick = () => sc.view(0, 0);
+    $('#lf').onclick = () => sc.view(Math.PI / 2, 0); $('#rt').onclick = () => sc.view(-Math.PI / 2, 0);
+    $('#tp').onclick = () => sc.view(0, 1.5707); $('#bk').onclick = () => sc.view(Math.PI, 0);
   };
   /* ---- So sánh ---- */
   const drawSS = () => {
@@ -6811,10 +6811,14 @@ const HCX = (() => {
     pcs: [Z(R4(0, 0, 4.4, 3.2), [C(2.2, 1.6, 0.6), C(0.7, 1.6, 0.3, 20), C(3.7, 1.6, 0.3, 20)], 0, 0.8), Z(C(2.2, 1.6, 1.15, 32), [C(2.2, 1.6, 0.6)], 0.8, 2.8)] })];
   const SEC = ['loranh2', 'hocvuong', 'trurong', 'tru2go', 'loranh1'];
   const OBJ10 = DEF.filter(d => SEC.includes(d.id)).map(mk10);
-  return { OBJ9, OBJ10, SEC, HALF, K: { Yp, R4, solid, cutSolid, mark, lines, prep } };
+  return { OBJ9, OBJ10, SEC, HALF, mk9, K: { Yp, Xp, Z, R4, solid, cutSolid, mark, lines, prep } };
 })();
 HC.OBJ.splice(2, 0, ...HCX.OBJ9.slice(0, 3));
 HC.OBJ.push(...HCX.OBJ9.slice(3));
+/* Hình 1: vật thể SGK Công nghệ 10 KNTT, H.9.2 – H.9.6 (khối chữ L, phần cao vát mép trước, phần thấp là bậc bên phải) – 04/12/2026 */
+{ const { Xp, Z, R4 } = HCX.K;
+  HC.OBJ.unshift(HCX.mk9({ id: 'sgk96', ten: 'Khối bậc có vát (SGK H.9.6)', W: 4, D: 3, H: 4,
+    pcs: [Xp([[0, 0], [3, 0], [3, 4], [0.6, 4], [0, 2.6]], [], 0, 2.3), Z(R4(2.3, 0, 4, 3), [], 0, 1.1)] })); }
 
 /* ---- dùng chung cho luyện tập hình chiếu: sinh phương án nhiễu ---- */
 const HCQ = (() => {

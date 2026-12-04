@@ -842,9 +842,9 @@ body.hvfs .qbar{top:0;margin-bottom:10px}
   .hvexpl{font-size:13.5px;line-height:1.45;padding:9px 12px}
   .hvcanvas{padding:10px;gap:8px}.hvcanvas .hcsteps button{padding:6px 8px;font-size:13px}.hvcanvas .hcsteps button i{width:24px;height:24px;font-size:12.5px}
 }
-@media (max-width:1500px){.hvctl>.hvhint{display:none}.hvctl #iso,.hvctl #fr{font-size:0;padding:6px 10px}.hvctl #iso::before{content:'↺ Hình gốc';font-size:13px}.hvctl #fr::before{content:'👁 Từ trước';font-size:13px}}
+@media (max-width:1500px){.hvctl>.hvhint{display:none}.hvctl #iso,.hvctl #fr{font-size:0;padding:6px 10px}.hvctl #iso::before{content:'↺ Trục đo';font-size:13px}.hvctl #fr::before{content:'👁 Từ trước';font-size:13px}}
 .hvhint{white-space:nowrap}
-.hvctl{overflow-x:auto;scrollbar-width:none}
+.hvctl{flex-wrap:wrap!important;row-gap:6px;justify-content:center}.hvctl>.grow{display:none}.hvsep{width:1px;align-self:stretch;background:var(--line2);margin:0 2px}
 
 .hvsheet{margin-top:6px;background:#fff;border-radius:10px;padding:10px;display:flex;justify-content:center}
 .hvsheet svg{display:block;width:100%;height:auto;max-height:34vh}
@@ -1854,7 +1854,7 @@ route(/^\/hcvg$/, params => {
           <canvas id="hc3d" class="hc3d"></canvas>
           <div class="hvctl">
             ${step === 'unfold' ? `<label class="hvrange">Lật <input id="tt" type="range" min="0" max="100" value="100"></label><button class="btn ghost sm" id="replay">▶ Lật lại</button>` : step === 'project' ? '<button class="btn ghost sm" id="reproj">▶ Chiếu lại</button><span class="hvhint">Lần lượt: đứng → bằng → cạnh</span>' : '<span class="hvhint">🖱️ Kéo để xoay · cuộn để phóng to</span>'}
-            <span class="grow"></span><button class="btn ghost sm" id="iso">↺ Hình gốc</button><button class="btn ghost sm${xray ? ' on' : ''}" id="xr" title="Làm vật thể trong suốt để nhìn xuyên thấy phần bị che">🔍 Trong suốt</button><button class="btn ghost sm" id="fr">👁 Từ trước</button><button class="btn ghost sm" id="lf">⬅ Từ trái</button><button class="btn ghost sm" id="rt">➡ Từ phải</button><button class="btn ghost sm" id="tp">⬇ Từ trên</button><button class="btn ghost sm" id="bk">↩ Từ sau</button></div>
+            <span class="grow"></span><button class="btn ghost sm${xray ? '' : ' on'}" id="og" title="Vật thể đặc, màu trắng">◼ Hình gốc</button><button class="btn ghost sm${xray ? ' on' : ''}" id="xr" title="Làm vật thể trong suốt để nhìn xuyên thấy phần bị che">🔍 Trong suốt</button><span class="hvsep"></span><button class="btn ghost sm" id="iso" title="Về góc nhìn trục đo ban đầu">↺ Trục đo</button><button class="btn ghost sm" id="fr">👁 Từ trước</button><button class="btn ghost sm" id="lf">⬅ Từ trái</button><button class="btn ghost sm" id="rt">➡ Từ phải</button><button class="btn ghost sm" id="tp">⬇ Từ trên</button><button class="btn ghost sm" id="bk">↩ Từ sau</button></div>
         </section>
         <aside class="hvinfo">
           <div class="hvmeth"><span>${m === 1 ? 'Phương pháp chiếu góc thứ nhất' : 'Phương pháp chiếu góc thứ ba'}</span><b>Hình ${oi + 1}. ${esc(hcShort(O.ten))}</b></div>
@@ -1872,12 +1872,12 @@ route(/^\/hcvg$/, params => {
     if ($('#next')) $('#next').onclick = () => { step = step === 'object' ? 'planes' : step === 'planes' ? 'project' : 'unfold'; draw(); };
     if ($('#tt')) $('#tt').oninput = e => sc.setT(+e.target.value / 100);
     if ($('#replay')) $('#replay').onclick = () => { sc.set({ show: 'planes', t: 0 }); sc.iso(); setTimeout(() => sc.unfold(), 700); };
-    // nhìn theo hướng vuông góc: tự bật trong suốt để thấy phần khuất; về góc nhìn ban đầu thì tắt
-    const setX = on => { xray = sc.xray(on); $('#xr').classList.toggle('on', xray); };
-    $('#xr').onclick = () => setX(!xray);
-    $('#iso').onclick = () => { setX(false); sc.iso(); }; $('#fr').onclick = () => { setX(true); sc.view(0, 0); };
-    $('#lf').onclick = () => { setX(true); sc.view(Math.PI / 2, 0); }; $('#rt').onclick = () => { setX(true); sc.view(-Math.PI / 2, 0); };
-    $('#tp').onclick = () => { setX(true); sc.view(0, 1.5707); }; $('#bk').onclick = () => { setX(true); sc.view(Math.PI, 0); };
+    // chọn kiểu vật thể (Hình gốc / Trong suốt) độc lập với hướng nhìn: bấm hướng nào cũng giữ kiểu đang chọn
+    const setX = on => { xray = sc.xray(on); $('#xr').classList.toggle('on', xray); $('#og').classList.toggle('on', !xray); };
+    $('#og').onclick = () => setX(false); $('#xr').onclick = () => setX(true);
+    $('#iso').onclick = () => sc.iso(); $('#fr').onclick = () => sc.view(0, 0);
+    $('#lf').onclick = () => sc.view(Math.PI / 2, 0); $('#rt').onclick = () => sc.view(-Math.PI / 2, 0);
+    $('#tp').onclick = () => sc.view(0, 1.5707); $('#bk').onclick = () => sc.view(Math.PI, 0);
   };
   /* ---- So sánh ---- */
   const drawSS = () => {
@@ -2365,12 +2365,16 @@ const HCX = (() => {
     pcs: [Z(R4(0, 0, 4.4, 3.2), [C(2.2, 1.6, 0.6), C(0.7, 1.6, 0.3, 20), C(3.7, 1.6, 0.3, 20)], 0, 0.8), Z(C(2.2, 1.6, 1.15, 32), [C(2.2, 1.6, 0.6)], 0.8, 2.8)] })];
   const SEC = ['loranh2', 'hocvuong', 'trurong', 'tru2go', 'loranh1'];
   const OBJ10 = DEF.filter(d => SEC.includes(d.id)).map(mk10);
-  return { OBJ9, OBJ10, SEC, HALF, K: { Yp, R4, solid, cutSolid, mark, lines, prep } };
+  return { OBJ9, OBJ10, SEC, HALF, mk9, K: { Yp, Xp, Z, R4, solid, cutSolid, mark, lines, prep } };
 })();
 HC.OBJ.splice(2, 0, ...HCX.OBJ9.slice(0, 3));
 HC.OBJ.push(...HCX.OBJ9.slice(3));
 /* bỏ Hình 1 (Khối bậc vát), Hình 7 (Giá đỡ H.9.10), Hình 12 (Khối có hốc vuông), Hình 14 (Khối có lỗ và một rãnh) – 03/12/2026 */
 ['bacvat', 'giado910', 'hocvuong', 'loranh1'].forEach(id => { const i = HC.OBJ.findIndex(o => o.id === id); if (i >= 0) HC.OBJ.splice(i, 1); });
+/* Hình 1: vật thể SGK Công nghệ 10 KNTT, H.9.2 – H.9.6 (khối chữ L, phần cao vát mép trước, phần thấp là bậc bên phải) – 04/12/2026 */
+{ const { Xp, Z, R4 } = HCX.K;
+  HC.OBJ.unshift(HCX.mk9({ id: 'sgk96', ten: 'Khối bậc có vát (SGK H.9.6)', W: 4, D: 3, H: 4,
+    pcs: [Xp([[0, 0], [3, 0], [3, 4], [0.6, 4], [0, 2.6]], [], 0, 2.3), Z(R4(2.3, 0, 4, 3), [], 0, 1.1)] })); }
 
 /* ---- dùng chung cho luyện tập hình chiếu: sinh phương án nhiễu ---- */
 const HCQ = (() => {
