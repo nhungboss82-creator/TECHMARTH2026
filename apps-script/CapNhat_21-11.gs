@@ -1381,6 +1381,8 @@ function cn2811ChamVe_() {
         huong_dan_cham: plainText_(q.GiaiThich), bai_lam_hoc_sinh: bai || '(bài làm nằm trong ảnh)', so_anh_bai_lam: anh.slice(0, 3).length });
       const di = deImg_(q.NoiDungCau);
       if (di) pics.push({ text: 'HÌNH CỦA ĐỀ – câu ' + id + ':' }, (() => { try { return imagePart_(di); } catch (e) { return { text: '(không tải được hình đề)' }; } })());
+      /* 05/12/2026: ảnh đáp án GV lưu kèm câu (HS không thấy) */
+      { const seen = []; String(q.DapAnDung || '').replace(/drive\.google\.com\/file\/d\/([\w-]{20,})/g, (m, x) => { if (seen.length < 2 && seen.indexOf(x) < 0) { seen.push(x); try { pics.push({ text: 'ẢNH ĐÁP ÁN CỦA GIÁO VIÊN – câu ' + id + ' (chỉ để đối chiếu khi chấm):' }, imagePart_(x)); } catch (e) {} } return m; }); }
       anh.slice(0, 3).forEach((a, k) => { try { pics.push({ text: 'ẢNH BÀI LÀM CỦA HỌC SINH – câu ' + id + ' – ảnh số ' + (k + 1) + ' (toạ độ vi_tri tính trên ảnh này):' }, imagePart_(a)); } catch (e) {} });
     });
     if (!items.length) return out;
@@ -1391,6 +1393,8 @@ function cn2811ChamVe_() {
       'Với bài vẽ kĩ thuật: ' + (typeof DRAW_HINT !== 'undefined' && DRAW_HINT.hinhchieu ? DRAW_HINT.hinhchieu : 'kiểm tra vị trí các hình chiếu (góc chiếu thứ nhất: hình chiếu bằng ở dưới hình chiếu đứng, hình chiếu cạnh bên phải hình chiếu đứng), hình dạng, nét liền đậm cho cạnh thấy, nét đứt cho cạnh khuất, đường gióng, kích thước theo TCVN.'),
       'Đề yêu cầu VẼ mà bài làm chỉ là chữ mô tả (không có hình vẽ) thì tối đa 25% số điểm và nhắc em phải vẽ.',
       'Nếu đáp án mẫu ghi "GV không ghi đáp án mẫu" thì tự xác định đáp án đúng theo kiến thức SGK Công nghệ rồi chấm.',
+      'THANG ĐIỂM CỦA GIÁO VIÊN (bắt buộc theo): nếu dap_an_mau hoặc huong_dan_cham ghi điểm cho từng ý (vd "Ý 1: … – 0,5đ"), chấm đúng theo thang điểm đó: ý đạt cộng đúng số điểm của ý, ý thiếu hoặc sai không cộng (đúng một phần thì cộng một phần, làm tròn 0,25); tổng không vượt diem_toi_da. Trong "y_dung" và "y_thieu" ghi kèm số điểm của từng ý.',
+      'Nếu có ẢNH ĐÁP ÁN CỦA GIÁO VIÊN thì lấy ảnh đó làm chuẩn để đối chiếu bài làm.',
       'Ảnh mờ, không đọc được hoặc không liên quan đề bài thì cho 0 điểm và nhắc em chụp lại rõ hơn.',
       'Nguyên tắc:',
       '- Chấm theo ý: học sinh diễn đạt khác nhưng đúng bản chất vẫn cho điểm; thuật ngữ sai bản chất thì không cho điểm ý đó.',

@@ -1735,7 +1735,8 @@ function qHtml(q, a, i, review) {
           : '<label class="btn ess-up">📷 Chụp bài vẽ<input type="file" id="essc" accept="image/*" capture="environment" hidden></label><label class="btn ghost sm ess-up">🖼️ Ảnh có sẵn<input type="file" id="essf" accept="' + FILE_ACCEPT + '" hidden></label>') : ''}</div>
         <div class="hint" id="ecount">${ei.length ? ei.length + ' ảnh bài vẽ · ' : ''}tối đa 3 ảnh · bài được AI chấm sau khi nộp</div>`
       : `<textarea class="essay" id="essay" maxlength="2800" placeholder="Nhập câu trả lời của em… (bài vẽ / viết tay: bấm “Chụp / tải ảnh bài làm” bên dưới)">${esc(et)}</textarea>
-        <div class="ess-img">${essImgHtml(ei, true)}${ei.length < 3 ? '<label class="btn ghost sm ess-up">📷 Chụp / tải ảnh bài làm<input type="file" id="essf" accept="' + FILE_ACCEPT + '" hidden></label>' : ''}</div>
+        <div class="ess-img">${essImgHtml(ei, true)}${ei.length < 3 ? (DEV.pc ? '<label class="btn ghost sm ess-up">📷 Chụp / tải ảnh bài làm<input type="file" id="essf" accept="' + FILE_ACCEPT + '" hidden></label>'
+          : '<label class="btn ghost sm ess-up">📷 Chụp bài làm<input type="file" id="essc" accept="image/*" capture="environment" hidden></label><label class="btn ghost sm ess-up">🖼️ Ảnh có sẵn<input type="file" id="essf" accept="' + FILE_ACCEPT + '" hidden></label>') : ''}</div>
         <div class="hint" id="ecount">${et.length}/2800 ký tự${ei.length ? ' · ' + ei.length + ' ảnh' : ''} · bài được AI chấm sau khi nộp</div>`;
   } else if (q.t === 'M') {
     const p = a.perm[q.id] || [0, 1, 2, 3];
@@ -3741,7 +3742,8 @@ function qComposer(root, opts = {}) {
           ${type !== 'T' ? `<select id="qcmd" aria-label="Mức độ">${['Biết', 'Hiểu', 'Vận dụng'].map(m => `<option ${(keep.md || (type === 'L' ? 'Hiểu' : 'Biết')) === m ? 'selected' : ''}>${m}</option>`).join('')}</select>` : ''}</div>
         <textarea id="qcs" required placeholder="Nội dung câu hỏi">${val('s')}</textarea>
         ${imgDrop('qcimg', 'Hình', '', img)}
-        ${type === 'L' ? `<textarea id="qcans" class="qcs-ans" placeholder="Đáp án (để trống: AI tự chấm theo SGK)">${val('ans')}</textarea>${daHtml()}`
+        ${type === 'L' ? `<textarea id="qcans" class="qcs-ans" placeholder="Đáp án (để trống: AI tự chấm theo SGK)">${val('ans')}</textarea>
+          <textarea id="qce" class="qcs-ans" placeholder="Thang điểm cho AI chấm (không bắt buộc) – vd:&#10;Ý 1: nêu đúng khái niệm – 0,5đ&#10;Ý 2: vẽ đúng 3 hình chiếu – 1,5đ">${val('e')}</textarea>${daHtml()}`
           : [0, 1, 2, 3].map(i => `<div class="qcs-o">${type === 'M' ? `<label class="qcs-r"><input type="radio" name="qcans" value="${LETTERS[i]}" ${i === 0 ? 'checked' : ''}><b>${LETTERS[i]}</b></label>` : `<b class="qcs-r">${'abcd'[i]})</b>`}
             <input id="qco${i}" type="text" required placeholder="${type === 'M' ? 'Phương án ' + LETTERS[i] : 'Ý ' + 'abcd'[i]}" value="${val('o' + i)}">
             ${type === 'T' ? `<select id="qca${i}" aria-label="Đúng hoặc Sai"><option value="Đ">Đúng</option><option value="S">Sai</option></select>` : ''}</div>`).join('')}
