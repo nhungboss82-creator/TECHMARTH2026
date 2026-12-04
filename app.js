@@ -4154,14 +4154,14 @@ function levelCam() {
     const ov = document.createElement('div'); ov.className = 'lc-ov';
     ov.innerHTML = `<div class="lc-st"><video playsinline autoplay muted></video><div class="lc-fr"><i></i><i></i><i></i><i></i></div><div class="lc-lv"><span class="lc-dot"></span></div>
       <div class="lc-msg">Đặt bài vẽ trên mặt bàn, đưa trọn tờ giấy vào khung</div><div class="lc-ck"></div><div class="lc-alt" hidden><button type="button" data-n>Không chụp được? Dùng camera thường</button></div></div>
-      <div class="lc-bar"><button type="button" data-c>✕ Huỷ</button><button type="button" class="lc-shot" data-s aria-label="Chụp" disabled></button><button type="button" data-t hidden>🔦 Đèn</button></div>`;
+      <div class="lc-bar"><button type="button" data-c>✕ Huỷ</button><button type="button" class="lc-shot" data-s aria-label="Chụp" disabled></button><button type="button" data-t style="visibility:hidden">🔦 Đèn</button></div>`;
     document.body.appendChild(ov);
     const vid = ov.querySelector('video'), dot = ov.querySelector('.lc-dot'), msg = ov.querySelector('.lc-msg'), ck = ov.querySelector('.lc-ck'), shot = ov.querySelector('[data-s]');
     vid.srcObject = st;
     const track = st.getVideoTracks()[0];
     /* đèn flash (nếu máy hỗ trợ) – giúp khi thiếu sáng */
-    let torch = false;
-    try { const cap = track.getCapabilities ? track.getCapabilities() : {}; if (cap.torch) { const tb = ov.querySelector('[data-t]'); tb.hidden = false;
+    let torch = false, hasTorch = false;
+    try { const cap = track.getCapabilities ? track.getCapabilities() : {}; if (cap.torch) { const tb = ov.querySelector('[data-t]'); tb.style.visibility = 'visible'; hasTorch = true;
       tb.onclick = () => { torch = !torch; track.applyConstraints({ advanced: [{ torch }] }).catch(() => {}); tb.textContent = torch ? '🔦 Tắt đèn' : '🔦 Đèn'; }; } } catch (e) {}
     let sensor = false, tilt = 0, okSince = 0, fin = false;
     const q = { sang: null, giay: null, net: null };   // kết quả kiểm tra ảnh
@@ -4205,7 +4205,7 @@ function levelCam() {
       ck.innerHTML = [[lvOk, sensor ? 'Máy thẳng' : 'Giữ máy thẳng'], [q.sang, 'Đủ sáng'], [q.giay, 'Giấy trong khung'], [q.net, 'Ảnh nét']].map(([v, t]) => `<span class="${v ? 'ok' : ''}">${v ? '✓' : '✗'} ${t}</span>`).join('');
       msg.textContent = ok ? '✓ Tốt rồi – bấm nút xanh để chụp'
         : !lvOk ? (tilt > 25 ? 'Đặt giấy trên mặt bàn, cầm máy nằm ngang phía trên tờ giấy' : 'Máy đang nghiêng ' + Math.round(tilt) + '° – đưa chấm đỏ vào giữa vòng tròn')
-        : q.toi ? 'Thiếu ánh sáng – ra chỗ sáng hơn' + (ov.querySelector('[data-t]').hidden ? '' : ' hoặc bật 🔦 Đèn')
+        : q.toi ? 'Thiếu ánh sáng – ra chỗ sáng hơn' + (hasTorch ? ' hoặc bật 🔦 Đèn' : '')
         : q.choi ? 'Bị chói/lóa – tránh đèn chiếu thẳng vào giấy'
         : !q.giay ? 'Đưa trọn tờ giấy vào khung (giấy trắng, nền bàn tối hơn)'
         : !q.net ? 'Ảnh bị mờ – giữ yên máy, chạm vào màn hình để lấy nét'
