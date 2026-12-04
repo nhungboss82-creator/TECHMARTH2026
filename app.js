@@ -4915,7 +4915,7 @@ route(/^\/gv\/baive\/(V\w+)$/, async (params, maBV) => {
   const sortItems = () => d.items.sort((a, b) => String(a.TenLop).localeCompare(String(b.TenLop), 'vi', { numeric: true }) || viNameCmp(a.HoTen, b.HoTen) || String(b.ThoiDiem).localeCompare(String(a.ThoiDiem)));
   sortItems();
   const t = d.task, max = t.DiemToiDa;
-  let open = null, marks = [], pn = d.items.length ? '' : 'up', up = { img: null, hs: '', ten: '' }, roster = null, mauSrc = null, pumping = false;
+  let open = null, marks = [], pn = !t.CoAnhMau && t.Loai !== 'thietke' ? 'mau' : d.items.length ? '' : 'up', up = { img: null, hs: '', ten: '' }, roster = null, mauSrc = null, mauNew = null, pumping = false;
   const hereGV = () => location.hash === '#/gv/baive/' + maBV;
   const pumpGV = async () => {
     if (pumping) return; pumping = true;
@@ -4955,11 +4955,16 @@ route(/^\/gv\/baive\/(V\w+)$/, async (params, maBV) => {
     const stats = drwStats(d.items);
     const tab = (k, lb) => `<button class="btn ${pn === k ? '' : 'ghost'} sm" data-pn="${k}">${lb}</button>`;
     setView(`<div class="dv-hd"><a href="#/gv/baive">← Bài vẽ</a><h1>${esc(t.TieuDe)}</h1><span class="hint">${esc(t.LoaiTen)} · lớp ${esc(t.DanhSachLop.join(', '))} · ${d.items.length} bài · ${pending} chờ xác nhận${d.items.some(aiQ) ? ` · <b id="aiqn" class="aiq-n">${d.items.filter(aiQ).length} bài chờ AI chấm</b>` : ''}</span></div>
-      <div class="card dv-bar"><div class="row">${tab('up', '📷 Gửi bài làm của HS')}${tab('kq', '🏆 Điểm cao nhất')}${tab('de', '📄 Đề & bảng chấm')}${t.CoAnhMau ? tab('mau', '🖼 Đáp án mẫu') : ''}${t.CoAnhMau && d.items.length ? '<button class="btn ghost sm" id="regall">🔄 AI chấm lại tất cả theo đáp án</button>' : ''}<span class="grow"></span><button class="btn ghost sm" id="ex">⬇ Xuất điểm</button>${t.cuaToi !== false || session.role === 'admin' ? '<button class="btn ghost sm" id="edit">✏️ Sửa bài</button>' : ''}<button class="btn danger sm" id="del">Xóa bài</button></div>
+      <div class="card dv-bar"><div class="row">${tab('up', '📷 Gửi bài làm của HS')}${tab('kq', '🏆 Điểm cao nhất')}${tab('de', '📄 Đề & bảng chấm')}${tab('mau', t.CoAnhMau ? '🖼 Đáp án' : '🖼 Đáp án ⚠️ chưa có')}${t.CoAnhMau && d.items.length ? '<button class="btn ghost sm" id="regall">🔄 AI chấm lại tất cả theo đáp án</button>' : ''}<span class="grow"></span><button class="btn ghost sm" id="ex">⬇ Xuất điểm</button>${t.cuaToi !== false || session.role === 'admin' ? '<button class="btn ghost sm" id="edit">✏️ Sửa bài</button>' : ''}<button class="btn danger sm" id="del">Xóa bài</button></div>
         ${pn === 'up' ? upPanel() : ''}
         ${pn === 'kq' ? `<div class="dv-kq"><table class="tbl"><thead><tr><th>STT</th><th>Họ và tên</th><th>Lớp</th><th>Số lần nộp</th><th>Điểm từng lần</th><th>Điểm cao nhất</th></tr></thead><tbody>${stats.map((h, i) => `<tr><td>${i + 1}</td><td>${esc(h.HoTen)}</td><td>${esc(h.TenLop || '')}</td><td>${h.lan.length}</td><td>${h.lan.map(s => { const v = drwScore(s); return `<span class="kq-l${s._best ? ' best' : ''}" title="${dt(s.ThoiDiem)}">L${s._lan}: ${v == null ? (aiQ(s) ? '⏳' : '–') : fmt(v)}</span>`; }).join(' ')}</td><td><b>${h.diem == null ? '–' : fmt(h.diem) + '/' + max}</b></td></tr>`).join('') || '<tr><td colspan="6" class="hint">Chưa có bài nộp</td></tr>'}</tbody></table><div class="hint" style="margin-top:6px">Điểm cao nhất lấy điểm thầy/cô đã xác nhận; lần nào chưa xác nhận thì lấy điểm AI chấm.</div></div>` : ''}
         ${pn === 'de' ? `<div class="dv-de"><div style="white-space:pre-wrap">${esc(t.DeBai)}</div><b>Tiêu chí</b><div style="white-space:pre-wrap" class="hint">${esc(t.TieuChi)}</div></div>` : ''}
-        ${pn === 'mau' ? `<div class="dv-mau">${mauSrc ? `<img src="${mauSrc}" alt="Đáp án mẫu">` : '<span class="hint">Đang tải…</span>'}</div>` : ''}</div>
+        ${pn === 'mau' ? `<div class="dv-mau">
+          ${mauNew ? `<img src="${mauNew}" alt="Đáp án mới"><div class="row" style="gap:8px;align-items:center;margin-top:6px"><span class="pill warn">● Chưa lưu</span><button type="button" class="btn sm" id="mausave">💾 Lưu đáp án</button><button type="button" class="btn ghost sm" id="mauundo">✕ Bỏ ảnh này</button></div>`
+            : t.CoAnhMau ? (mauSrc ? `<img src="${mauSrc}" alt="Đáp án">` : '<span class="hint">Đang tải…</span>') : '<div class="err">⚠️ Bài này <b>chưa có đáp án</b> – AI phải tự suy ra hình đúng nên dễ chấm sai. Tải ảnh đáp án ở dưới.</div>'}
+          ${mauNew ? '' : `<div class="hint" style="margin:8px 0 4px">${t.CoAnhMau ? 'Thay ảnh đáp án (HS không thấy):' : 'Ảnh đáp án (HS không thấy) – AI đối chiếu bài HS với ảnh này:'}</div>
+          <div class="row" style="gap:6px;flex-wrap:wrap"><label class="btn ghost sm">📁 Chọn ảnh<input type="file" id="mauf" accept="${FILE_ACCEPT}" hidden></label>${DEV.pc ? '<button type="button" class="btn ghost sm" id="maup">📋 Dán ảnh</button>' : '<label class="btn ghost sm">📷 Chụp ảnh<input type="file" id="mauc" accept="image/*" capture="environment" hidden></label>'}</div>
+          <div id="maudz" class="dav-s dav-empty" tabindex="0" style="margin-top:6px;min-height:70px;display:flex;align-items:center;justify-content:center"><span class="hint">${DEV.pc ? 'hoặc kéo thả ảnh vào đây · bấm vào ô rồi ' + kbPaste() : 'hoặc kéo thả ảnh vào đây'}</span></div>`}</div>` : ''}</div>
       <div class="dv-list">${d.items.map(s => `<div class="dv-it${open === s.MaNop ? ' on' : ''}"><div class="dv-row" data-o="${s.MaNop}"><b class="grow">${esc(s.HoTen)} <span class="hint">${esc(s.TenLop || '')} · ${dt(s.ThoiDiem)}</span></b><span class="pill">Lần ${s._lan}/${s._n}</span>${s._best && s._n > 1 ? '<span class="pill best">⭐ Cao nhất</span>' : ''}${s.AI && s.AI.loi ? `<span class="pill ${s.AI.loi.filter(Boolean).length ? 'bad' : 'ok'}">${s.AI.loi.filter(Boolean).length} lỗi</span>` : ''}${subStatus(s, max)}${s.lamLai ? `<span class="pill warn" title="${esc(s.lamLai)}">⚠️ ${esc(s.lamLai)}</span>` : ''}<span class="chev">${open === s.MaNop ? '▴' : '▾'}</span></div>
         ${open === s.MaNop ? `<div id="rv"></div>` : ''}</div>`).join('') || '<div class="card empty">Chưa có bài làm. Bấm “📷 Gửi bài làm của HS” để chụp bài và cho AI chấm.</div>'}</div>`);
     $$('[data-pn]').forEach(b => b.onclick = () => { pn = pn === b.dataset.pn ? '' : b.dataset.pn; draw(); });
@@ -4982,7 +4987,25 @@ route(/^\/gv\/baive\/(V\w+)$/, async (params, maBV) => {
         });
       };
     }
-    if (pn === 'mau' && !mauSrc) drwImg('m_' + maBV, { maBV }).then(x => { mauSrc = x; if (pn === 'mau') draw(); }).catch(e => toast(e.message));
+    if (pn === 'mau' && t.CoAnhMau && !mauSrc) drwImg('m_' + maBV, { maBV }).then(x => { mauSrc = x; if (pn === 'mau') draw(); }).catch(e => toast(e.message));
+    /* 05/12/2026: GV đưa / thay ảnh đáp án ngay trong trang bài vẽ – chỉ lưu khi bấm 💾 Lưu đáp án */
+    if (pn === 'mau') {
+      const takeMau = async f => { if (!f) return; try { const c = await cropImg(await readAnyFile(f, 1600)); if (c) { mauNew = c; draw(); } } catch (err) { toast(err.message || 'Không đọc được ảnh'); } };
+      [$('#mauf'), $('#mauc')].filter(Boolean).forEach(i => i.onchange = e => takeMau(e.target.files[0]));
+      const dz = $('#maudz');
+      if (dz) { dz.ondragover = e => { e.preventDefault(); dz.classList.add('over'); }; dz.ondragleave = () => dz.classList.remove('over');
+        dz.ondrop = e => { e.preventDefault(); dz.classList.remove('over'); takeMau(e.dataTransfer.files[0]); };
+        dz.addEventListener('paste', e => { e.preventDefault(); e.stopPropagation(); clipToImg(e.clipboardData).then(f => f ? takeMau(f) : toast('Bộ nhớ tạm chưa có hình')); }); }
+      if ($('#maup')) $('#maup').onclick = async () => {
+        try { for (const it of await navigator.clipboard.read()) { const ty = it.types.find(x => /^image\//.test(x)); if (ty) { takeMau(new File([await it.getType(ty)], 'dan.png', { type: ty })); return; } } toast('Bộ nhớ tạm chưa có hình – hãy sao chép (Copy) hình trước'); }
+        catch (e) { if (dz) { dz.focus(); dz.classList.add('over'); } toast('Đã chọn ô – nhấn ' + kbPaste() + ' để dán ảnh'); } };
+      if ($('#mauundo')) $('#mauundo').onclick = () => { mauNew = null; draw(); };
+      if ($('#mausave')) $('#mausave').onclick = () => busy($('#mausave'), async () => {
+        try { const r = await api('update_drawing_task', { maBV, task: { anhMau: mauNew } }); if (r) Object.assign(t, r);
+          t.CoAnhMau = true; mauSrc = mauNew; drwImgCache['m_' + maBV] = mauNew; mauNew = null; draw(); toast('Đã lưu đáp án');
+          if (d.items.length) setTimeout(() => { const b = $('#regall'); if (b && confirm('Đã lưu đáp án. Cho AI chấm lại ' + d.items.length + ' bài đã nộp theo đáp án này?')) b.click(); }, 300);
+        } catch (err) { toast(err.message); } });
+    }
     if (open) {
       const s = d.items.find(x => x.MaNop === open);
       marks = (s.GVDanhDau || []).map(m => Object.assign({}, m));
