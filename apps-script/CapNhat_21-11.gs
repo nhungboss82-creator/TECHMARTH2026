@@ -1928,12 +1928,28 @@ function cn0312ChamVe_() {
   const TOK = /\[\[(HUONG|PP):(\w+)\]\]/g;
   const tokOf_ = raw => { const o = {}; String(raw || '').replace(TOK, (m, k, v) => { o[k === 'HUONG' ? 'huong' : 'pp'] = v; return m; }); return o; };
   /* chấm MỘT câu vẽ; q: dòng ngân hàng (NoiDungCau, DapAnDung, GiaiThich, HinhAnh); tok: { huong, pp } HS khai báo */
-  const dapAnVeOf_ = (b, id) => { const o = b ? parse_(b.DapAnVe) : null; return o && Array.isArray(o[id]) ? o[id].filter(x => x && x.anh).slice(0, 4) : []; };
+  /* 04/12/2026: phương pháp vẽ GV chọn cho câu vẽ: [loại bài, tên, yêu cầu] */
+  const GV_PP_ = {
+    goc1: ['hinhchieu', 'Hình chiếu vuông góc – phương pháp chiếu góc thứ nhất', 'hình chiếu bằng đặt DƯỚI hình chiếu đứng, hình chiếu cạnh đặt BÊN PHẢI hình chiếu đứng'],
+    goc3: ['hinhchieu', 'Hình chiếu vuông góc – phương pháp chiếu góc thứ ba', 'hình chiếu bằng đặt TRÊN hình chiếu đứng, hình chiếu cạnh đặt BÊN TRÁI hình chiếu đứng'],
+    vgd: ['trucdo', 'Hình chiếu trục đo vuông góc đều', 'ba trục đo lệch nhau 120°, O′Z′ thẳng đứng, p = q = r = 1, đường tròn vẽ thành elip'],
+    xgc: ['trucdo', 'Hình chiếu trục đo xiên góc cân', 'X′O′Z′ = 90°, X′O′Y′ = Y′O′Z′ = 135°, p = r = 1, q = 0,5'],
+    toanbo: ['hinhcat', 'Hình cắt toàn bộ', 'một mặt phẳng cắt cắt qua toàn bộ vật thể, vẽ đủ phần sau mặt phẳng cắt'],
+    motnua: ['hinhcat', 'Hình cắt một nửa', 'vật thể đối xứng: nửa hình cắt ghép nửa hình chiếu, ranh giới là đường tâm (nét gạch chấm mảnh), nửa hình chiếu không vẽ nét đứt'],
+    cucbo: ['hinhcat', 'Hình cắt cục bộ', 'chỉ cắt một phần nhỏ, ranh giới phần cắt là nét lượn sóng liền mảnh, chỉ kẻ gạch trong vùng cắt'],
+    matroi: ['hinhcat', 'Mặt cắt rời', 'mặt cắt vẽ ngoài hình chiếu, đường bao nét liền đậm'],
+    matchap: ['hinhcat', 'Mặt cắt chập', 'mặt cắt vẽ ngay trên hình chiếu, đường bao nét liền mảnh'],
+    p1: ['phoicanh', 'Hình chiếu phối cảnh 1 điểm tụ', 'một điểm tụ trên đường chân trời'],
+    p2: ['phoicanh', 'Hình chiếu phối cảnh 2 điểm tụ', 'hai điểm tụ trên đường chân trời, cạnh đứng vẽ thẳng đứng']
+  };
+  const dapAnVeOf_ = (b, id) => { const o = b ? parse_(b.DapAnVe) : null; const l = o && Array.isArray(o[id]) ? o[id].filter(x => x && x.anh).slice(0, 4) : [];
+    l.pp = o && o._pp && typeof o._pp === 'object' ? String(o._pp[id] || '') : ''; return l; }; /* 04/12/2026: l.pp = phương pháp vẽ GV quy định */
   const chamCauVe_ = (q, raw, khoi, max, tok, dav) => {
     tok = tok || {}; dav = dav || [];
     const anh = imgs_(raw).slice(0, 3), bai = String(raw || '').replace(RE, ' ').replace(TOK, ' ').trim().slice(0, 1500);
-    const de = plainText_(q.NoiDungCau), loai = loaiOf_(de + ' ' + plainText_(q.DapAnDung));
-    const goc3 = tok.pp ? tok.pp === 'goc3' : /góc\s*(chiếu\s*)?thứ\s*(ba|3)/i.test(de);
+    const gvpp = GV_PP_[dav.pp] ? dav.pp : '';
+    const de = plainText_(q.NoiDungCau), loai = gvpp ? GV_PP_[gvpp][0] : loaiOf_(de + ' ' + plainText_(q.DapAnDung));
+    const goc3 = gvpp === 'goc3' || gvpp === 'goc1' ? gvpp === 'goc3' : tok.pp ? tok.pp === 'goc3' : /góc\s*(chiếu\s*)?thứ\s*(ba|3)/i.test(de);
     const huong = HUONG[tok.huong] || '';
     const tc = TC[loai];
     const prompt = [
@@ -1942,6 +1958,7 @@ function cn0312ChamVe_() {
       plainText_(q.DapAnDung) ? 'ĐÁP ÁN MẪU / YÊU CẦU CỦA GIÁO VIÊN: ' + plainText_(q.DapAnDung).slice(0, 1500) : '',
       plainText_(q.GiaiThich) ? 'HƯỚNG DẪN CHẤM CỦA GIÁO VIÊN: ' + plainText_(q.GiaiThich).slice(0, 1500) : '',
       loai === 'hinhchieu' ? 'Phương pháp chiếu: ' + (goc3 ? 'góc chiếu thứ ba' : 'góc chiếu thứ nhất (TCVN) – trừ khi đề ghi khác') + '.' : '',
+      gvpp ? 'PHƯƠNG PHÁP VẼ GIÁO VIÊN QUY ĐỊNH (bắt buộc chấm theo, bài vẽ theo phương pháp khác là sai yêu cầu và phải ghi lỗi): ' + GV_PP_[gvpp][1] + ' – ' + GV_PP_[gvpp][2] : '',
       bai ? 'Ghi chú chữ của học sinh: ' + bai : '',
       LUAT,
       loai === 'hinhchieu' && huong ? 'HƯỚNG CHIẾU ĐỨNG HỌC SINH ĐÃ CHỌN (bắt buộc dùng, không tự đoán hướng khác): ' + huong + '. Hình chiếu bằng nhìn từ trên xuống, hình chiếu cạnh nhìn từ bên trái sang (theo hướng đó).' : '',
@@ -2122,7 +2139,7 @@ function cn0312ChamVe_() {
     if (ci < 1) throw new Error('Chưa có cột ChiTiet trong trang KetQua');
     const todo = rows_('KetQua').filter(r => r.MaBai === b.MaBai && (!req.maHS || r.MaHS === String(req.maHS)) && (!req.maLuot || r.MaLuot === String(req.maLuot)));
     const start = Date.now(), ids = String(b.DanhSachCau || '').split(',').map(s => s.trim()).filter(Boolean);
-    const dvKey_ = id => dapAnVeOf_(b, id).length ? '+da' + dapAnVeOf_(b, id).length : '';
+    const dvKey_ = id => { const d = dapAnVeOf_(b, id); return (d.length ? '+da' + d.map(x => String(x.anh).slice(-4)).join('') : '') + (d.pp ? '+' + d.pp : ''); };
     const ansMap = answerMap_(), P = parse_(b.DiemCau) || {};
     const done = []; let con = 0;
     todo.forEach(r => {
@@ -2163,7 +2180,10 @@ function cn0312ChamVe_() {
     const id = String(req.id || ''), huong = ['bl', 'br', 'tl', 'tr'].indexOf(req.huong) >= 0 ? req.huong : '';
     if (!id) throw new Error('Thiếu câu hỏi');
     const all = parse_(b.DapAnVe) || {}; let l = Array.isArray(all[id]) ? all[id] : [];
-    if (req.xoa) l = l.filter(x => x.anh !== req.xoa);
+    /* 04/12/2026: phương pháp vẽ GV quy định cho câu (góc chiếu 1/3, trục đo, loại hình cắt…) */
+    if (req.pp !== undefined) { all._pp = all._pp && typeof all._pp === 'object' ? all._pp : {}; if (GV_PP_[req.pp]) all._pp[id] = req.pp; else delete all._pp[id]; }
+    if (req.chiPP) { /* chỉ đổi phương pháp */ }
+    else if (req.xoa) l = l.filter(x => x.anh !== req.xoa);
     else {
       let anh = '';
       if (req.tuAnh && /^[\w-]{10,}$/.test(String(req.tuAnh))) anh = String(req.tuAnh);
@@ -2180,7 +2200,7 @@ function cn0312ChamVe_() {
   API.gv_dapan_anh = req => {
     const t = auth_(req, 'gv');
     const b = rows_('BaiGiao').find(r => r.MaBai === String(req.maBai || ''));
-    const all = b ? parse_(b.DapAnVe) || {} : {}, ok = Object.keys(all).some(k => (all[k] || []).some(x => x.anh === req.anh));
+    const all = b ? parse_(b.DapAnVe) || {} : {}, ok = Object.keys(all).some(k => Array.isArray(all[k]) && all[k].some(x => x && x.anh === req.anh));
     if (!ok) throw new Error('Không có ảnh này');
     const bl = DriveApp.getFileById(req.anh).getBlob();
     return { image: 'data:' + bl.getContentType() + ';base64,' + Utilities.base64Encode(bl.getBytes()) };

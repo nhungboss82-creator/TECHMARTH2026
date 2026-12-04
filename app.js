@@ -3431,23 +3431,67 @@ route(/^\/gv\/bai\/(\w+)$/, async (params, maBai) => {
     });
     if ($('#del')) $('#del').onclick = async () => { if (!confirm('Xóa bài này? HS sẽ không thấy bài nữa (kết quả cũ vẫn giữ trong Sheets).')) return; try { await api('delete_assignment', { maBai }); location.hash = '#/gv/baigiao'; } catch (e) { toast(e.message); } };
     if ($('#edit')) $('#edit').onclick = () => editTaskModal('quiz', a, cls, () => window.dispatchEvent(new HashChangeEvent('hashchange')));
-    /* 03/12: đáp án hình vẽ theo từng hướng chiếu đứng – AI so bài HS với đáp án */
+    /* 04/12/2026: Đáp án hình vẽ – ① chọn loại bài vẽ ② chọn phương pháp ③ đưa ảnh đáp án (chọn tệp / dán / chụp / kéo thả)
+       → ảnh chỉ là bản nháp cho đến khi bấm 💾 Lưu đáp án (không lưu ngay, không tự dán vào ô chưa chọn) */
     let dav = null;
+    const davEd = {};
+    const DAV_LOAI = { hinhchieu: 'Hình chiếu vuông góc', trucdo: 'Hình chiếu trục đo', hinhcat: 'Hình cắt – mặt cắt', phoicanh: 'Hình chiếu phối cảnh' };
+    const davPPLoai = pp => Object.keys(VE_PP).find(k => VE_PP[k].some(x => x[0] === pp)) || '';
+    const davGuess = q => { const s = String(q.s || '').replace(/<[^>]+>/g, ' ');
+      return /trục\s*đo/i.test(s) ? 'trucdo' : /hình\s*cắt|mặt\s*cắt/i.test(s) ? 'hinhcat' : /phối\s*cảnh/i.test(s) ? 'phoicanh' : 'hinhchieu'; };
+    const davSavedPP = id => (dav && dav._pp && dav._pp[id]) || '';
+    const davOf = q => { if (!davEd[q.id]) { const pp = davSavedPP(q.id); davEd[q.id] = { loai: davPPLoai(pp) || davGuess(q), pp, pend: {} }; } return davEd[q.id]; };
+    const davDirty = q => { const e = davOf(q); return Object.keys(e.pend).length > 0 || e.pp !== davSavedPP(q.id); };
     const davDraw = () => { const box = $('#davbox'); if (!box) return;
-      const slots = []; /* 04/12/2026: mỗi ô đáp án nhận tải tệp, chụp ảnh, kéo thả hoặc dán (Ctrl+V) */
-      box.innerHTML = `<h3 style="margin:10px 0 4px">📐 Đáp án hình vẽ <span class="hint">– giúp AI chấm chính xác: AI so bài HS với đáp án đúng hướng em chọn</span></h3>
-        ${veQs.map(q => { const l = (dav && dav[q.id]) || []; const n = a.DanhSachCau.indexOf(q.id) + 1;
-          return `<div class="dav-q"><b>Câu ${n}</b>${l.length ? '' : '<div class="err" style="margin:4px 0">⚠️ Câu này <b>chưa có đáp án mẫu</b>: AI phải tự suy ra hình chiếu đúng nên dễ chấm sai (bài sai vẫn được điểm cao). Thầy/cô tải ảnh bản vẽ đúng vào ô bên dưới rồi bấm <b>🤖 AI chấm lại câu vẽ</b>.</div>'}<div class="dav-slots">${['bl', 'br'].map(h => { const x = l.find(y => y.huong === h);
-            return `<div class="dav-s${x ? ' has' : ''}"><div class="dav-h">${{ bl: '➜', br: '⬅' }[h]} ${HG_TXT[h]}</div>${x ? `<img data-davimg="${esc(x.anh)}" alt="Đáp án"><button type="button" class="dav-x" data-davx="${esc(q.id)}|${esc(x.anh)}" title="Bỏ đáp án">✕</button>` : (k => `${imgDrop('davd' + k, 'Gửi ảnh đáp án', 'Bấm để tải tệp · kéo thả · Ctrl+V', null)}${DEV.pc ? '' : `<label class="btn ghost sm" style="margin-top:6px">📷 Chụp ảnh<input type="file" accept="image/*" capture="environment" hidden data-davcam="${k}"></label>`}`)(slots.push([q.id, h]) - 1)}</div>`; }).join('')}</div></div>`; }).join('')}
-        <p class="hint">Mẹo: mở bài một em vẽ đúng → bấm <b>⭐ Dùng bài này làm đáp án</b>. Đặt đáp án xong bấm <b>🤖 AI chấm lại câu vẽ</b>.</p>`;
+      const slotHtml = (q, key, label, saved) => { const e = davOf(q), p = e.pend[key], ref = esc(q.id) + '|' + key;
+        if (p) return `<div class="dav-s has"><div class="dav-h">${label}</div><img src="${p}" alt="Đáp án chưa lưu"><span class="pill warn" style="margin-top:4px">● Chưa lưu</span><button type="button" class="dav-x" data-dvu="${ref}" title="Bỏ ảnh này">✕</button></div>`;
+        if (saved) return `<div class="dav-s has"><div class="dav-h">${label}</div><img data-davimg="${esc(saved.anh)}" alt="Đáp án"><span class="pill ok" style="margin-top:4px">✓ Đã lưu</span><button type="button" class="dav-x" data-davx="${esc(q.id)}|${esc(saved.anh)}" title="Xoá đáp án đã lưu">✕</button></div>`;
+        return `<div class="dav-s dav-empty" tabindex="0" data-dz="${ref}"><div class="dav-h">${label}</div>
+          <div class="row" style="gap:6px;flex-wrap:wrap;justify-content:center"><label class="btn ghost sm">📁 Chọn ảnh<input type="file" accept="${FILE_ACCEPT}" hidden data-dvf="${ref}"></label>
+          ${DEV.pc ? `<button type="button" class="btn ghost sm" data-dvp="${ref}">📋 Dán ảnh</button>` : `<label class="btn ghost sm">📷 Chụp ảnh<input type="file" accept="image/*" capture="environment" hidden data-dvf="${ref}"></label>`}</div>
+          <span class="hint" style="display:block;text-align:center;margin-top:4px">${DEV.pc ? 'hoặc kéo thả ảnh vào ô này' : 'chọn ảnh có sẵn hoặc chụp bản vẽ'}</span></div>`; };
+      box.innerHTML = `<h3 style="margin:10px 0 4px">📐 Đáp án hình vẽ <span class="hint">– AI so bài HS với đáp án và phương pháp vẽ thầy/cô chọn</span></h3>
+        ${veQs.map(q => { const l = (dav && dav[q.id]) || [], e = davOf(q), n = a.DanhSachCau.indexOf(q.id) + 1, dirty = davDirty(q);
+          let slots;
+          if (e.loai === 'hinhchieu') slots = ['bl', 'br'].map(h => slotHtml(q, h, `${{ bl: '➜', br: '⬅' }[h]} ${HG_TXT[h]}`, l.find(y => y.huong === h))).join('')
+            + l.filter(y => y.huong !== 'bl' && y.huong !== 'br').map((y, i) => slotHtml(q, 's' + i, 'Đáp án khác', y)).join('');
+          else { const pk = Object.keys(e.pend);
+            slots = l.map((y, i) => slotHtml(q, 's' + i, 'Đáp án ' + (i + 1), y)).join('') + pk.map((k, i) => slotHtml(q, k, 'Đáp án ' + (l.length + i + 1), null)).join('')
+              + (l.length + pk.length < 4 ? slotHtml(q, 'n' + Date.now().toString(36) + l.length + pk.length, 'Đáp án ' + (l.length + pk.length + 1), null) : ''); }
+          return `<div class="dav-q"><b>Câu ${n}</b>${l.length || Object.keys(e.pend).length ? '' : '<div class="err" style="margin:4px 0">⚠️ Câu này <b>chưa có đáp án mẫu</b>: AI phải tự suy ra hình đúng nên dễ chấm sai.</div>'}
+            <div class="row" style="gap:8px;flex-wrap:wrap;margin:6px 0"><div><label>① Loại bài vẽ</label><select data-dvl="${esc(q.id)}">${Object.entries(DAV_LOAI).map(([k, v]) => `<option value="${k}" ${k === e.loai ? 'selected' : ''}>${v}</option>`).join('')}</select></div>
+              <div class="grow"><label>② Phương pháp vẽ</label><select data-dvm="${esc(q.id)}"><option value="">— Theo đề bài (AI tự nhận) —</option>${(VE_PP[e.loai] || []).map(([k, v]) => `<option value="${k}" ${k === e.pp ? 'selected' : ''}>${v}</option>`).join('')}</select></div></div>
+            <label>③ Ảnh đáp án <span class="hint">(HS không thấy)</span></label><div class="dav-slots">${slots}</div>
+            <div class="row" style="gap:8px;align-items:center;margin-top:8px"><button type="button" class="btn sm" data-dvs="${esc(q.id)}" ${dirty ? '' : 'disabled'}>💾 Lưu đáp án câu ${n}</button>${dirty ? '<span class="pill warn">Có thay đổi chưa lưu</span>' : (l.length ? '<span class="hint">Đã lưu · bấm 🤖 AI chấm lại câu vẽ để chấm lại bài HS</span>' : '')}</div></div>`; }).join('')}
+        <p class="hint">Mẹo: mở bài một em vẽ đúng → bấm <b>⭐ Dùng bài này làm đáp án</b>. Lưu đáp án xong bấm <b>🤖 AI chấm lại câu vẽ</b>.</p>`;
+      const qOf = id => veQs.find(q => q.id === id);
+      const take = async (ref, f) => { if (!f) return; const [id, key] = ref.split('|'), q = qOf(id); if (!q) return;
+        try { const c = await cropImg(await readAnyFile(f, 2000)); if (!c) return; davOf(q).pend[key] = c; davDraw(); toast('Đã đưa ảnh vào ô – bấm 💾 Lưu đáp án để lưu'); }
+        catch (err) { toast(err.message || 'Không đọc được ảnh'); } };
       $$('[data-davimg]', box).forEach(async im => { try { const r = await api('gv_dapan_anh', { maBai, anh: im.dataset.davimg }); im.src = r.image; } catch (e) {} });
-      const davSave = async (k, v) => { if (!v) return; const [id, h] = slots[k], z = $('#davd' + k);
-        try { const c = await cropImg(v); if (!c) return; if (z) z.classList.add('loading'); dav = await api('gv_dapan_ve', { maBai, id, huong: h, image: c }); toast('Đã lưu đáp án'); davDraw(); }
-        catch (err) { if (z) z.classList.remove('loading'); toast(err.message); } };
-      slots.forEach((_, k) => bindImgDrop('davd' + k, v => davSave(k, v)));
-      $$('[data-davcam]', box).forEach(i => i.onchange = async e => { const f = e.target.files[0]; if (!f) return;
-        try { davSave(+i.dataset.davcam, await readAnyFile(f, 2000)); } catch (err) { toast(err.message || 'Không đọc được ảnh'); } });
-      $$('[data-davx]', box).forEach(b => b.onclick = async () => { if (!confirm('Bỏ ảnh đáp án này?')) return; const [id, anh] = b.dataset.davx.split('|');
+      $$('[data-dvf]', box).forEach(i => i.onchange = e => take(i.dataset.dvf, e.target.files[0]));
+      $$('[data-dz]', box).forEach(z => { const ref = z.dataset.dz;
+        z.ondragover = e => { e.preventDefault(); z.classList.add('over'); }; z.ondragleave = () => z.classList.remove('over');
+        z.ondrop = e => { e.preventDefault(); z.classList.remove('over'); take(ref, e.dataTransfer.files[0]); };
+        /* chỉ nhận dán khi thầy/cô đã chọn đúng ô này (bấm 📋 Dán ảnh hoặc bấm vào ô) */
+        z.addEventListener('paste', e => { e.preventDefault(); e.stopPropagation(); clipToImg(e.clipboardData).then(f => f ? take(ref, f) : toast('Bộ nhớ tạm chưa có hình – hãy sao chép (Copy) hình trước')); }); });
+      $$('[data-dvp]', box).forEach(b => b.onclick = async () => { const ref = b.dataset.dvp, z = b.closest('[data-dz]');
+        try { if (!navigator.clipboard || !navigator.clipboard.read) throw new Error('x');
+          for (const it of await navigator.clipboard.read()) { const ty = it.types.find(t => /^image\//.test(t)); if (ty) { take(ref, new File([await it.getType(ty)], 'dan.' + (ty.split('/')[1] || 'png'), { type: ty })); return; } }
+          toast('Bộ nhớ tạm chưa có hình – hãy sao chép (Copy) hình trước'); }
+        catch (e) { if (z) { z.focus(); z.classList.add('over'); } toast('Đã chọn ô – nhấn ' + kbPaste() + ' để dán ảnh vào ô này'); } });
+      $$('[data-dvu]', box).forEach(b => b.onclick = () => { const [id, key] = b.dataset.dvu.split('|'), q = qOf(id); if (q) { delete davOf(q).pend[key]; davDraw(); } });
+      $$('[data-dvl]', box).forEach(s => s.onchange = () => { const q = qOf(s.dataset.dvl); if (!q) return; const e = davOf(q);
+        if (Object.keys(e.pend).length && !confirm('Đổi loại bài vẽ sẽ bỏ các ảnh chưa lưu. Tiếp tục?')) { s.value = e.loai; return; }
+        e.loai = s.value; e.pp = davPPLoai(e.pp) === e.loai ? e.pp : ''; e.pend = {}; davDraw(); });
+      $$('[data-dvm]', box).forEach(s => s.onchange = () => { const q = qOf(s.dataset.dvm); if (q) { davOf(q).pp = s.value; davDraw(); } });
+      $$('[data-dvs]', box).forEach(b => b.onclick = () => busy(b, async () => { const q = qOf(b.dataset.dvs); if (!q) return; const e = davOf(q), keys = Object.keys(e.pend);
+        try {
+          for (const k of keys) { dav = await api('gv_dapan_ve', { maBai, id: q.id, huong: ['bl', 'br'].includes(k) ? k : '', image: e.pend[k], pp: e.pp }); delete e.pend[k]; }
+          if (!keys.length) dav = await api('gv_dapan_ve', { maBai, id: q.id, pp: e.pp, chiPP: 1 });
+          toast('Đã lưu đáp án – bấm 🤖 AI chấm lại câu vẽ để chấm lại bài HS'); davDraw();
+        } catch (err) { toast(err.message); davDraw(); } }));
+      $$('[data-davx]', box).forEach(b => b.onclick = async () => { if (!confirm('Xoá ảnh đáp án đã lưu này?')) return; const [id, anh] = b.dataset.davx.split('|');
         try { dav = await api('gv_dapan_ve', { maBai, id, xoa: anh }); davDraw(); } catch (err) { toast(err.message); } });
     };
     if ($('#davbox')) api('gv_dapan_ve', { maBai, xem: 1 }).then(r => { dav = r || {}; davDraw(); }).catch(() => { $('#davbox').innerHTML = '<p class="hint">Máy chủ chưa cập nhật phần đáp án hình vẽ.</p>'; });
@@ -4065,6 +4109,75 @@ const DEV = (() => { const ua = navigator.userAgent || '';
   return { pc: PASTE_MODE(), mac: /Macintosh/.test(ua) && !('ontouchend' in document), inApp: /Zalo|FBAN|FBAV|FB_IAB|Instagram|Line\/|MicroMessenger|TikTok/i.test(ua) }; })();
 const kbPaste = () => DEV.mac ? '⌘V' : 'Ctrl+V';
 const inAppNote = () => DEV.inApp ? `<div class="vk-inapp">⚠️ Đang mở trong ứng dụng (Zalo/Facebook…). Nếu không chọn được ảnh: bấm <b>⋯</b> → <b>Mở bằng trình duyệt</b>.</div>` : '';
+/* 04/12/2026: CHỤP BÀI VẼ BẰNG CAMERA CÓ THƯỚC THĂNG BẰNG – chỉ cho chụp khi điện thoại song song mặt giấy (không nghiêng, không chéo)
+   Mọi nút "📷 Chụp ảnh" (input capture) trên điện thoại đều mở khung chụp này; máy không có camera/cảm biến thì dùng camera thường. */
+const LC_MAX_TILT = 6;   // độ nghiêng tối đa cho phép (độ)
+function levelCam() {
+  let askPerm = Promise.resolve('granted');
+  try { if (window.DeviceOrientationEvent && typeof DeviceOrientationEvent.requestPermission === 'function') askPerm = DeviceOrientationEvent.requestPermission().catch(() => 'denied'); } catch (e) {}
+  const camP = navigator.mediaDevices.getUserMedia({ video: { facingMode: { ideal: 'environment' }, width: { ideal: 1920 }, height: { ideal: 1440 } }, audio: false });
+  return Promise.all([camP, askPerm]).then(([st]) => new Promise(done => {
+    if (!document.getElementById('lc-css')) { const s = document.createElement('style'); s.id = 'lc-css';
+      s.textContent = `.lc-ov{position:fixed;inset:0;z-index:99999;background:#000;display:flex;flex-direction:column;color:#fff;font-family:inherit}
+.lc-st{position:relative;flex:1;overflow:hidden}.lc-st video{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+.lc-fr{position:absolute;left:7%;right:7%;top:8%;bottom:8%;border:3px dashed rgba(255,255,255,.75);border-radius:10px;transition:border-color .2s}
+.lc-ov.ok .lc-fr{border:3px solid #22c55e}
+.lc-lv{position:absolute;left:50%;top:50%;width:96px;height:96px;margin:-48px 0 0 -48px;border:2px solid rgba(255,255,255,.85);border-radius:50%}
+.lc-lv:after{content:'';position:absolute;left:50%;top:50%;width:26px;height:26px;margin:-13px 0 0 -13px;border:2px solid rgba(255,255,255,.85);border-radius:50%}
+.lc-dot{position:absolute;left:50%;top:50%;width:22px;height:22px;margin:-11px 0 0 -11px;border-radius:50%;background:#ef4444;transition:transform .08s,background .2s}
+.lc-ov.ok .lc-dot{background:#22c55e}
+.lc-msg{position:absolute;left:0;right:0;top:12px;text-align:center;font-weight:700;font-size:16px;padding:8px 12px;text-shadow:0 1px 3px #000}
+.lc-bar{display:flex;align-items:center;justify-content:space-between;padding:14px 22px calc(14px + env(safe-area-inset-bottom));background:#000}
+.lc-bar button{background:none;border:0;color:#fff;font-size:16px;font-weight:600;padding:10px}
+.lc-shot{width:72px;height:72px;border-radius:50%!important;border:5px solid #fff!important;background:#ef4444!important;opacity:.35}
+.lc-ov.ok .lc-shot{background:#22c55e!important;opacity:1}`;
+      document.head.appendChild(s); }
+    const ov = document.createElement('div'); ov.className = 'lc-ov';
+    ov.innerHTML = `<div class="lc-st"><video playsinline autoplay muted></video><div class="lc-fr"></div><div class="lc-lv"><span class="lc-dot"></span></div><div class="lc-msg">Đặt bài vẽ vừa khung, giữ máy song song mặt giấy</div></div>
+      <div class="lc-bar"><button type="button" data-c>✕ Huỷ</button><button type="button" class="lc-shot" data-s aria-label="Chụp" disabled></button><span style="width:64px"></span></div>`;
+    document.body.appendChild(ov);
+    const vid = ov.querySelector('video'), dot = ov.querySelector('.lc-dot'), msg = ov.querySelector('.lc-msg'), shot = ov.querySelector('[data-s]');
+    vid.srcObject = st;
+    let sensor = false, okSince = 0, fin = false;
+    const setOk = ok => { ov.classList.toggle('ok', ok); shot.disabled = !ok; };
+    const onOri = e => {
+      if (e.beta == null || e.gamma == null) return;
+      sensor = true;
+      const b = e.beta, g = e.gamma, tilt = Math.sqrt(b * b + g * g);
+      dot.style.transform = `translate(${Math.max(-40, Math.min(40, g * 3))}px,${Math.max(-40, Math.min(40, b * 3))}px)`;
+      if (tilt <= LC_MAX_TILT) { if (!okSince) okSince = Date.now(); }
+      else okSince = 0;
+      const ok = okSince && Date.now() - okSince > 350;
+      setOk(!!ok);
+      msg.textContent = ok ? '✓ Máy đã thẳng – bấm nút xanh để chụp'
+        : tilt > 25 ? 'Đặt giấy trên mặt bàn, cầm máy nằm ngang phía trên tờ giấy'
+        : 'Máy đang nghiêng ' + Math.round(tilt) + '° – đưa chấm đỏ vào giữa vòng tròn';
+    };
+    window.addEventListener('deviceorientation', onOri);
+    const noSensor = setTimeout(() => { if (!sensor) { setOk(true); ov.querySelector('.lc-lv').style.display = 'none'; msg.textContent = 'Máy không có cảm biến nghiêng – giữ máy thẳng, song song mặt giấy rồi chụp'; } }, 1500);
+    const end = f => { if (fin) return; fin = true; clearTimeout(noSensor); window.removeEventListener('deviceorientation', onOri); st.getTracks().forEach(t => t.stop()); ov.remove(); done(f); };
+    ov.querySelector('[data-c]').onclick = () => end(null);
+    shot.onclick = () => {
+      if (shot.disabled || !vid.videoWidth) return;
+      const c = document.createElement('canvas'); c.width = vid.videoWidth; c.height = vid.videoHeight;
+      c.getContext('2d').drawImage(vid, 0, 0, c.width, c.height);
+      c.toBlob(bl => end(bl ? new File([bl], 'bai_ve_' + Date.now() + '.jpg', { type: 'image/jpeg' }) : null), 'image/jpeg', 0.92);
+    };
+  }));
+}
+/* nút chụp ảnh (input có capture) trên điện thoại → mở khung chụp có thước thăng bằng */
+document.addEventListener('click', e => {
+  if (window._lcOff || DEV.pc || !navigator.mediaDevices || !navigator.mediaDevices.getUserMedia || !window.DataTransfer) return;
+  const t = e.target; if (!t || !t.closest) return;
+  const inp = t.matches('input[type=file][capture]') ? t : (t.closest('label') ? t.closest('label').querySelector('input[type=file][capture]') : null);
+  if (!inp || inp.disabled) return;
+  e.preventDefault(); e.stopPropagation();
+  levelCam().then(f => {
+    if (!f) return;
+    try { const dt = new DataTransfer(); dt.items.add(f); inp.files = dt.files; inp.dispatchEvent(new Event('change', { bubbles: true })); }
+    catch (err) { window._lcOff = true; toast('Máy chưa hỗ trợ khung chụp – bấm 📷 lần nữa để dùng camera của máy'); }
+  }).catch(() => { window._lcOff = true; toast('Chưa mở được camera (hãy cho phép quyền Camera). Bấm 📷 lần nữa để dùng camera của máy'); });
+}, true);
 function imgDrop(id, title, hint, val) {
   const pm = PASTE_MODE();
   return `<div class="imgdrop${val ? ' has' : ''}${pm ? ' pm' : ''}" id="${id}" tabindex="0" role="button" aria-label="${esc(title)}">
