@@ -1151,6 +1151,15 @@ async function homeTasks(box, openId) {
       const a = quiz[+b.dataset.i];
       if (a.chuaMo && a.BatDau && new Date(a.BatDau) > new Date()) { toast('Bài mở lúc ' + dt(a.BatDau)); return; }
       if (a.DanhSachCau.some(id => !bank.byId[id])) { toast('Đang tải câu hỏi của bài…'); await fillQs(a.DanhSachCau); }
+      /* 04/12: câu GV tự soạn đã bị xoá trên máy chủ (máy em còn bản cũ) → máy chủ không chấm được, bài sẽ 0 điểm và mất lượt → báo trước, không cho bắt đầu */
+      const gvIds = a.DanhSachCau.filter(id => /^GV_/.test(id));
+      if (gvIds.length && navigator.onLine && !DEMO) {
+        try {
+          const l = await api('get_questions', { ids: gvIds.slice(0, 200) }), got = new Set((l || []).map(q => q.id)), lost = gvIds.filter(id => !got.has(id));
+          if (lost.length) { alert(`Bài "${a.TieuDe}" có ${lost.length} câu hỏi đã bị xoá khỏi ngân hàng nên máy chủ không chấm được.\nEm chưa làm bài này (không mất lượt) – báo thầy/cô giao lại bài nhé.`); return; }
+          addQs(l);
+        } catch (e) { /* mất mạng tạm thời: vẫn cho làm, máy chủ chấm khi nộp */ }
+      }
       const ids = a.DanhSachCau.filter(id => bank.byId[id]);
       if (!ids.length) { toast('Chưa tải được câu hỏi của bài này'); return; }
       startQuiz({ title: a.TieuDe, key: a.MaBai, loai: 'baigiao', ids, minutes: a.ThoiGian, hints: a.HienGoiY, dm: a.CheDoDiem || '', pts: a.DiemCau || null });
@@ -3339,6 +3348,8 @@ route(/^\/gv\/bai\/(\w+)$/, async (params, maBai) => {
     const link = asgLink(maBai), qrBig = await qrSvg(link, 6), lopNames = a.DanhSachLop.map(c => (cls.find(x => x.MaLop === c) || {}).TenLop || c).join(', ');
     if (a.DanhSachCau.some(id => !bank.byId[id])) await fillQs(a.DanhSachCau);
     const veQs = a.DanhSachCau.map(id => bank.byId[id]).filter(q => needVe(q));
+    let lostQ = a.DanhSachCau.filter(id => !bank.byId[id]);
+    try { const gv = a.DanhSachCau.filter(id => /^GV_/.test(id)); if (gv.length && navigator.onLine) { const l = await api('get_questions', { ids: gv }), got = new Set((l || []).map(q => q.id)); lostQ = [...new Set([...lostQ, ...gv.filter(id => !got.has(id))])]; } } catch (e) {}
     res.forEach((rs, i) => rs.forEach(r => { r.maLop = my[i].MaLop; }));
     const all = res.flat().sort((x, y) => viNameCmp(x.hoTen, y.hoTen) || x.lan - y.lan);
     const first = {}; all.forEach(r => { if (!first[r.maHS] || r.lan < first[r.maHS].lan) first[r.maHS] = r; });
@@ -3346,7 +3357,7 @@ route(/^\/gv\/bai\/(\w+)$/, async (params, maBai) => {
     const avg = fr.length ? fr.reduce((s, r) => s + r.diem, 0) / fr.length : 0;
     const dist = [0, 0, 0, 0, 0]; fr.forEach(r => dist[Math.min(4, Math.floor(r.diem / 2))]++);
     const dmax = Math.max(1, ...dist);
-    setView(`<a href="#/gv/baigiao">← Bài đã giao</a><h1>${esc(a.TieuDe)}</h1>
+    setView(`<a href="#/gv/baigiao">← Bài đã giao</a><h1>${esc(a.TieuDe)}</h1>${lostQ.length ? `<div class="err">⚠️ Bài có <b>${lostQ.length} câu hỏi đã bị xoá</b> khỏi ngân hàng (${esc(lostQ.join(', '))}) – máy chủ không chấm được các câu này, bài HS nộp sẽ 0 điểm. Thầy/cô hãy giao lại bài với câu hỏi mới.</div>` : ''}
       <p class="sub">Khối ${esc(a.Khoi)} · ${a.DanhSachCau.length} câu${a.ThoiGian ? ' · ' + a.ThoiGian + ' phút' : ''}${a.BatDau ? ' · mở ' + dt(a.BatDau) : ''}${a.HanNop ? ' · hạn ' + dt(a.HanNop) : ''} · Lớp: ${esc(a.DanhSachLop.map(c => (cls.find(x => x.MaLop === c) || {}).TenLop || c).join(', '))}<br>Sau khi nộp: <b>${esc(cddName)}</b></p>
       <div class="card qrcard${params && params.get('moi') ? ' fresh' : ''}"><div class="row" style="align-items:center;gap:16px;flex-wrap:wrap"><div class="qrbox">${qrBig}</div>
         <div class="grow">${params && params.get('moi') ? '<div class="okmsg" style="margin:0 0 6px">✅ Đã giao bài. HS quét mã này để mở đúng bài.</div>' : ''}<h3 style="margin:0 0 4px">📱 Mã QR cho học sinh</h3>
