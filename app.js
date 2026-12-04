@@ -4137,6 +4137,7 @@ function levelCam() {
 .lc-st{position:relative;flex:1;overflow:hidden}.lc-st video{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
 .lc-fr{position:absolute;left:7%;right:7%;top:9%;bottom:9%;border:3px dashed rgba(255,255,255,.8);border-radius:10px}
 .lc-fr i{position:absolute;width:26px;height:26px;border:5px solid #ef4444}.lc-fr i:nth-child(1){left:-5px;top:-5px;border-right:0;border-bottom:0}.lc-fr i:nth-child(2){right:-5px;top:-5px;border-left:0;border-bottom:0}.lc-fr i:nth-child(3){left:-5px;bottom:-5px;border-right:0;border-top:0}.lc-fr i:nth-child(4){right:-5px;bottom:-5px;border-left:0;border-top:0}
+.lc-gr{position:absolute;inset:0;pointer-events:none;background-image:linear-gradient(rgba(255,255,255,.55) 1.5px,transparent 1.5px),linear-gradient(90deg,rgba(255,255,255,.55) 1.5px,transparent 1.5px),linear-gradient(rgba(255,255,255,.22) 1px,transparent 1px),linear-gradient(90deg,rgba(255,255,255,.22) 1px,transparent 1px);background-size:33.333% 33.333%,33.333% 33.333%,8.333% 8.333%,8.333% 8.333%;background-position:-1px -1px}
 .lc-ov.ok .lc-fr{border:3px solid #22c55e}.lc-ov.ok .lc-fr i{border-color:#22c55e}
 .lc-lv{position:absolute;left:50%;top:50%;width:96px;height:96px;margin:-48px 0 0 -48px;border:2px solid rgba(255,255,255,.85);border-radius:50%}
 .lc-lv:after{content:'';position:absolute;left:50%;top:50%;width:26px;height:26px;margin:-13px 0 0 -13px;border:2px solid rgba(255,255,255,.85);border-radius:50%}
@@ -4154,7 +4155,7 @@ function levelCam() {
 .lc-alt{position:absolute;left:0;right:0;bottom:46px;text-align:center}.lc-alt button{background:rgba(255,255,255,.15);border:1px solid rgba(255,255,255,.4);color:#fff;border-radius:999px;padding:6px 12px;font-size:13px}`;
       document.head.appendChild(s); }
     const ov = document.createElement('div'); ov.className = 'lc-ov';
-    ov.innerHTML = `<div class="lc-st"><video playsinline autoplay muted></video><div class="lc-fr"><i></i><i></i><i></i><i></i></div><div class="lc-lv"><span class="lc-dot"></span></div>
+    ov.innerHTML = `<div class="lc-st"><video playsinline autoplay muted></video><div class="lc-fr"><i></i><i></i><i></i><i></i><b class="lc-gr"></b></div><div class="lc-lv"><span class="lc-dot"></span></div>
       <div class="lc-msg">Đặt bài vẽ trên mặt bàn, đưa trọn tờ giấy vào khung</div><div class="lc-ck"></div><div class="lc-alt" hidden><button type="button" data-n>Không chụp được? Dùng camera thường</button></div></div>
       <div class="lc-gd"${store.get('lc_seen', 0) >= 3 ? ' hidden' : ''}><div class="lc-gb"><b style="font-size:18px">📷 Cách chụp bài vẽ đúng</b>
         <svg viewBox="0 0 220 120" width="220" height="120" aria-hidden="true"><rect x="10" y="98" width="200" height="8" rx="2" fill="#8b5e34"/><rect x="45" y="88" width="130" height="10" fill="#fff" stroke="#999"/>
@@ -4162,7 +4163,7 @@ function levelCam() {
           <text x="168" y="33" fill="#fff" font-size="11">điện thoại</text><text x="180" y="93" fill="#fff" font-size="11">giấy</text><circle cx="30" cy="20" r="9" fill="#facc15"/><text x="44" y="16" fill="#fde68a" font-size="10">đủ sáng</text></svg>
         <ol><li><b>Đặt tờ giấy nằm phẳng trên mặt bàn</b> (nền bàn tối màu hơn giấy càng tốt).</li>
           <li><b>Cầm điện thoại nằm ngang, song song mặt giấy</b>, camera hướng thẳng xuống giữa tờ giấy – không cầm chéo, không nghiêng.</li>
-          <li><b>Đưa trọn tờ giấy vào khung</b>, cách giấy khoảng 25–35 cm.</li>
+          <li><b>Đưa trọn tờ giấy vào khung</b>, cách giấy khoảng 25–35 cm. Đặt <b>mép giấy và các nét thẳng của hình vẽ song song với các đường kẻ ngang, dọc</b> trên màn hình.</li>
           <li><b>Chụp chỗ đủ sáng</b>, không để bóng tay, bóng điện thoại hay đèn chói rơi lên giấy.</li>
           <li>Đợi <b>chấm tròn vào giữa</b> và 4 ô kiểm tra hiện <b style="color:#22c55e">✓ xanh</b> rồi bấm nút chụp.</li></ol>
         <button type="button" class="btn block" data-g>Đã hiểu – bắt đầu chụp</button></div></div>
