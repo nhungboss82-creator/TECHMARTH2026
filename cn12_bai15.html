@@ -2253,7 +2253,7 @@ const LIB = [
     spec: 'Điện cảm L, dòng định mức Iđm.', read: 'Mã số: hai số đầu là giá trị, số thứ ba là hệ số nhân 10ⁿ, đơn vị µH. 220 = 22 µH; 100 = 10 µH.' },
   { key: 'liron', les: 15, grp: 'Cuộn cảm', name: 'Cuộn cảm lõi sắt', model: 'liron', syms: [['l_iron', 'Kí hiệu']],
     use: 'Lõi thép kĩ thuật điện cho điện cảm lớn; dùng ở tần số thấp như cuộn lọc nguồn, chấn lưu.',
-    spec: 'Điện cảm L (thường cỡ mH đến H), dòng định mức Iđm.', read: 'Ghi mã số hoặc vạch màu, đọc như điện trở (đơn vị µH).' },
+    spec: 'Điện cảm L (thường cỡ mH đến H), dòng định mức Iđm.', read: 'Thường ghi trực tiếp điện cảm (mH, H) và dòng định mức trên vỏ hoặc nhãn; nhiều loại không ghi, phải đo bằng máy đo điện cảm.' },
   // Bài 16
   { key: 'diode', les: 16, grp: 'Diode', name: 'Diode chỉnh lưu', model: 'diode', opts: { label: 'SR5100' }, syms: [['d', 'Kí hiệu']],
     use: 'Cho dòng điện đi qua theo một chiều (từ anode A sang cathode K); dùng biến đổi dòng điện xoay chiều thành một chiều.',
@@ -5132,11 +5132,11 @@ function genRPick(idx) { const n = idx ?? nextOf('rpick'); const [v, tol, bands,
 const phVis = (n, cap) => `${phImg(n, 'qimg')}${cap ? `<div class="mono score" style="font-size:16px">${cap}</div>` : ''}`;
 const CER_P = [['c104', 100e-9, 'SGK Hình 15.8c'], ['u_c104m', 100e-9, 'Tụ gốm hay gặp (104M)'], ['u_473j', 47e-9, 'Tụ màng hay gặp (473J 100V)'], ['c102', 1e-9, 'SGK Hình 15.8b'], ['u_cer103', 10e-9, 'Tụ gốm hay gặp'], ['c01', 100e-9, 'SGK Hình 15.7b'], ['u_film', 1e-6, 'Tụ màng hay gặp']];
 /* 04/12/2026: đáp án ghi rõ đơn vị – mã 3 số không ghi đơn vị thì tụ tính bằng pF, cuộn cảm tính bằng µH */
-const CER_EX = { c104: '104 = 10·10⁴ pF = 100 000 pF = 100 nF = 0,1 µF. Mã 3 số không ghi đơn vị → tính bằng pF; không có chữ sai số phía sau nên chỉ đọc trị số.',
+const CER_EX = { c104: '104 = 10·10⁴ pF = 100 000 pF = 100 nF = 0,1 µF. Mã 3 số không ghi đơn vị → tính bằng pF; không có chữ cái sai số phía sau → thường lấy sai số ±20%.',
   u_c104m: '104 = 10·10⁴ pF = 100 nF = 0,1 µF (mã không ghi đơn vị → pF); M: sai số ±20%.',
   u_473j: '473 = 47·10³ pF = 47 nF (mã không ghi đơn vị → pF); J: sai số ±5%; 100V: điện áp định mức.',
-  c102: '102 = 10·10² pF = 1 000 pF = 1 nF. Mã 3 số không ghi đơn vị → tính bằng pF; 2KV: điện áp định mức 2 kV; không có chữ sai số nên chỉ đọc trị số.',
-  u_cer103: '103 = 10·10³ pF = 10 000 pF = 10 nF. Mã 3 số không ghi đơn vị → tính bằng pF; không có chữ sai số phía sau nên chỉ đọc trị số.',
+  c102: '102 = 10·10² pF = 1 000 pF = 1 nF. Mã 3 số không ghi đơn vị → tính bằng pF; 2KV: điện áp định mức 2 kV; không có chữ cái sai số → thường lấy sai số ±20%.',
+  u_cer103: '103 = 10·10³ pF = 10 000 pF = 10 nF. Mã 3 số không ghi đơn vị → tính bằng pF; không có chữ cái sai số phía sau → thường lấy sai số ±20%.',
   c01: 'Số thập phân không ghi đơn vị (0,1) → tính bằng µF: 0,1 µF = 100 nF.',
   u_film: '1u0 = 1,0 µF (chữ u vừa là đơn vị µF vừa là dấu phẩy); K: sai số ±10%; 100: điện áp định mức 100 V.' };
 function genCer(idx) { const n = idx ?? nextOf('cer'); const [ph, v, src] = CER_P[n % CER_P.length];
@@ -5146,7 +5146,7 @@ const ELEC_P = [['c82', 8.2e-6, 400, 'SGK Hình 15.7a'], ['c1000', 1e-3, 10, 'SG
 function genElec(idx) { const n = idx ?? nextOf('elec'); const [ph, v, u, src] = ELEC_P[n % ELEC_P.length];
   return { src, vis: phVis(ph), q: 'Ghi điện dung và điện áp định mức của tụ:', inputs: [['c', 'Điện dung (F)'], ['u', 'Uđm (V)']], check: a => near(parseVal(a.c), v, .01) && near(parseFloat(String(a.u).replace(',', '.')), u, .001), ans: `C = ${String(+(v * 1e6).toPrecision(4)).replace('.', ',')} µF${v >= 1e-3 ? ' (= ' + fmt(v, 'F') + ')' : ''}, Uđm = ${u} V` }; }
 /* 04/12/2026: cuộn cảm đủ 10 câu như các phần khác – 3 ảnh SGK, 4 cuộn cảm ghi mã, 3 cuộn cảm vạch màu; sau đó sinh ngẫu nhiên */
-const IND_Q = [['ph', 'l1511b', 22e-6, 'SGK Hình 15.11b – mã 220', '220 = 22·10⁰ µH = 22 µH. Mã không ghi đơn vị → tính bằng µH; không có chữ sai số phía sau nên chỉ đọc trị số.'], ['ph', 'l1512a', 10e-6, 'SGK Hình 15.12a – mã 100', '100 = 10·10⁰ µH = 10 µH. Mã không ghi đơn vị → tính bằng µH; không có chữ sai số phía sau nên chỉ đọc trị số.'],
+const IND_Q = [['ph', 'l1511b', 22e-6, 'SGK Hình 15.11b – mã 220', '220 = 22·10⁰ µH = 22 µH. Mã không ghi đơn vị → tính bằng µH; không có chữ cái sai số phía sau → thường lấy sai số ±20%.'], ['ph', 'l1512a', 10e-6, 'SGK Hình 15.12a – mã 100', '100 = 10·10⁰ µH = 10 µH. Mã không ghi đơn vị → tính bằng µH; không có chữ cái sai số phía sau → thường lấy sai số ±20%.'],
   ['ph', 'l1512b', 1.2e-3, 'SGK Hình 15.12b – cuộn cảm vạch màu', 'Nâu (1) – Đỏ (2) – Đỏ (×10²) → 12·10² µH = 1200 µH = 1,2 mH'],
   ['code', '101'], ['code', '4R7'], ['band', 47], ['code', '331'], ['band', 100], ['code', '102'], ['band', 2200]];
 const indCode = c => c.includes('R') ? parseFloat(c.replace('R', '.')) * 1e-6 : (+c.slice(0, 2)) * Math.pow(10, +c[2]) * 1e-6;
@@ -5156,7 +5156,7 @@ function genInd(idx) {
   if (Q[0] === 'ph') { const [, ph, v, src, ex] = Q; return { src, vis: phVis(ph), q: ph === 'l1512b' ? 'Cuộn cảm vạch màu đọc như điện trở, đơn vị µH. Điện cảm bằng bao nhiêu? (ví dụ 47u, 1,2m)' : 'Đọc điện cảm theo mã ghi trên thân (ví dụ 22u). <span class="muted">Mã không ghi đơn vị thì tính bằng µH.</span>', inputs: inp, check: chk(v), ans: ex }; }
   if (Q[0] === 'code') { const c = Q[1], v = indCode(c);
     return { src: 'Cuộn cảm ghi mã hay gặp', vis: `<svg viewBox="-24 -24 48 48" width="150">${look({ look: 'drum', mark: c }, [[-12, 20], [12, 20]])}</svg>`, q: `Cuộn cảm ghi mã <b class="mono">${c}</b> (không ghi đơn vị, không có chữ sai số). Điện cảm bằng bao nhiêu? (ví dụ 22u, 1m)`, inputs: inp, check: chk(v),
-      ans: (c.includes('R') ? `${c}: chữ R là dấu phẩy → ${fmt(v, 'H')}` : `${c} = ${c.slice(0, 2)}·10${'⁰¹²³⁴⁵'[+c[2]]} µH = ${fmt(v, 'H')}`) + '. Mã không ghi đơn vị → tính bằng µH; không có chữ sai số phía sau nên chỉ đọc trị số.' }; }
+      ans: (c.includes('R') ? `${c}: chữ R là dấu phẩy → ${fmt(v, 'H')}` : `${c} = ${c.slice(0, 2)}·10${'⁰¹²³⁴⁵'[+c[2]]} µH = ${fmt(v, 'H')}`) + '. Mã không ghi đơn vị → tính bằng µH; không có chữ cái sai số phía sau → thường lấy sai số ±20%.' }; }
   const uH = Q[1], v = uH * 1e-6, bd = bandsFor(uH, false, 10);
   return { src: 'Cuộn cảm vạch màu', vis: resistorSVG(bd).replace(/#7FB3DA|#DCC08A/i, '#7fc39a').replace('#dcc08a', '#7fc39a'), q: 'Cuộn cảm có vạch màu (đọc như điện trở, đơn vị µH). Điện cảm bằng bao nhiêu?', inputs: [['v', 'Điện cảm (H), ví dụ 47u']], check: chk(v), ans: `${bandName(bd)} → ${fmt(v, 'H')}` };
 }
@@ -6342,7 +6342,7 @@ const MD = (() => {
       info(c) { c.append(info(IND_INFO + `<div><h4>Lõi sắt</h4><p>Dây đồng quấn trên lõi sắt (thép kĩ thuật điện). Điện cảm lớn (cỡ H), thường dùng ở mạch tần số thấp như mạch lọc nguồn, chấn lưu đèn huỳnh quang.</p></div>`)); },
       model: () => MD.liron(), label: () => ['Cuộn cảm lõi sắt', 'Dây đồng quấn trên lõi thép'],
       tool(c, ctx) { xlTool(c, ctx, [[1e5, '0,1 H'], [5e5, '0,5 H'], [1e6, '1 H'], [2e6, '2 H']], [[50, '50 Hz'], [60, '60 Hz'], [1e3, '1 kHz']]);
-        challenge(c, ctx, 'Cuộn cảm lõi sắt <b>L = 0,5 H</b> mắc vào điện áp xoay chiều tần số <b>60 Hz</b>. Cảm kháng X<sub>L</sub> bằng bao nhiêu?', numQ(['Ω', 'kΩ']), v => close(v, 2 * PI * 60 * .5, .015) ? [true, 'X_L = 2πfL = 2·3,14·60·0,5 ≈ 188 Ω.'] : [false, 'Dùng công thức X_L = 2πfL.']); },
+        challenge(c, ctx, 'Cuộn cảm lõi sắt <b>L = 0,5 H</b> mắc vào lưới điện xoay chiều tần số <b>50 Hz</b>. Cảm kháng X<sub>L</sub> bằng bao nhiêu?', numQ(['Ω', 'kΩ']), v => close(v, 2 * PI * 50 * .5, .015) ? [true, 'X_L = 2πfL = 2·3,14·50·0,5 ≈ 157 Ω.'] : [false, 'Dùng công thức X_L = 2πfL.']); },
       valH: ['Số liệu', 'Công thức', 'Kết quả'], val: (st) => xlVal(st) },
   };
   const CAP_INFO = `<div><h4>Công dụng</h4><p>Tụ điện dùng để <b>ngăn dòng điện một chiều</b> và <b>cho dòng điện xoay chiều đi qua</b>. Khi mắc phối hợp với cuộn cảm sẽ tạo thành mạch cộng hưởng. Ngoài ra còn dùng để lọc nguồn, truyền tín hiệu, tích trữ năng lượng điện…</p></div>
