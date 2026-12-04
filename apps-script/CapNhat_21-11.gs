@@ -1942,13 +1942,19 @@ function cn0312ChamVe_() {
     p1: ['phoicanh', 'Hình chiếu phối cảnh 1 điểm tụ', 'một điểm tụ trên đường chân trời'],
     p2: ['phoicanh', 'Hình chiếu phối cảnh 2 điểm tụ', 'hai điểm tụ trên đường chân trời, cạnh đứng vẽ thẳng đứng']
   };
-  const dapAnVeOf_ = (b, id) => { const o = b ? parse_(b.DapAnVe) : null; const l = o && Array.isArray(o[id]) ? o[id].filter(x => x && x.anh).slice(0, 4) : [];
+  const dapAnVeOf_ = (b, id) => { const o = b ? parse_(b.DapAnVe) : null; const l = o && Array.isArray(o[id]) ? o[id].filter(x => x && x.anh).slice(0, 12) : [];
     l.pp = o && o._pp && typeof o._pp === 'object' ? String(o._pp[id] || '') : ''; return l; }; /* 04/12/2026: l.pp = phương pháp vẽ GV quy định */
   const chamCauVe_ = (q, raw, khoi, max, tok, dav) => {
     tok = tok || {}; dav = dav || [];
     const anh = imgs_(raw).slice(0, 3), bai = String(raw || '').replace(RE, ' ').replace(TOK, ' ').trim().slice(0, 1500);
-    const gvpp = GV_PP_[dav.pp] ? dav.pp : '';
-    const de = plainText_(q.NoiDungCau), loai = gvpp ? GV_PP_[gvpp][0] : loaiOf_(de + ' ' + plainText_(q.DapAnDung));
+    /* 05/12/2026: mỗi phương pháp một bộ đáp án – HS chọn phương pháp nào thì so với đáp án của phương pháp đó */
+    const de = plainText_(q.NoiDungCau);
+    let hsPP = GV_PP_[tok.pp] ? tok.pp : '';
+    if (!hsPP && dav.some(x => x.pp === 'goc1' || x.pp === 'goc3')) hsPP = /góc\s*(chiếu\s*)?thứ\s*(ba|3)/i.test(de) ? 'goc3' : 'goc1';
+    const gvpp = hsPP || (GV_PP_[dav.pp] ? dav.pp : '');
+    if (hsPP && dav.some(x => x.pp)) { const mm = dav.filter(x => x.pp === hsPP); dav = mm.length ? mm : dav.filter(x => !x.pp); }
+    dav = dav.slice(0, 4);
+    const loai = gvpp ? GV_PP_[gvpp][0] : loaiOf_(de + ' ' + plainText_(q.DapAnDung));
     const goc3 = gvpp === 'goc3' || gvpp === 'goc1' ? gvpp === 'goc3' : tok.pp ? tok.pp === 'goc3' : /góc\s*(chiếu\s*)?thứ\s*(ba|3)/i.test(de);
     const huong = HUONG[tok.huong] || '';
     const tc = TC[loai];
@@ -1958,7 +1964,7 @@ function cn0312ChamVe_() {
       plainText_(q.DapAnDung) ? 'ĐÁP ÁN MẪU / YÊU CẦU CỦA GIÁO VIÊN: ' + plainText_(q.DapAnDung).slice(0, 1500) : '',
       plainText_(q.GiaiThich) ? 'HƯỚNG DẪN CHẤM CỦA GIÁO VIÊN: ' + plainText_(q.GiaiThich).slice(0, 1500) : '',
       loai === 'hinhchieu' ? 'Phương pháp chiếu: ' + (goc3 ? 'góc chiếu thứ ba' : 'góc chiếu thứ nhất (TCVN) – trừ khi đề ghi khác') + '.' : '',
-      gvpp ? 'PHƯƠNG PHÁP VẼ GIÁO VIÊN QUY ĐỊNH (bắt buộc chấm theo, bài vẽ theo phương pháp khác là sai yêu cầu và phải ghi lỗi): ' + GV_PP_[gvpp][1] + ' – ' + GV_PP_[gvpp][2] : '',
+      gvpp ? (hsPP ? 'PHƯƠNG PHÁP VẼ HỌC SINH ĐÃ CHỌN' : 'PHƯƠNG PHÁP VẼ GIÁO VIÊN QUY ĐỊNH') + ' (chấm theo đúng phương pháp này; bài vẽ không đúng phương pháp này thì ghi lỗi): ' + GV_PP_[gvpp][1] + ' – ' + GV_PP_[gvpp][2] : '',
       bai ? 'Ghi chú chữ của học sinh: ' + bai : '',
       LUAT,
       loai === 'hinhchieu' && huong ? 'HƯỚNG CHIẾU ĐỨNG HỌC SINH ĐÃ CHỌN (bắt buộc dùng, không tự đoán hướng khác): ' + huong + '. Hình chiếu bằng nhìn từ trên xuống, hình chiếu cạnh nhìn từ bên trái sang (theo hướng đó).' : '',
@@ -1982,7 +1988,7 @@ function cn0312ChamVe_() {
     if (!deIds.length) extPics_(q.NoiDungCau).forEach(p => parts.push({ text: 'HÌNH CỦA ĐỀ (vật thể cần vẽ):' }, p));
     driveIds_(String(q.DapAnDung || '') + ' ' + String(q.GiaiThich || '')).slice(0, 1).forEach(id => { const p = pic_(id); if (p) parts.push({ text: 'ẢNH ĐÁP ÁN MẪU của giáo viên (chỉ để đối chiếu, học sinh được chọn hướng chiếu đứng khác):' }, p); });
     const HL = { bl: 'đứng trước vật thể, nhìn từ trái sang phải (mặt quay về phía dưới-trái hình đề)', br: 'đứng trước vật thể, nhìn từ phải sang trái (mặt quay về phía dưới-phải hình đề)', tl: 'nhìn từ phía sau – trái', tr: 'nhìn từ phía sau – phải' };
-    dav.forEach((d, i) => { const p = pic_(d.anh); if (p) parts.push({ text: 'ẢNH ĐÁP ÁN ĐÚNG số ' + (i + 1) + ' của giáo viên' + (d.huong && HL[d.huong] ? ' – hướng chiếu đứng: ' + HL[d.huong] : '') + ' (KHÔNG phải bài làm):' }, p); });
+    dav.forEach((d, i) => { const p = pic_(d.anh); if (p) parts.push({ text: 'ẢNH ĐÁP ÁN ĐÚNG số ' + (i + 1) + ' của giáo viên' + (d.pp && GV_PP_[d.pp] ? ' – ' + GV_PP_[d.pp][1] : '') + (d.huong && HL[d.huong] ? ' – hướng chiếu đứng: ' + HL[d.huong] : '') + ' (KHÔNG phải bài làm):' }, p); });
     let n = 0;
     anh.forEach(a => { const p = pic_(a); if (p) { n++; parts.push({ text: 'ẢNH BÀI LÀM CỦA HỌC SINH – ảnh số ' + n + ' (toạ độ vi_tri tính trên ảnh này):' }, p); } });
     if (!n) return { cho_cham: true, max: max, loi: 'Không mở được ảnh bài làm' };
@@ -2189,7 +2195,8 @@ function cn0312ChamVe_() {
       if (req.tuAnh && /^[\w-]{10,}$/.test(String(req.tuAnh))) anh = String(req.tuAnh);
       else if (req.image) anh = saveImage_(req.image, 'DAPAN_' + b.MaBai + '_' + Date.now() + '.jpg').id;
       if (!anh) throw new Error('Chưa có ảnh đáp án');
-      l = l.filter(x => !(huong && x.huong === huong)).concat([{ huong: huong, anh: anh, t: new Date().toISOString() }]).slice(-4);
+      const epp = GV_PP_[req.ppAnh] ? req.ppAnh : '';
+      l = l.filter(x => !((huong || epp) && (x.huong || '') === huong && (x.pp || '') === epp)).concat([{ huong: huong, anh: anh, pp: epp, t: new Date().toISOString() }]).slice(-12);
     }
     all[id] = l;
     ensureCols_('BaiGiao');

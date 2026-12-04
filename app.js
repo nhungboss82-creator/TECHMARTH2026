@@ -234,6 +234,11 @@ const veTokStr = r => (String(r || '').match(VE_TOK) || []).join('');
 const veTokSet = (r, k, v) => { const o = veTok(r); o[k] = v; const base = String(r || '').replace(VE_TOK, '').replace(/\s+$/, ''); return base + (o.huong ? '[[HUONG:' + o.huong + ']]' : '') + (o.pp ? '[[PP:' + o.pp + ']]' : ''); };
 const essJoinT = (cur, t, ids) => essJoin(t, ids) + veTokStr(cur);
 const isHCVG = q => needVe(q) && /hình\s*chiếu\s*vuông\s*góc|(ba|3)\s*hình\s*chiếu|hình\s*chiếu\s*(đứng|bằng|cạnh)/i.test(plain(q.s)) && !/vẽ[^.;:]{0,40}(hình\s*cắt|mặt\s*cắt|trục\s*đo|phối\s*cảnh)/i.test(plain(q.s));
+/* 04/12/2026: câu vẽ trục đo / hình cắt / phối cảnh – HS chọn phương pháp đã vẽ, AI chấm theo đáp án của phương pháp đó */
+const veLoaiQ = q => { const s = plain(q.s); return /trục\s*đo/i.test(s) ? 'trucdo' : /hình\s*cắt|mặt\s*cắt/i.test(s) ? 'hinhcat' : /phối\s*cảnh/i.test(s) ? 'phoicanh' : ''; };
+const needPP = q => needVe(q) && !isHCVG(q) && !!veLoaiQ(q);
+function ppPick(q, r) { const lo = veLoaiQ(q), t = veTok(r); if (!lo || !VE_PP[lo]) return '';
+  return `<div class="hg-pick${t.pp ? ' ok' : ''}"><div class="hg-h"><span class="vk-n${t.pp ? ' ok' : ''}">${t.pp ? '✓' : '1'}</span><b>Em vẽ theo phương pháp nào?</b></div><div class="hg-pp" style="flex-wrap:wrap">${VE_PP[lo].map(([k, v]) => `<button type="button" data-hpp="${k}" class="${t.pp === k ? 'on' : ''}">${v}</button>`).join('')}</div>${t.pp ? '' : '<div class="hg-sel warn">Chưa chọn phương pháp</div>'}</div>`; }
 const HG_TXT = { bl: 'đứng trước vật thể, nhìn từ trái sang phải', br: 'đứng trước vật thể, nhìn từ phải sang trái', tl: 'nhìn từ phía sau – trái', tr: 'nhìn từ phía sau – phải' };
 function hgPick(q, r) { const m = /<img[^>]+src=["']([^"']+)["']/i.exec(String(q.s || '')); return hgHtml(m ? driveImg(m[1]) : '', veTok(r)); }
 /* hướng chiếu đứng: 4 mũi tên quanh hình đề (dùng chung cho câu vẽ bài giao, bài vẽ được giao, tự luyện) */
@@ -1725,7 +1730,7 @@ function qHtml(q, a, i, review) {
   if (q.t === 'L') {
     const et = essText(r), ei = essImgs(r);
     body = review ? (review.mine ? `<div class="essay-ans"><div class="lbl">Bài làm của em</div>${et || ei.length ? esc(et) + essImgHtml(ei, false, review.marks, true) : '<i class="hint">(Bỏ trống)</i>'}</div>` : '')
-      : needVe(q) ? `${isHCVG(q) ? hgPick(q, r) : ''}<div class="ess-need">✏️ Câu này nộp <b>bài vẽ</b>, không trả lời bằng chữ: em vẽ ra giấy (dùng thước, bút chì), chụp thẳng, rõ nét rồi bấm <b>📷 Chụp / tải ảnh bài vẽ</b>. AI chấm trực tiếp trên hình vẽ. ${ei.length ? '✅ Đã có ' + ei.length + ' ảnh bài vẽ.' : '<b>Phải có ảnh bài vẽ mới nộp bài được.</b>'}</div>
+      : needVe(q) ? `${isHCVG(q) ? hgPick(q, r) : needPP(q) ? ppPick(q, r) : ''}<div class="ess-need">✏️ Câu này nộp <b>bài vẽ</b>, không trả lời bằng chữ: em vẽ ra giấy (dùng thước, bút chì), chụp thẳng, rõ nét rồi bấm <b>📷 Chụp / tải ảnh bài vẽ</b>. AI chấm trực tiếp trên hình vẽ. ${ei.length ? '✅ Đã có ' + ei.length + ' ảnh bài vẽ.' : '<b>Phải có ảnh bài vẽ mới nộp bài được.</b>'}</div>
         <div class="ess-img ess-ve">${essImgHtml(ei, true)}${ei.length < 3 ? '<label class="btn ess-up">📷 Chụp / tải ảnh bài vẽ<input type="file" id="essf" accept="' + FILE_ACCEPT + '" hidden></label>' : ''}</div>
         <div class="hint" id="ecount">${ei.length ? ei.length + ' ảnh bài vẽ · ' : ''}tối đa 3 ảnh · bài được AI chấm sau khi nộp</div>`
       : `<textarea class="essay" id="essay" maxlength="2800" placeholder="Nhập câu trả lời của em… (bài vẽ / viết tay: bấm “Chụp / tải ảnh bài làm” bên dưới)">${esc(et)}</textarea>
@@ -1798,6 +1803,8 @@ route(/^\/lambai$/, () => {
       const noVe = a.ids.findIndex(x => needVe(bank.byId[x]) && !essImgs(a.resp[x]).length);
       if (noVe >= 0) { a.cur = noVe; save(); draw(); alert(`Câu ${noVe + 1} phải nộp bài vẽ (không trả lời bằng chữ): em vẽ ra giấy, bấm "📷 Chụp / tải ảnh bài vẽ" rồi mới nộp bài nhé.`); return; }
       const noHg = a.ids.findIndex(x => isHCVG(bank.byId[x]) && !veTok(a.resp[x]).huong);
+      const noPP = a.ids.findIndex(x => needPP(bank.byId[x]) && !veTok(a.resp[x]).pp);
+      if (noPP >= 0) { a.cur = noPP; save(); draw(); alert(`Câu ${noPP + 1}: em chọn phương pháp em đã vẽ (ở phía trên ô nộp ảnh) – AI chấm theo đáp án của phương pháp đó.`); return; }
       if (noHg >= 0) { a.cur = noHg; save(); draw(); alert(`Câu ${noHg + 1}: em bấm vào mũi tên trên hình đề để chọn hướng em đã nhìn vật thể khi vẽ hình chiếu đứng – AI chấm theo đúng hướng đó.`); return; }
       a.ids.forEach(x => { if (needVe(bank.byId[x]) && essText(a.resp[x])) a.resp[x] = essJoinT(a.resp[x], '', essImgs(a.resp[x])); }); save();
       const left = a.ids.length - a.ids.filter(answered).length;
@@ -3347,7 +3354,7 @@ async function xemBaiHS(a, maHS, ten) {
     /* 03/12: GV sửa điểm câu tự luận / nhờ AI chấm lại riêng bài này / lấy bài vẽ đúng làm đáp án */
     $$('[data-dau]', m).forEach(b => b.onclick = () => busy(b, async () => { const [id, anh] = b.dataset.dau.split('|'), h = $(`[data-dah="${id}"]`, m).value;
       if (!confirm(`Dùng bài vẽ của ${ten || 'HS này'} làm đáp án cho hướng "${HG_TXT[h]}"? AI sẽ so bài các em khác chọn hướng này với bài vẽ này.`)) return;
-      try { await api('gv_dapan_ve', { maBai: a.MaBai, id, huong: h, tuAnh: anh }); toast('Đã đặt làm đáp án – bấm "🤖 AI chấm lại câu vẽ" ở trang bài để chấm lại cả lớp'); } catch (err) { toast(err.message); } }));
+      try { await api('gv_dapan_ve', { maBai: a.MaBai, id, huong: h, tuAnh: anh, ppAnh: veTok((L[k].ans || {})[id]).pp || (isHCVG(bank.byId[id]) ? 'goc1' : '') }); toast('Đã đặt làm đáp án – bấm "🤖 AI chấm lại câu vẽ" ở trang bài để chấm lại cả lớp'); } catch (err) { toast(err.message); } }));
     /* 04/12/2026: GV bỏ lỗi AI ghi sai (✕), sửa chữ, thêm lỗi mới – lưu cùng điểm */
     $$('[data-lx]', m).forEach(b => b.onclick = () => { const r = b.closest('[data-lr]'); if (!r) return; r.dataset.del = r.dataset.del ? '' : '1';
       r.style.opacity = r.dataset.del ? '.4' : ''; const i = $('input', r); if (i) i.style.textDecoration = r.dataset.del ? 'line-through' : ''; b.textContent = r.dataset.del ? '↺' : '✕'; b.title = r.dataset.del ? 'Giữ lại lỗi này' : 'Bỏ lỗi này'; });
@@ -3441,7 +3448,8 @@ route(/^\/gv\/bai\/(\w+)$/, async (params, maBai) => {
     });
     if ($('#del')) $('#del').onclick = async () => { if (!confirm('Xóa bài này? HS sẽ không thấy bài nữa (kết quả cũ vẫn giữ trong Sheets).')) return; try { await api('delete_assignment', { maBai }); location.hash = '#/gv/baigiao'; } catch (e) { toast(e.message); } };
     if ($('#edit')) $('#edit').onclick = () => editTaskModal('quiz', a, cls, () => window.dispatchEvent(new HashChangeEvent('hashchange')));
-    /* 04/12/2026: Đáp án hình vẽ – ① chọn loại bài vẽ ② chọn phương pháp ③ đưa ảnh đáp án (chọn tệp / dán / chụp / kéo thả)
+    /* 04/12/2026: Đáp án hình vẽ – ① chọn loại bài vẽ ② mỗi phương pháp (góc chiếu 1/3, trục đo, các loại hình cắt…) một bộ ảnh đáp án
+       HS chọn phương pháp nào thì AI chấm theo đáp án của phương pháp đó. Ảnh đưa vào (chọn tệp / dán / chụp / kéo thả)
        → ảnh chỉ là bản nháp cho đến khi bấm 💾 Lưu đáp án (không lưu ngay, không tự dán vào ô chưa chọn) */
     let dav = null;
     const davEd = {};
@@ -3450,8 +3458,8 @@ route(/^\/gv\/bai\/(\w+)$/, async (params, maBai) => {
     const davGuess = q => { const s = String(q.s || '').replace(/<[^>]+>/g, ' ');
       return /trục\s*đo/i.test(s) ? 'trucdo' : /hình\s*cắt|mặt\s*cắt/i.test(s) ? 'hinhcat' : /phối\s*cảnh/i.test(s) ? 'phoicanh' : 'hinhchieu'; };
     const davSavedPP = id => (dav && dav._pp && dav._pp[id]) || '';
-    const davOf = q => { if (!davEd[q.id]) { const pp = davSavedPP(q.id); davEd[q.id] = { loai: davPPLoai(pp) || davGuess(q), pp, pend: {} }; } return davEd[q.id]; };
-    const davDirty = q => { const e = davOf(q); return Object.keys(e.pend).length > 0 || e.pp !== davSavedPP(q.id); };
+    const davOf = q => { if (!davEd[q.id]) { const pp = davSavedPP(q.id); const l = (dav && dav[q.id]) || [], tp = (l.find(y => y.pp) || {}).pp; davEd[q.id] = { loai: davPPLoai(tp) || davPPLoai(pp) || davGuess(q), pend: {} }; } return davEd[q.id]; };
+    const davDirty = q => Object.keys(davOf(q).pend).length > 0;
     const davDraw = () => { const box = $('#davbox'); if (!box) return;
       const slotHtml = (q, key, label, saved) => { const e = davOf(q), p = e.pend[key], ref = esc(q.id) + '|' + key;
         if (p) return `<div class="dav-s has"><div class="dav-h">${label}</div><img src="${p}" alt="Đáp án chưa lưu"><span class="pill warn" style="margin-top:4px">● Chưa lưu</span><button type="button" class="dav-x" data-dvu="${ref}" title="Bỏ ảnh này">✕</button></div>`;
@@ -3460,18 +3468,16 @@ route(/^\/gv\/bai\/(\w+)$/, async (params, maBai) => {
           <div class="row" style="gap:6px;flex-wrap:wrap;justify-content:center"><label class="btn ghost sm">📁 Chọn ảnh<input type="file" accept="${FILE_ACCEPT}" hidden data-dvf="${ref}"></label>
           ${DEV.pc ? `<button type="button" class="btn ghost sm" data-dvp="${ref}">📋 Dán ảnh</button>` : `<label class="btn ghost sm">📷 Chụp ảnh<input type="file" accept="image/*" capture="environment" hidden data-dvf="${ref}"></label>`}</div>
           <span class="hint" style="display:block;text-align:center;margin-top:4px">${DEV.pc ? 'hoặc kéo thả ảnh vào ô này' : 'chọn ảnh có sẵn hoặc chụp bản vẽ'}</span></div>`; };
-      box.innerHTML = `<h3 style="margin:10px 0 4px">📐 Đáp án hình vẽ <span class="hint">– AI so bài HS với đáp án và phương pháp vẽ thầy/cô chọn</span></h3>
+      box.innerHTML = `<h3 style="margin:10px 0 4px">📐 Đáp án hình vẽ <span class="hint">– AI so bài HS với đáp án đúng phương pháp và hướng chiếu em chọn</span></h3>
         ${veQs.map(q => { const l = (dav && dav[q.id]) || [], e = davOf(q), n = a.DanhSachCau.indexOf(q.id) + 1, dirty = davDirty(q);
-          let slots;
-          if (e.loai === 'hinhchieu') slots = ['bl', 'br'].map(h => slotHtml(q, h, `${{ bl: '➜', br: '⬅' }[h]} ${HG_TXT[h]}`, l.find(y => y.huong === h))).join('')
-            + l.filter(y => y.huong !== 'bl' && y.huong !== 'br').map((y, i) => slotHtml(q, 's' + i, 'Đáp án khác', y)).join('');
-          else { const pk = Object.keys(e.pend);
-            slots = l.map((y, i) => slotHtml(q, 's' + i, 'Đáp án ' + (i + 1), y)).join('') + pk.map((k, i) => slotHtml(q, k, 'Đáp án ' + (l.length + i + 1), null)).join('')
-              + (l.length + pk.length < 4 ? slotHtml(q, 'n' + Date.now().toString(36) + l.length + pk.length, 'Đáp án ' + (l.length + pk.length + 1), null) : ''); }
+          const sv = (pp, h) => l.find(y => (y.pp || '') === pp && (y.huong || '') === (h === 'x' ? '' : h));
+          const rows = (VE_PP[e.loai] || []).map(([pp, name]) => `<div class="dav-pp"><b>${esc(name)}</b><div class="dav-slots">${(e.loai === 'hinhchieu' ? ['bl', 'br'] : ['x']).map(h =>
+            slotHtml(q, pp + '~' + h, h === 'x' ? 'Đáp án' : `${{ bl: '➜', br: '⬅' }[h]} ${HG_TXT[h]}`, sv(pp, h))).join('')}</div></div>`).join('');
+          const old = l.filter(y => !y.pp);
           return `<div class="dav-q"><b>Câu ${n}</b>${l.length || Object.keys(e.pend).length ? '' : '<div class="err" style="margin:4px 0">⚠️ Câu này <b>chưa có đáp án mẫu</b>: AI phải tự suy ra hình đúng nên dễ chấm sai.</div>'}
-            <div class="row" style="gap:8px;flex-wrap:wrap;margin:6px 0"><div><label>① Loại bài vẽ</label><select data-dvl="${esc(q.id)}">${Object.entries(DAV_LOAI).map(([k, v]) => `<option value="${k}" ${k === e.loai ? 'selected' : ''}>${v}</option>`).join('')}</select></div>
-              <div class="grow"><label>② Phương pháp vẽ</label><select data-dvm="${esc(q.id)}"><option value="">— Theo đề bài (AI tự nhận) —</option>${(VE_PP[e.loai] || []).map(([k, v]) => `<option value="${k}" ${k === e.pp ? 'selected' : ''}>${v}</option>`).join('')}</select></div></div>
-            <label>③ Ảnh đáp án <span class="hint">(HS không thấy)</span></label><div class="dav-slots">${slots}</div>
+            <div style="margin:6px 0"><label>① Loại bài vẽ</label><select data-dvl="${esc(q.id)}">${Object.entries(DAV_LOAI).map(([k, v]) => `<option value="${k}" ${k === e.loai ? 'selected' : ''}>${v}</option>`).join('')}</select></div>
+            <label>② Ảnh đáp án cho từng phương pháp <span class="hint">(HS không thấy · HS chọn phương pháp nào, AI chấm theo đáp án phương pháp đó · phương pháp nào HS không dùng thì để trống)</span></label>
+            ${rows}${old.length ? `<div class="dav-pp"><b>Đáp án đã lưu trước đây <span class="hint">(chưa gắn phương pháp – AI dùng khi không có đáp án đúng phương pháp)</span></b><div class="dav-slots">${old.map((y, i) => slotHtml(q, 'old' + i, y.huong && HG_TXT[y.huong] ? HG_TXT[y.huong] : 'Đáp án', y)).join('')}</div></div>` : ''}
             <div class="row" style="gap:8px;align-items:center;margin-top:8px"><button type="button" class="btn sm" data-dvs="${esc(q.id)}" ${dirty ? '' : 'disabled'}>💾 Lưu đáp án câu ${n}</button>${dirty ? '<span class="pill warn">Có thay đổi chưa lưu</span>' : (l.length ? '<span class="hint">Đã lưu · bấm 🤖 AI chấm lại câu vẽ để chấm lại bài HS</span>' : '')}</div></div>`; }).join('')}
         <p class="hint">Mẹo: mở bài một em vẽ đúng → bấm <b>⭐ Dùng bài này làm đáp án</b>. Lưu đáp án xong bấm <b>🤖 AI chấm lại câu vẽ</b>.</p>`;
       const qOf = id => veQs.find(q => q.id === id);
@@ -3493,12 +3499,10 @@ route(/^\/gv\/bai\/(\w+)$/, async (params, maBai) => {
       $$('[data-dvu]', box).forEach(b => b.onclick = () => { const [id, key] = b.dataset.dvu.split('|'), q = qOf(id); if (q) { delete davOf(q).pend[key]; davDraw(); } });
       $$('[data-dvl]', box).forEach(s => s.onchange = () => { const q = qOf(s.dataset.dvl); if (!q) return; const e = davOf(q);
         if (Object.keys(e.pend).length && !confirm('Đổi loại bài vẽ sẽ bỏ các ảnh chưa lưu. Tiếp tục?')) { s.value = e.loai; return; }
-        e.loai = s.value; e.pp = davPPLoai(e.pp) === e.loai ? e.pp : ''; e.pend = {}; davDraw(); });
-      $$('[data-dvm]', box).forEach(s => s.onchange = () => { const q = qOf(s.dataset.dvm); if (q) { davOf(q).pp = s.value; davDraw(); } });
+        e.loai = s.value; e.pend = {}; davDraw(); });
       $$('[data-dvs]', box).forEach(b => b.onclick = () => busy(b, async () => { const q = qOf(b.dataset.dvs); if (!q) return; const e = davOf(q), keys = Object.keys(e.pend);
         try {
-          for (const k of keys) { dav = await api('gv_dapan_ve', { maBai, id: q.id, huong: ['bl', 'br'].includes(k) ? k : '', image: e.pend[k], pp: e.pp }); delete e.pend[k]; }
-          if (!keys.length) dav = await api('gv_dapan_ve', { maBai, id: q.id, pp: e.pp, chiPP: 1 });
+          for (const k of keys) { const [pp, h] = k.split('~'); dav = await api('gv_dapan_ve', { maBai, id: q.id, huong: h === 'x' ? '' : h, ppAnh: pp, pp: '', image: e.pend[k] }); delete e.pend[k]; }
           toast('Đã lưu đáp án – bấm 🤖 AI chấm lại câu vẽ để chấm lại bài HS'); davDraw();
         } catch (err) { toast(err.message); davDraw(); } }));
       $$('[data-davx]', box).forEach(b => b.onclick = async () => { if (!confirm('Xoá ảnh đáp án đã lưu này?')) return; const [id, anh] = b.dataset.davx.split('|');
