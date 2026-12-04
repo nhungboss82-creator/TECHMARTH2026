@@ -1731,7 +1731,8 @@ function qHtml(q, a, i, review) {
     const et = essText(r), ei = essImgs(r);
     body = review ? (review.mine ? `<div class="essay-ans"><div class="lbl">Bài làm của em</div>${et || ei.length ? esc(et) + essImgHtml(ei, false, review.marks, true) : '<i class="hint">(Bỏ trống)</i>'}</div>` : '')
       : needVe(q) ? `${isHCVG(q) ? hgPick(q, r) : needPP(q) ? ppPick(q, r) : ''}<div class="ess-need">✏️ Câu này nộp <b>bài vẽ</b>, không trả lời bằng chữ: em vẽ ra giấy (dùng thước, bút chì), chụp thẳng, rõ nét rồi bấm <b>📷 Chụp / tải ảnh bài vẽ</b>. AI chấm trực tiếp trên hình vẽ. ${ei.length ? '✅ Đã có ' + ei.length + ' ảnh bài vẽ.' : '<b>Phải có ảnh bài vẽ mới nộp bài được.</b>'}</div>
-        <div class="ess-img ess-ve">${essImgHtml(ei, true)}${ei.length < 3 ? '<label class="btn ess-up">📷 Chụp / tải ảnh bài vẽ<input type="file" id="essf" accept="' + FILE_ACCEPT + '" hidden></label>' : ''}</div>
+        <div class="ess-img ess-ve">${essImgHtml(ei, true)}${ei.length < 3 ? (DEV.pc ? '<label class="btn ess-up">📷 Chụp / tải ảnh bài vẽ<input type="file" id="essf" accept="' + FILE_ACCEPT + '" hidden></label>'
+          : '<label class="btn ess-up">📷 Chụp bài vẽ<input type="file" id="essc" accept="image/*" capture="environment" hidden></label><label class="btn ghost sm ess-up">🖼️ Ảnh có sẵn<input type="file" id="essf" accept="' + FILE_ACCEPT + '" hidden></label>') : ''}</div>
         <div class="hint" id="ecount">${ei.length ? ei.length + ' ảnh bài vẽ · ' : ''}tối đa 3 ảnh · bài được AI chấm sau khi nộp</div>`
       : `<textarea class="essay" id="essay" maxlength="2800" placeholder="Nhập câu trả lời của em… (bài vẽ / viết tay: bấm “Chụp / tải ảnh bài làm” bên dưới)">${esc(et)}</textarea>
         <div class="ess-img">${essImgHtml(ei, true)}${ei.length < 3 ? '<label class="btn ghost sm ess-up">📷 Chụp / tải ảnh bài làm<input type="file" id="essf" accept="' + FILE_ACCEPT + '" hidden></label>' : ''}</div>
@@ -1784,12 +1785,12 @@ route(/^\/lambai$/, () => {
     $$('.opt').forEach(b => b.onclick = () => { a.resp[id] = b.dataset.o; save(); setTimeout(() => { if (a.ids[a.cur] !== id || !$('.qcard')) return; if (a.cur < a.ids.length - 1) { a.cur++; save(); } draw(); }, 180); $$('.opt').forEach(x => x.classList.toggle('sel', x === b)); });
     const ta = $('#essay');
     if (ta) ta.oninput = () => { a.resp[id] = essJoin(ta.value, essImgs(a.resp[id])); save(); $('#ecount').textContent = ta.value.length + '/3000 ký tự · bài được AI chấm sau khi nộp'; const pb = $(`.pal button[data-j="${a.cur}"]`); if (pb) pb.classList.toggle('done', !!ta.value.trim()); };
-    const ef = $('#essf');
-    if (ef) ef.onchange = async e => { const f = e.target.files[0]; if (!f) return; const lb = ef.closest('label'); if (lb) lb.classList.add('busy');
+    /* 05/12/2026: câu vẽ trên điện thoại có nút 📷 Chụp bài vẽ (khung chụp kiểm tra nghiêng, ánh sáng, khung giấy) */
+    [$('#essf'), $('#essc')].filter(Boolean).forEach(ef => ef.onchange = async e => { const f = e.target.files[0]; if (!f) return; const lb = ef.closest('label'); if (lb) lb.classList.add('busy');
       try { let img = await readAnyFile(f, 2000); if (needVe(q)) { img = await cropImg(img); if (!img) { if (lb) lb.classList.remove('busy'); ef.value = ''; return; } }
         const r0 = await api('upload_answer_image', { image: img }); essCache[r0.id] = img;
         const cur = a.resp[id]; a.resp[id] = essJoinT(cur, essText(cur), essImgs(cur).concat(r0.id)); save(); toast('Đã thêm ảnh bài làm'); draw();
-      } catch (err) { toast(err.message || 'Không gửi được ảnh – kiểm tra mạng rồi thử lại'); if (lb) lb.classList.remove('busy'); } };
+      } catch (err) { toast(err.message || 'Không gửi được ảnh – kiểm tra mạng rồi thử lại'); if (lb) lb.classList.remove('busy'); } });
     $$('[data-rmimg]').forEach(b => b.onclick = () => { const cur = a.resp[id]; a.resp[id] = essJoinT(cur, essText(cur), essImgs(cur).filter(x => x !== b.dataset.rmimg)); save(); draw(); });
     $$('[data-hg]').forEach(b => b.onclick = () => { a.resp[id] = veTokSet(a.resp[id], 'huong', b.dataset.hg); save(); draw(); });
     $$('[data-hpp]').forEach(b => b.onclick = () => { a.resp[id] = veTokSet(a.resp[id], 'pp', b.dataset.hpp); save(); draw(); });
@@ -4123,8 +4124,8 @@ const DEV = (() => { const ua = navigator.userAgent || '';
   return { pc: PASTE_MODE(), mac: /Macintosh/.test(ua) && !('ontouchend' in document), inApp: /Zalo|FBAN|FBAV|FB_IAB|Instagram|Line\/|MicroMessenger|TikTok/i.test(ua) }; })();
 const kbPaste = () => DEV.mac ? '⌘V' : 'Ctrl+V';
 const inAppNote = () => DEV.inApp ? `<div class="vk-inapp">⚠️ Đang mở trong ứng dụng (Zalo/Facebook…). Nếu không chọn được ảnh: bấm <b>⋯</b> → <b>Mở bằng trình duyệt</b>.</div>` : '';
-/* 04/12/2026: CHỤP BÀI VẼ BẰNG CAMERA CÓ THƯỚC THĂNG BẰNG – chỉ cho chụp khi điện thoại song song mặt giấy (không nghiêng, không chéo)
-   Mọi nút "📷 Chụp ảnh" (input capture) trên điện thoại đều mở khung chụp này; máy không có camera/cảm biến thì dùng camera thường. */
+/* 05/12/2026: KHUNG CHỤP BÀI VẼ CÓ KIỂM TRA – chỉ cho chụp khi: máy song song mặt giấy (không nghiêng/chéo), đủ sáng, tờ giấy nằm trong khung, ảnh nét.
+   Mọi nút "📷 Chụp" (input capture) trên điện thoại đều mở khung chụp này; máy không mở được camera thì dùng camera thường. */
 const LC_MAX_TILT = 6;   // độ nghiêng tối đa cho phép (độ)
 function levelCam() {
   let askPerm = Promise.resolve('granted');
@@ -4134,43 +4135,87 @@ function levelCam() {
     if (!document.getElementById('lc-css')) { const s = document.createElement('style'); s.id = 'lc-css';
       s.textContent = `.lc-ov{position:fixed;inset:0;z-index:99999;background:#000;display:flex;flex-direction:column;color:#fff;font-family:inherit}
 .lc-st{position:relative;flex:1;overflow:hidden}.lc-st video{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
-.lc-fr{position:absolute;left:7%;right:7%;top:8%;bottom:8%;border:3px dashed rgba(255,255,255,.75);border-radius:10px;transition:border-color .2s}
-.lc-ov.ok .lc-fr{border:3px solid #22c55e}
+.lc-fr{position:absolute;left:7%;right:7%;top:9%;bottom:9%;border:3px dashed rgba(255,255,255,.8);border-radius:10px}
+.lc-fr i{position:absolute;width:26px;height:26px;border:5px solid #ef4444}.lc-fr i:nth-child(1){left:-5px;top:-5px;border-right:0;border-bottom:0}.lc-fr i:nth-child(2){right:-5px;top:-5px;border-left:0;border-bottom:0}.lc-fr i:nth-child(3){left:-5px;bottom:-5px;border-right:0;border-top:0}.lc-fr i:nth-child(4){right:-5px;bottom:-5px;border-left:0;border-top:0}
+.lc-ov.ok .lc-fr{border:3px solid #22c55e}.lc-ov.ok .lc-fr i{border-color:#22c55e}
 .lc-lv{position:absolute;left:50%;top:50%;width:96px;height:96px;margin:-48px 0 0 -48px;border:2px solid rgba(255,255,255,.85);border-radius:50%}
 .lc-lv:after{content:'';position:absolute;left:50%;top:50%;width:26px;height:26px;margin:-13px 0 0 -13px;border:2px solid rgba(255,255,255,.85);border-radius:50%}
 .lc-dot{position:absolute;left:50%;top:50%;width:22px;height:22px;margin:-11px 0 0 -11px;border-radius:50%;background:#ef4444;transition:transform .08s,background .2s}
-.lc-ov.ok .lc-dot{background:#22c55e}
-.lc-msg{position:absolute;left:0;right:0;top:12px;text-align:center;font-weight:700;font-size:16px;padding:8px 12px;text-shadow:0 1px 3px #000}
-.lc-bar{display:flex;align-items:center;justify-content:space-between;padding:14px 22px calc(14px + env(safe-area-inset-bottom));background:#000}
-.lc-bar button{background:none;border:0;color:#fff;font-size:16px;font-weight:600;padding:10px}
-.lc-shot{width:72px;height:72px;border-radius:50%!important;border:5px solid #fff!important;background:#ef4444!important;opacity:.35}
-.lc-ov.ok .lc-shot{background:#22c55e!important;opacity:1}`;
+.lc-ov.lvok .lc-dot{background:#22c55e}
+.lc-msg{position:absolute;left:8px;right:8px;top:10px;text-align:center;font-weight:700;font-size:16px;padding:8px 12px;border-radius:10px;background:rgba(0,0,0,.55)}
+.lc-ck{position:absolute;left:8px;right:8px;bottom:10px;display:flex;gap:6px;justify-content:center;flex-wrap:wrap}
+.lc-ck span{font-size:13px;font-weight:600;padding:4px 9px;border-radius:999px;background:rgba(239,68,68,.85)}.lc-ck span.ok{background:rgba(34,197,94,.85)}
+.lc-bar{display:flex;align-items:center;justify-content:space-between;padding:12px 18px calc(12px + env(safe-area-inset-bottom));background:#000}
+.lc-bar button{background:none;border:0;color:#fff;font-size:15px;font-weight:600;padding:10px;min-width:70px}
+.lc-shot{width:72px;height:72px;min-width:72px!important;border-radius:50%!important;border:5px solid #fff!important;background:#ef4444!important;opacity:.35}
+.lc-ov.ok .lc-shot{background:#22c55e!important;opacity:1}
+.lc-alt{position:absolute;left:0;right:0;bottom:46px;text-align:center}.lc-alt button{background:rgba(255,255,255,.15);border:1px solid rgba(255,255,255,.4);color:#fff;border-radius:999px;padding:6px 12px;font-size:13px}`;
       document.head.appendChild(s); }
     const ov = document.createElement('div'); ov.className = 'lc-ov';
-    ov.innerHTML = `<div class="lc-st"><video playsinline autoplay muted></video><div class="lc-fr"></div><div class="lc-lv"><span class="lc-dot"></span></div><div class="lc-msg">Đặt bài vẽ vừa khung, giữ máy song song mặt giấy</div></div>
-      <div class="lc-bar"><button type="button" data-c>✕ Huỷ</button><button type="button" class="lc-shot" data-s aria-label="Chụp" disabled></button><span style="width:64px"></span></div>`;
+    ov.innerHTML = `<div class="lc-st"><video playsinline autoplay muted></video><div class="lc-fr"><i></i><i></i><i></i><i></i></div><div class="lc-lv"><span class="lc-dot"></span></div>
+      <div class="lc-msg">Đặt bài vẽ trên mặt bàn, đưa trọn tờ giấy vào khung</div><div class="lc-ck"></div><div class="lc-alt" hidden><button type="button" data-n>Không chụp được? Dùng camera thường</button></div></div>
+      <div class="lc-bar"><button type="button" data-c>✕ Huỷ</button><button type="button" class="lc-shot" data-s aria-label="Chụp" disabled></button><button type="button" data-t hidden>🔦 Đèn</button></div>`;
     document.body.appendChild(ov);
-    const vid = ov.querySelector('video'), dot = ov.querySelector('.lc-dot'), msg = ov.querySelector('.lc-msg'), shot = ov.querySelector('[data-s]');
+    const vid = ov.querySelector('video'), dot = ov.querySelector('.lc-dot'), msg = ov.querySelector('.lc-msg'), ck = ov.querySelector('.lc-ck'), shot = ov.querySelector('[data-s]');
     vid.srcObject = st;
-    let sensor = false, okSince = 0, fin = false;
-    const setOk = ok => { ov.classList.toggle('ok', ok); shot.disabled = !ok; };
+    const track = st.getVideoTracks()[0];
+    /* đèn flash (nếu máy hỗ trợ) – giúp khi thiếu sáng */
+    let torch = false;
+    try { const cap = track.getCapabilities ? track.getCapabilities() : {}; if (cap.torch) { const tb = ov.querySelector('[data-t]'); tb.hidden = false;
+      tb.onclick = () => { torch = !torch; track.applyConstraints({ advanced: [{ torch }] }).catch(() => {}); tb.textContent = torch ? '🔦 Tắt đèn' : '🔦 Đèn'; }; } } catch (e) {}
+    let sensor = false, tilt = 0, okSince = 0, fin = false;
+    const q = { sang: null, giay: null, net: null };   // kết quả kiểm tra ảnh
     const onOri = e => {
       if (e.beta == null || e.gamma == null) return;
       sensor = true;
-      const b = e.beta, g = e.gamma, tilt = Math.sqrt(b * b + g * g);
+      const b = e.beta, g = e.gamma; tilt = Math.sqrt(b * b + g * g);
       dot.style.transform = `translate(${Math.max(-40, Math.min(40, g * 3))}px,${Math.max(-40, Math.min(40, b * 3))}px)`;
-      if (tilt <= LC_MAX_TILT) { if (!okSince) okSince = Date.now(); }
-      else okSince = 0;
-      const ok = okSince && Date.now() - okSince > 350;
-      setOk(!!ok);
-      msg.textContent = ok ? '✓ Máy đã thẳng – bấm nút xanh để chụp'
-        : tilt > 25 ? 'Đặt giấy trên mặt bàn, cầm máy nằm ngang phía trên tờ giấy'
-        : 'Máy đang nghiêng ' + Math.round(tilt) + '° – đưa chấm đỏ vào giữa vòng tròn';
+      ov.classList.toggle('lvok', tilt <= LC_MAX_TILT);
     };
     window.addEventListener('deviceorientation', onOri);
-    const noSensor = setTimeout(() => { if (!sensor) { setOk(true); ov.querySelector('.lc-lv').style.display = 'none'; msg.textContent = 'Máy không có cảm biến nghiêng – giữ máy thẳng, song song mặt giấy rồi chụp'; } }, 1500);
-    const end = f => { if (fin) return; fin = true; clearTimeout(noSensor); window.removeEventListener('deviceorientation', onOri); st.getTracks().forEach(t => t.stop()); ov.remove(); done(f); };
+    /* phân tích khung hình: độ sáng, tờ giấy chiếm khung, độ nét */
+    const an = document.createElement('canvas'); an.width = 160; an.height = 120;
+    const ax = an.getContext('2d', { willReadFrequently: true });
+    const analyse = () => {
+      if (!vid.videoWidth) return;
+      ax.drawImage(vid, 0, 0, 160, 120);
+      const d = ax.getImageData(0, 0, 160, 120).data, W = 160, H = 120, Y = new Float32Array(W * H);
+      let sum = 0, glare = 0;
+      for (let i = 0, p = 0; i < d.length; i += 4, p++) { const y = 0.299 * d[i] + 0.587 * d[i + 1] + 0.114 * d[i + 2]; Y[p] = y; sum += y; if (y > 250) glare++; }
+      const mean = sum / (W * H);
+      /* tờ giấy: điểm sáng trong khung (bỏ viền 7–9%) */
+      const x0 = Math.round(W * 0.07), x1 = Math.round(W * 0.93), y0 = Math.round(H * 0.09), y1 = Math.round(H * 0.91);
+      let inN = 0, inB = 0, lap = 0, lap2 = 0, ln = 0;
+      const thr = Math.max(105, mean * 0.85);
+      for (let y = y0; y < y1; y++) for (let x = x0; x < x1; x++) { const p = y * W + x; inN++; if (Y[p] > thr) inB++;
+        const L = 4 * Y[p] - Y[p - 1] - Y[p + 1] - Y[p - W] - Y[p + W]; lap += L; lap2 += L * L; ln++; }
+      const lapVar = lap2 / ln - (lap / ln) * (lap / ln);
+      q.sang = mean >= 85 && glare / (W * H) < 0.2;
+      q.toi = mean < 85; q.choi = glare / (W * H) >= 0.2;
+      q.giay = inB / inN >= 0.45;
+      q.net = lapVar >= 14;
+    };
+    const timer = setInterval(() => {
+      try { analyse(); } catch (e) {}
+      const lvOk = !sensor || tilt <= LC_MAX_TILT;
+      const all = lvOk && q.sang && q.giay && q.net;
+      if (all) { if (!okSince) okSince = Date.now(); } else okSince = 0;
+      const ok = !!okSince && Date.now() - okSince > 500;
+      ov.classList.toggle('ok', ok); shot.disabled = !ok;
+      ck.innerHTML = [[lvOk, sensor ? 'Máy thẳng' : 'Giữ máy thẳng'], [q.sang, 'Đủ sáng'], [q.giay, 'Giấy trong khung'], [q.net, 'Ảnh nét']].map(([v, t]) => `<span class="${v ? 'ok' : ''}">${v ? '✓' : '✗'} ${t}</span>`).join('');
+      msg.textContent = ok ? '✓ Tốt rồi – bấm nút xanh để chụp'
+        : !lvOk ? (tilt > 25 ? 'Đặt giấy trên mặt bàn, cầm máy nằm ngang phía trên tờ giấy' : 'Máy đang nghiêng ' + Math.round(tilt) + '° – đưa chấm đỏ vào giữa vòng tròn')
+        : q.toi ? 'Thiếu ánh sáng – ra chỗ sáng hơn' + (ov.querySelector('[data-t]').hidden ? '' : ' hoặc bật 🔦 Đèn')
+        : q.choi ? 'Bị chói/lóa – tránh đèn chiếu thẳng vào giấy'
+        : !q.giay ? 'Đưa trọn tờ giấy vào khung (giấy trắng, nền bàn tối hơn)'
+        : !q.net ? 'Ảnh bị mờ – giữ yên máy, chạm vào màn hình để lấy nét'
+        : 'Giữ yên máy…';
+    }, 250);
+    const noSensor = setTimeout(() => { if (!sensor) ov.querySelector('.lc-lv').style.display = 'none'; }, 1500);
+    const alt = setTimeout(() => { const a = ov.querySelector('.lc-alt'); if (a) a.hidden = false; }, 30000);
+    const end = f => { if (fin) return; fin = true; clearInterval(timer); clearTimeout(noSensor); clearTimeout(alt); window.removeEventListener('deviceorientation', onOri); st.getTracks().forEach(t => t.stop()); ov.remove(); done(f); };
     ov.querySelector('[data-c]').onclick = () => end(null);
+    ov.querySelector('[data-n]').onclick = () => { window._lcOff = true; end(null); toast('Bấm 📷 lần nữa để dùng camera của máy – nhớ chụp thẳng, đủ sáng'); };
     shot.onclick = () => {
       if (shot.disabled || !vid.videoWidth) return;
       const c = document.createElement('canvas'); c.width = vid.videoWidth; c.height = vid.videoHeight;
@@ -4179,7 +4224,7 @@ function levelCam() {
     };
   }));
 }
-/* nút chụp ảnh (input có capture) trên điện thoại → mở khung chụp có thước thăng bằng */
+/* nút chụp ảnh (input có capture) trên điện thoại → mở khung chụp có kiểm tra */
 document.addEventListener('click', e => {
   if (window._lcOff || DEV.pc || !navigator.mediaDevices || !navigator.mediaDevices.getUserMedia || !window.DataTransfer) return;
   const t = e.target; if (!t || !t.closest) return;
