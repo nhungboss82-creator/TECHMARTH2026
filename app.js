@@ -881,7 +881,7 @@ route(/^\/$/, params => {
       <a class="qa green" href="${is12 ? '#/thitn' : '#/de?tab=bai'}"><span class="ic">${is12 ? '📁' : '🎓'}</span>${is12 ? 'Bộ đề thi TN' : 'Làm nguyên bài'}</a>
       ${window.STC_SGK ? '<a class="qa" href="#/sgk"><span class="ic">📘</span>Sách giáo khoa</a>' : ''}
       <a class="qa red" href="#/sotay"><span class="ic">📕</span>Câu sai${wrong ? ` (${wrong})` : ''}</a>
-      ${currentGrade === '10' || isTeacher ? '<a class="qa violet" href="#/tuluyenve"><span class="ic">📷</span>Bài vẽ AI chấm</a>' : ''}
+      ${currentGrade === '10' || isTeacher ? '<a class="qa violet" href="#/tuluyenve"><span class="ic">📷</span>AI kiểm tra/chấm bài vẽ</a>' : ''}
     </div>
     ${hist.length ? `<div class="sechead"><h2>Tiến bộ của em</h2><a href="#/ketqua">Chi tiết</a></div>
       <div class="kpis"><div class="kpi"><b>${hist.length}</b><span>lượt đã làm</span></div><div class="kpi"><b>${avg == null ? '–' : fmt(avg)}</b><span>điểm TB 7 lượt gần nhất</span></div>
@@ -1001,7 +1001,7 @@ route(/^\/onluyen$/, () => {
   const g = getStudentGrade(), is12 = g === '12';
   const row = (href, ic, c, t, d, attrs = '') => `<${href ? `a href="${href}"` : `button ${attrs}`}><span class="ic ${c}">${ic}</span><span class="tx"><b>${t}</b>${d ? `<span>${d}</span>` : ''}</span><span class="chev">›</span></${href ? 'a' : 'button'}>`;
   const LESSON_ROWS = {
-    '10': [['#/tuluyenve', '📷', 'amber', 'Bài vẽ – AI chấm', 'Đưa đề, đưa ảnh bài vẽ – AI chấm, khoanh chỗ sai'], ['#/hcvg', '📁', 'amber', 'Bài 9. Hình chiếu vuông góc', ''], ['#/hcat', '✂️', 'red', 'Bài 10. Hình cắt và mặt cắt', ''], ['#/hctd', '🧊', 'green', 'Bài 11. Hình chiếu trục đo', ''], ['#/hcpc', '🛤️', '', 'Bài 12. Hình chiếu phối cảnh', ''], ['#/k10b13', '🔩', 'green', 'Bài 13. Biểu diễn quy ước ren', ''], ['#/k10b14', '⚙️', 'amber', 'Bài 14. Bản vẽ cơ khí', ''], ['#/k10b15', '🏠', 'red', 'Bài 15. Bản vẽ xây dựng', '']],
+    '10': [['#/tuluyenve', '📷', 'amber', 'AI kiểm tra/chấm bài vẽ', 'Đưa đề, đưa ảnh bài vẽ – AI chấm, khoanh chỗ sai'], ['#/hcvg', '📁', 'amber', 'Bài 9. Hình chiếu vuông góc', ''], ['#/hcat', '✂️', 'red', 'Bài 10. Hình cắt và mặt cắt', ''], ['#/hctd', '🧊', 'green', 'Bài 11. Hình chiếu trục đo', ''], ['#/hcpc', '🛤️', '', 'Bài 12. Hình chiếu phối cảnh', ''], ['#/k10b13', '🔩', 'green', 'Bài 13. Biểu diễn quy ước ren', ''], ['#/k10b14', '⚙️', 'amber', 'Bài 14. Bản vẽ cơ khí', ''], ['#/k10b15', '🏠', 'red', 'Bài 15. Bản vẽ xây dựng', '']],
     '11': [['#/bai8', '🔩', '', 'Bài 8. Một số phương pháp gia công cơ khí', ''], ['#/quytrinh', '🗂️', 'amber', 'Bài 9. Quy trình công nghệ gia công chi tiết', ''], ['#/k11b18', '🔥', 'red', 'Bài 18. Nguyên lí làm việc của động cơ đốt trong', ''], ['#/k11b19', '⚙️', 'green', 'Bài 19. Các cơ cấu trong động cơ đốt trong', ''], ['#/k11b20', '🛢️', 'amber', 'Bài 20. Các hệ thống trong động cơ đốt trong', '']],
     '12': [['#/k12b8', '🏠', 'green', 'Bài 8. Hệ thống điện trong gia đình', ''], ['#/k12b9', '💡', '', 'Bài 9. Thiết bị điện trong hệ thống điện gia đình', 'Có thư viện mạch mẫu'], ['#/k12b10', '🛠️', 'amber', 'Bài 10. Thiết kế và lắp đặt mạch điện điều khiển trong gia đình', 'Có thư viện mạch mẫu'], ['#/k12b15', '🔋', '', 'Bài 15. Điện trở, tụ điện và cuộn cảm', ''], ['#/k12b16', '🔬', 'green', 'Bài 16. Diode, transistor và mạch tích hợp IC', ''], ['#/k12b17', '🧲', 'amber', 'Bài 17. Thực hành: Mạch phát hiện dòng điện xoay chiều trong dây dẫn', ''], ['#/k12b19', '📈', 'green', 'Bài 19. Khuếch đại thuật toán', ''], ['#/k12b20', '🎛️', '', 'Bài 20. Thực hành: Mạch khuếch đại đảo', ''], ['#/k12b21', '🔌', 'amber', 'Bài 21. Tín hiệu số và các cổng logic cơ bản', ''], ['#/k12b22', '🧮', '', 'Bài 22. Một số mạch xử lí tín hiệu trong điện tử số', ''], ['#/k12b23', '🔥', 'red', 'Bài 23. Thực hành: Lắp ráp, kiểm tra mạch báo cháy sử dụng các cổng logic cơ bản', '']]
   };
@@ -2235,7 +2235,7 @@ const GV_APPS = k => {
     A('#/chude?by=bai&k=' + k, '📖', '', 'Ôn theo bài học', 'Câu hỏi từng bài SGK Lớp ' + k + ', chấm ngay', 'HS'),
     ...(k === '12' ? [A('#/chude?by=bai&k=10', '📗', 'green', 'Ôn tập Khối 10', 'Trắc nghiệm theo từng bài SGK Lớp 10', 'HS'),
       A('#/chude?by=bai&k=11', '📙', 'amber', 'Ôn tập Khối 11', 'Trắc nghiệm theo từng bài SGK Lớp 11', 'HS')] : []),
-    ...(k === '10' ? [A('#/tuluyenve', '📷', 'violet', 'Bài vẽ – AI chấm', 'Chọn loại bài, gửi đề, gửi bài vẽ – AI chỉ lỗi sai', 'HS'),
+    ...(k === '10' ? [A('#/tuluyenve', '📷', 'violet', 'AI kiểm tra/chấm bài vẽ', 'Chọn loại bài, gửi đề, gửi bài vẽ – AI chỉ lỗi sai', 'HS'),
       A('#/gocchieu', '🎯', 'amber', 'Góc chiếu 1 & 3 – luyện thêm', 'Nhận biết, xếp hình chiếu nhiều vật thể', 'HS')] : [])
   ];
   const gv = [
@@ -2312,7 +2312,7 @@ route(/^\/gv$/, async params => {
       <div class="gh-tiles">${tiles.map(x => `<a class="gh-tile ${x.c}" href="${x.href}"><span class="gh-ic">${x.ic}</span><b>${x.t}</b><span>${x.d}</span></a>`).join('')}</div>
       <div class="gh-head"><h2>Hỗ trợ dạy học</h2><span class="hint">Chọn khối</span></div>
       <div class="gh-khoi" role="tablist">${['10', '11', '12'].map(v => { const I = KHOI_INFO[v]; return `<button role="tab" aria-selected="${k === v}" data-khoi="${v}" class="${I.c} ${k === v ? 'on' : ''}"><span class="gh-kic">${I.ic}</span><b>${I.t}</b><span>${I.d}</span></button>`; }).join('')}</div>
-      ${k === '10' ? `<a class="gh-feature" href="#/tuluyenve"><span class="gh-fic">📷</span><span class="gh-ftx"><b>Bài vẽ – AI chấm</b><span>Giao bài vẽ cho lớp hoặc để HS tự luyện: chụp bài vẽ tay → AI khoanh lỗi, hướng dẫn sửa</span></span><span class="gh-fgo">Mở ›</span></a>` : ''}
+      ${k === '10' ? `<a class="gh-feature" href="#/tuluyenve"><span class="gh-fic">📷</span><span class="gh-ftx"><b>AI kiểm tra/chấm bài vẽ</b><span>Giao bài vẽ cho lớp hoặc để HS tự luyện: chụp bài vẽ tay → AI khoanh lỗi, hướng dẫn sửa</span></span><span class="gh-fgo">Mở ›</span></a>` : ''}
       ${groups.map(([t, xs], i) => { const id = k + '_' + i, on = fold[id] === undefined ? i === 0 : !!fold[id];
         return `<section class="gh-grp ${KI.c} ${on ? 'open' : ''}"><button type="button" class="gh-grph" data-fold="${id}" aria-expanded="${on}"><span>${t}</span><small>${xs.length} mục</small><span class="gh-chev" aria-hidden="true">▾</span></button>${on ? `<div class="gh-apps">${xs.map(ghApp).join('')}</div>` : ''}</section>`; }).join('') || `<div class="card empty">Nội dung ${KI.t} đang được bổ sung.</div>`}
       <p class="hint gh-legend"><span class="who">GV·HS</span> trình chiếu, HS tự học · <span class="who hs">HS</span> HS tự ôn · <span class="who gv">GV</span> chỉ giáo viên</p>
@@ -4246,7 +4246,7 @@ route(/^\/baive\/(\w+)$/, async (params, maBV) => {
   try { list = await api('my_drawing_tasks'); store.set('drw_' + uid(), list); } catch (e) { list = store.get('drw_' + uid(), []); }
   const t = (list || []).find(x => x.MaBV === maBV);
   if (!t) { errBox(V, 'Không tìm thấy bài vẽ'); return; }
-  let img = null, open = t.bai.length ? t.bai[0].MaNop : null, sending = false, deSrc = null, pumping = false;
+  let img = null, open = t.bai.length ? t.bai[0].MaNop : null, sending = false, deSrc = null, pumping = false, fails = 0;
   /* 03/12: bài hình chiếu vuông góc – HS chọn hướng chiếu đứng trên hình đề trước khi vẽ, AI chấm theo đúng hướng đó */
   const needHg = t.Loai === 'hinhchieu'; let hg = store.get('hg_' + maBV, {});
   const here = () => location.hash.indexOf('#/baive/' + maBV) === 0;
@@ -4257,9 +4257,12 @@ route(/^\/baive\/(\w+)$/, async (params, maBV) => {
         const p = t.bai.find(aiQ); if (!p) break;
         await sleepMs(k ? 7000 + Math.random() * 6000 : 1500);
         if (!here()) break;
-        let r; try { r = await api('ai_pump', { maNop: p.MaNop }); } catch (e) { continue; }
-        if (!r || !r.mine) continue;
+        const q0 = $('#aiq'), mins = (Date.now() - new Date(p.ThoiDiem).getTime()) / 60000;
+        let r; try { r = await api('ai_pump', { maNop: p.MaNop }); fails = 0; }
+        catch (e) { fails++; if (q0 && open === p.MaNop && fails >= 2) q0.innerHTML = `⚠️ Chưa gọi được AI chấm: <b>${esc(e.message || e)}</b>. Bài em đã lưu – máy đang tự thử lại, em không cần nộp lại.`; continue; }
+        if (!r || !r.mine) { if (q0 && open === p.MaNop) q0.innerHTML = '⚠️ Máy chủ chưa tìm thấy bài vừa nộp. Em tải lại trang (kéo xuống hoặc F5) để xem.'; continue; }
         Object.assign(p, r.mine);
+        if (aiQ(p) && q0 && open === p.MaNop) { q0.innerHTML = aiQText(p) + (r.wait ? '<br>🔁 AI đang quá tải – tự thử lại sau ít phút.' : '') + (mins > 15 ? `<br>⏱️ Đã chờ ${Math.round(mins)} phút. Nếu AI vẫn chưa chấm được, thầy/cô sẽ chấm trực tiếp – em <b>không cần nộp lại</b> (nộp lại sẽ mất 1 lượt).` : ''); continue; }
         if (!aiQ(p)) { toast(p.AI ? '✅ AI đã chấm xong bài vẽ' : 'AI chưa chấm được – thầy/cô sẽ chấm trực tiếp'); if (here() && !sending) draw(); }
         else { const q = $('#aiq'); if (q && open === p.MaNop) q.innerHTML = aiQText(p); }
       }
@@ -4295,11 +4298,14 @@ route(/^\/baive\/(\w+)$/, async (params, maBV) => {
     if (z) { z._take = pick; z.ondragover = e => { e.preventDefault(); z.classList.add('over'); }; z.ondragleave = () => z.classList.remove('over'); z.ondrop = e => { e.preventDefault(); z.classList.remove('over'); pick(e.dataTransfer.files[0]); }; z.onclick = () => { if (DEV.pc && document.activeElement !== z) { z.focus(); return; } $('#file').click(); }; }
     if ($('#send')) $('#send').onclick = async () => {
       if (!navigator.onLine) { errBox($('#msg'), 'Cần có mạng để nộp ảnh và nhận kết quả AI'); return; }
-      sending = true; draw();
       if (needHg && !hg.huong) { errBox($('#msg'), 'Chọn hướng chiếu đứng (bấm mũi tên trên hình đề ở bước 1) rồi mới nộp'); return; }
+      sending = true; draw();
       try { const s = await api('submit_drawing', Object.assign({ maBV, image: img }, needHg ? { huong: hg.huong, pp: hg.pp || 'goc1' } : {})); drwImgCache['n_' + s.MaNop] = img; t.bai.unshift(s); if (t.lamLai) t.lamLai = { max: Math.max(Number(t.lamLai.max) || 0, t.bai.length) }; img = null; open = s.MaNop; sending = false;
         if (location.hash.indexOf('#/baive/' + maBV) !== 0) { toast('AI đã chấm xong bài vẽ – mở lại bài để xem kết quả'); return; } draw(); toast(s.AI ? 'AI đã chấm xong' : aiQ(s) ? '📤 Đã nộp! AI sẽ chấm lần lượt – kết quả hiện ngay tại đây' : 'Đã nộp bài'); pump(); const k = $('.bv-kq'); k && k.scrollIntoView({ behavior: 'smooth', block: 'start' }); }
-      catch (err) { sending = false; if (location.hash.indexOf('#/baive/' + maBV) !== 0) { toast(err.message || String(err)); return; } draw(); errBox($('#msg'), err); }
+      catch (err) {
+        sending = false;
+        if (err.network) { try { const l2 = await api('my_drawing_tasks'); const t2 = (l2 || []).find(x => x.MaBV === maBV); if (t2 && t2.bai.length > t.bai.length) { Object.assign(t, t2); img = null; open = t.bai[0].MaNop; if (here()) { draw(); toast('Bài đã được lưu trên máy chủ – em không cần nộp lại'); pump(); } return; } } catch (e2) {} }
+        if (!here()) { toast(err.message || String(err)); return; } draw(); errBox($('#msg'), err.network ? (err.message + '. Kiểm tra mạng rồi bấm Nộp lại.') : err); }
     };
     $$('[data-o]').forEach(b => b.onclick = () => { open = b.dataset.o; draw(); });
     $$('[data-hg]').forEach(b => b.onclick = () => { hg.huong = b.dataset.hg; store.set('hg_' + maBV, hg); draw(); });
@@ -4424,7 +4430,7 @@ route(/^\/tuluyenve$/, async () => {
       <div id="${id}" class="imgdrop vk-drop${DEV.pc ? ' pc' : ''}" tabindex="0">${img ? `<img src="${img}" alt="${t}"><button type="button" class="imgdrop-x" data-clr="${id}" title="Bỏ ảnh">✕</button>` : `<span class="vk-ph">${ic}</span>${DEV.pc ? `<span class="vk-kb">Kéo thả · ${kbPaste()}</span>` : ''}`}</div></div>`;
     const needDe = true;
     const lan = rounds.length + 1, prog = rounds.length > 1 ? rounds.map((r, i) => `<span class="vk-rd ${scoreCls(r.total)}">L${i + 1} · ${r.total == null ? '–' : fmt(r.total)}</span>`).join('<i>→</i>') : '';
-    setView(`<a href="${isGV() && !isHS ? '#/gv?khoi=10' : '#/onluyen'}">← Quay lại</a><h1 class="bv-h1">📷 Bài vẽ – AI chấm</h1>
+    setView(`<a href="${isGV() && !isHS ? '#/gv?khoi=10' : '#/onluyen'}">← Quay lại</a><h1 class="bv-h1">📷 AI kiểm tra/chấm bài vẽ</h1>
       ${due.length ? `<div class="card vk-giao"><b>📌 Bài thầy cô giao (${due.length})</b><span class="hint">Đã có đề – em chỉ cần nộp ảnh bài vẽ</span><div class="rows">${due.map(t => `<a href="#/baive/${t.MaBV}"><span class="ic amber">✏️</span><span class="tx"><b>${esc(t.TieuDe)}</b><span>${esc(t.LoaiTen)}${t.HanNop ? ' · hạn ' + dt(t.HanNop) : ''}</span></span><span class="chev">›</span></a>`).join('')}</div></div>
       <p class="vk-tlh">✍️ <b>Tự luyện</b> – gửi cả ảnh đề bài và ảnh bài vẽ</p>` : ''}
       <div class="card vk vk2">
@@ -4517,7 +4523,7 @@ route(/^\/gv\/baive$/, async params => {
   /* 21/11/2026: hướng dẫn chấm để trong mục thu gọn; thêm tab "HS tự luyện" – mọi lượt HS nhờ AI chấm, số lần sửa bài */
   let tab = params && params.get('tab');
   if (!tab) { location.hash = '#/tuluyenve'; return; }
-  setView(`<div class="row"><h1 class="grow">📷 Bài vẽ – AI chấm <span class="pill">Khối 10</span></h1><a class="btn sm" href="#/gv/baive/moi">+ Tạo bài vẽ</a></div>
+  setView(`<div class="row"><h1 class="grow">📷 AI kiểm tra/chấm bài vẽ <span class="pill">Khối 10</span></h1><a class="btn sm" href="#/gv/baive/moi">+ Tạo bài vẽ</a></div>
     <details class="card gv-hd"><summary><b>📘 Hướng dẫn chấm</b></summary><ol class="gv-hd-l">
       <li><b>+ Tạo bài vẽ</b>: ① chọn loại bài (hình chiếu vuông góc / trục đo / hình cắt – mặt cắt) · ② ghi yêu cầu, chụp hoặc tải ảnh đề · ③ chọn lớp. Mỗi HS nộp tối đa 5 lần, thang 10.</li>
       <li>HS chụp ảnh hoặc tải tệp bài làm (vẽ tay / vẽ máy) → AI chấm: bên trái điểm và bảng chấm từng tiêu chí, bên phải lỗi sai và yêu cầu sửa lại.</li>
@@ -4607,7 +4613,7 @@ route(/^\/gv\/baive\/moi$/, async params => {
       <div class="bv-pick"><label class="btn ghost sm">📷 Chụp ảnh đề<input id="decam" type="file" accept="image/*" capture="environment" hidden></label><span class="hint">hoặc tải tệp / dán ảnh vào ô dưới</span></div>
       ${imgDrop('dropde', 'Ảnh đề bài / vật thể (không bắt buộc)', 'Bấm để tải tệp ảnh · kéo thả · Ctrl+V', anhDe)}
       ${hasPP() ? cauHtml() : ''}
-      <div class="bv-sh"><span class="lt-n">3</span><b>Giao cho lớp</b><span class="hint">HS chụp / tải bài làm lên · AI chấm · mỗi em nộp tối đa ${DRAW_LAN} lần · thang 10</span></div>
+      <div class="bv-sh"><span class="lt-n">3</span><b>Giao cho lớp</b><span class="hint">HS chụp / tải bài làm lên · AI chấm · mỗi em nộp 2 lần (bài chưa đạt được nộp thêm 2 lần) · thang 10</span></div>
       ${cls.length ? `<div class="checks">${cls.map(c => `<label class="chk"><input type="checkbox" name="cl" value="${c.MaLop}" ${(keep.cl || []).includes(c.MaLop) ? 'checked' : ''}>${esc(c.TenLop)}</label>`).join('')}</div>`
         : `<div class="hint">${isAdmin && !sc.list.length ? 'Chọn trường ở phía trên để hiện các lớp.' : 'Trường chưa có lớp khối 10.'}</div>`}
       <details class="bv-more"${keep.more ? ' open' : ''}><summary>Tùy chọn thêm: bảng chấm điểm, hạn nộp, đáp án mẫu</summary>
@@ -4684,7 +4690,7 @@ route(/^\/gv\/baive\/(V\w+)$/, async (params, maBV) => {
       for (let k = 0; k < 600 && hereGV() && d.items.some(aiQ); k++) {
         await sleepMs(k ? 5000 + Math.random() * 4000 : 1000);
         if (!hereGV()) break;
-        let r; try { r = await api('ai_pump', {}); } catch (e) { continue; }
+        let r; try { r = await api('ai_pump', {}); } catch (e) { const q = $('#aiqn'); if (q) q.textContent = `${d.items.filter(aiQ).length} bài chờ AI chấm · ⚠️ chưa gọi được AI: ${e.message || e} (tự thử lại)`; continue; }
         if (!r || !r.done) { const q = $('#aiqn'); if (q) q.textContent = `${d.items.filter(aiQ).length} bài chờ AI chấm${r && r.wait ? ' (AI đang nghỉ ít giây vì quá tải)' : ''}`; continue; }
         let d2; try { d2 = await api('drawing_submissions', { maBV }); } catch (e) { continue; }
         let openChanged = false;
