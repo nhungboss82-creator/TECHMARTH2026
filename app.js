@@ -3120,7 +3120,9 @@ route(/^\/gv\/giaobai$/, async params => {
     const r2 = x => Math.round(x * 100) / 100;
     const defPts = () => { const qs = a.ids.map(id => bank.byId[id]).filter(Boolean), sw = qs.reduce((t, q) => t + wOf(q), 0) || 1; a.pts = {}; qs.forEach(q => { a.pts[q.id] = r2(wOf(q) / sw * 10); }); };
     const evenPts = () => { const n = a.ids.length || 1; a.pts = {}; a.ids.forEach(id => { a.pts[id] = r2(10 / n); }); };
-    const fixPts = () => { if (!ptsEdited) { defPts(); return; } const keep = {}; a.ids.forEach(id => { keep[id] = a.pts[id] != null ? a.pts[id] : r2(10 / a.ids.length); }); a.pts = keep; };
+    /* 05/12/2026: mặc định mỗi câu bằng nhau (tổng 10); GV chia điểm theo phần hoặc sửa từng câu */
+    const splitPart = (ids, v) => { const n = ids.length; if (!n) return; let s = 0; ids.forEach((id, i) => { const x = i === n - 1 ? r2(v - s) : r2(v / n); a.pts[id] = Math.max(0, x); s = r2(s + x); }); };
+    const fixPts = () => { if (!ptsEdited) { evenPts(); return; } const keep = {}; a.ids.forEach(id => { keep[id] = a.pts[id] != null ? a.pts[id] : r2(10 / a.ids.length); }); a.pts = keep; };
     const sumPts = () => r2(a.ids.reduce((t, id) => t + (+a.pts[id] || 0), 0));
     const render = () => {
       v0.ids = a.ids; fixPts();
@@ -3135,7 +3137,11 @@ route(/^\/gv\/giaobai$/, async params => {
         <div class="row" style="margin-top:10px;flex-wrap:wrap"><button type="button" class="btn" id="pvp">🖨️ In / Lưu PDF đề</button><button type="button" class="btn ghost" id="pvk">🖨️ In kèm đáp án</button>
           ${a.cheDo === 'de' || a.cheDo === 'bai' || !gen ? '' : '<button type="button" class="btn ghost" id="pvr">🎲 Bốc bộ câu khác</button>'}
           <label class="chk" style="padding:5px 10px"><input type="checkbox" id="pvs" ${showKey ? 'checked' : ''}>Hiện đáp án</label></div>
-        <div class="pv-tot">Tổng điểm: <b id="pvsum">${fmt(sumPts())}</b> <span id="pvwarn" class="hint"></span><button type="button" class="btn ghost sm" id="pveven">Chia đều 10 điểm</button></div>
+        <div class="pv-tot">Tổng điểm: <b id="pvsum">${fmt(sumPts())}</b> <span id="pvwarn" class="hint"></span><button type="button" class="btn ghost sm" id="pveven">Mỗi câu bằng nhau (thang 10)</button><button type="button" class="btn ghost sm" id="pvstd">Theo cấu trúc đề chuẩn</button></div>
+        <div class="pv-parts" style="display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-top:6px"><b>Chia điểm theo phần:</b>
+          ${[['M', 'Trắc nghiệm', mc], ['T', 'Đúng/Sai', tf], ['L', 'Tự luận', tl]].filter(x => x[2].length).map(([t, lb, L]) => `<label class="pv-pt">${lb} (${L.length} câu) <input type="number" min="0" max="10" step="0.25" data-part="${t}" value="${fmt(r2(L.reduce((s, q) => s + (+a.pts[q.id] || 0), 0))).replace(',', '.')}"> đ</label>`).join('')}
+          <button type="button" class="btn ghost sm" id="pvpart">Áp dụng – chia đều trong từng phần</button></div>
+        ${tl.length ? '<p class="hint" style="margin:4px 0 0">Câu tự luận: AI chia điểm của câu cho từng ý theo <b>thang điểm</b> thầy/cô ghi khi soạn câu; không ghi thì AI tự chia theo đáp án mẫu.</p>' : ''}
         <p class="hint">HS làm trên app sẽ được đảo thứ tự câu và phương án. Bấm “In / Lưu PDF” rồi chọn “Lưu dưới dạng PDF” để có file đề.</p></div>
         <div class="card">${mc.length ? `<p class="sec"><b>PHẦN I. Trắc nghiệm nhiều phương án lựa chọn</b></p>${mc.map((q, i) => item(q, i + 1)).join('')}` : ''}
           ${tf.length ? `<p class="sec"><b>PHẦN II. Trắc nghiệm đúng sai</b></p>${tf.map((q, i) => item(q, i + 1)).join('')}` : ''}
@@ -3150,6 +3156,8 @@ route(/^\/gv\/giaobai$/, async params => {
       const tot = () => { const t = sumPts(); $('#pvsum').textContent = fmt(t); $('#pvwarn').textContent = Math.abs(t - 10) > 0.001 ? '(khác 10 – app quy về thang 10)' : ''; };
       $$('[data-pt]', box).forEach(i => i.oninput = () => { ptsEdited = true; a.pts[i.dataset.pt] = Math.max(0, +i.value || 0); tot(); });
       $('#pveven').onclick = () => { ptsEdited = true; evenPts(); render(); };
+      $('#pvstd').onclick = () => { ptsEdited = true; defPts(); render(); };
+      $('#pvpart').onclick = () => { ptsEdited = true; [['M', mc], ['T', tf], ['L', tl]].forEach(([t, L]) => { const i = $(`[data-part="${t}"]`, box); if (i && L.length) splitPart(L.map(q => q.id), Math.max(0, +i.value || 0)); }); render(); toast('Đã chia điểm theo phần'); };
       tot();
       $$('[data-rm]', box).forEach(b => b.onclick = () => { if (a.ids.length <= 1) { toast('Đề phải có ít nhất 1 câu'); return; } a.ids = a.ids.filter(x => x !== b.dataset.rm); render(); });
       $$('[data-sw]', box).forEach(b => b.onclick = () => {
