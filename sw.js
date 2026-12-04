@@ -1,5 +1,5 @@
 /* SmarttechCN 2026 – Service Worker: chạy offline, tải nhanh */
-const VER = 'stc-2026.12.04-7';
+const VER = 'stc-2026.12.04-8';
 // bộ nhớ riêng, KHÔNG xoá khi app cập nhật: ảnh, thư viện CDN, trang bài học (đỡ tải lại hàng trăm ảnh mỗi lần cập nhật)
 const IMG = 'stcimg-v1', LES = 'stcles-v1';
 const SHELL = ['./', 'index.html', 'app.js', 'style.css', 'config.js', 'matran.js', 'thuchanh.js', 'manifest.webmanifest', 'bank.json', 'icons/icon-192.png', 'icons/icon-512.png'];

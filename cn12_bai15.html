@@ -5131,24 +5131,32 @@ function genRPick(idx) { const n = idx ?? nextOf('rpick'); const [v, tol, bands,
 (function () { const t = TASKS15.find(x => x.k === 'cer'); if (t) t.t = 'Tụ không phân cực: đọc mã'; TASKS15.find(x => x.k === 'rread').need = 10; TASKS15.find(x => x.k === 'rpick').need = 10; const e = TASKS15.find(x => x.k === 'elec'); e.need = 10; e.t = 'Tụ hoá: đọc thông số'; const l = TASKS15.find(x => x.k === 'ind'); if (l) l.t = 'Cuộn cảm: đọc mã'; })();
 const phVis = (n, cap) => `${phImg(n, 'qimg')}${cap ? `<div class="mono score" style="font-size:16px">${cap}</div>` : ''}`;
 const CER_P = [['c104', 100e-9, 'SGK Hình 15.8c'], ['u_c104m', 100e-9, 'Tụ gốm hay gặp (104M)'], ['u_473j', 47e-9, 'Tụ màng hay gặp (473J 100V)'], ['c102', 1e-9, 'SGK Hình 15.8b'], ['u_cer103', 10e-9, 'Tụ gốm hay gặp'], ['c01', 100e-9, 'SGK Hình 15.7b'], ['u_film', 1e-6, 'Tụ màng hay gặp']];
-function genCer() { const n = nextOf('cer'); const [ph, v, src] = CER_P[n % CER_P.length];
-  return { src, vis: phVis(ph), q: 'Đọc điện dung ghi trên tụ (ví dụ 100n, 0,1u, 1u):', inputs: [['v', 'Điện dung (F)']], check: a => near(parseVal(a.v), v, .01), ans: fmt(v, 'F') + (ph === 'u_film' ? ' (1u0 = 1,0 µF; K: sai số ±10%; 100: 100 V)' : ph === 'u_473j' ? ' (473 = 47·10³ pF; J: sai số ±5%; 100V)' : ph === 'u_c104m' ? ' (104 = 10·10⁴ pF; M: sai số ±20%)' : '') }; }
+/* 04/12/2026: đáp án ghi rõ đơn vị – mã 3 số không ghi đơn vị thì tụ tính bằng pF, cuộn cảm tính bằng µH */
+const CER_EX = { c104: '104 = 10·10⁴ pF = 100 000 pF = 100 nF = 0,1 µF. Mã 3 số không ghi đơn vị → tính bằng pF; không có chữ sai số phía sau nên chỉ đọc trị số.',
+  u_c104m: '104 = 10·10⁴ pF = 100 nF = 0,1 µF (mã không ghi đơn vị → pF); M: sai số ±20%.',
+  u_473j: '473 = 47·10³ pF = 47 nF (mã không ghi đơn vị → pF); J: sai số ±5%; 100V: điện áp định mức.',
+  c102: '102 = 10·10² pF = 1 000 pF = 1 nF. Mã 3 số không ghi đơn vị → tính bằng pF; 2KV: điện áp định mức 2 kV; không có chữ sai số nên chỉ đọc trị số.',
+  u_cer103: '103 = 10·10³ pF = 10 000 pF = 10 nF. Mã 3 số không ghi đơn vị → tính bằng pF; không có chữ sai số phía sau nên chỉ đọc trị số.',
+  c01: 'Số thập phân không ghi đơn vị (0,1) → tính bằng µF: 0,1 µF = 100 nF.',
+  u_film: '1u0 = 1,0 µF (chữ u vừa là đơn vị µF vừa là dấu phẩy); K: sai số ±10%; 100: điện áp định mức 100 V.' };
+function genCer(idx) { const n = idx ?? nextOf('cer'); const [ph, v, src] = CER_P[n % CER_P.length];
+  return { src, vis: phVis(ph), q: 'Đọc điện dung ghi trên tụ (ví dụ 100n, 0,1u, 1u). <span class="muted">Mã 3 số không ghi đơn vị thì tính bằng pF.</span>', inputs: [['v', 'Điện dung (F)']], check: a => near(parseVal(a.v), v, .01), ans: fmt(v, 'F') + ' – ' + (CER_EX[ph] || '') }; }
 const ELEC_P = [['c82', 8.2e-6, 400, 'SGK Hình 15.7a'], ['c1000', 1e-3, 10, 'SGK Hình 15.8a'], ['c470', 470e-6, 10, 'SGK Hình 15.8a'], ['u_e100', 100e-6, 25, 'Tụ hoá hay gặp'], ['u_e47', 47e-6, 50, 'Tụ hoá hay gặp'],
   ['u_elec2200', 2.2e-3, 35, 'Tụ hoá hay gặp'], ['u_green', 22e-6, 400, 'Tụ hoá hay gặp'], ['u_e1000b', 1e-3, 25, 'Tụ hoá hay gặp'], ['u_e4700', 4.7e-3, 16, 'Tụ hoá hay gặp'], ['u_e47b', 47e-6, 50, 'Tụ hoá hay gặp (chữ in ngược)']];
 function genElec(idx) { const n = idx ?? nextOf('elec'); const [ph, v, u, src] = ELEC_P[n % ELEC_P.length];
   return { src, vis: phVis(ph), q: 'Ghi điện dung và điện áp định mức của tụ:', inputs: [['c', 'Điện dung (F)'], ['u', 'Uđm (V)']], check: a => near(parseVal(a.c), v, .01) && near(parseFloat(String(a.u).replace(',', '.')), u, .001), ans: `C = ${String(+(v * 1e6).toPrecision(4)).replace('.', ',')} µF${v >= 1e-3 ? ' (= ' + fmt(v, 'F') + ')' : ''}, Uđm = ${u} V` }; }
 /* 04/12/2026: cuộn cảm đủ 10 câu như các phần khác – 3 ảnh SGK, 4 cuộn cảm ghi mã, 3 cuộn cảm vạch màu; sau đó sinh ngẫu nhiên */
-const IND_Q = [['ph', 'l1511b', 22e-6, 'SGK Hình 15.11b – mã 220', '220 = 22·10⁰ µH = 22 µH'], ['ph', 'l1512a', 10e-6, 'SGK Hình 15.12a – mã 100', '100 = 10·10⁰ µH = 10 µH'],
+const IND_Q = [['ph', 'l1511b', 22e-6, 'SGK Hình 15.11b – mã 220', '220 = 22·10⁰ µH = 22 µH. Mã không ghi đơn vị → tính bằng µH; không có chữ sai số phía sau nên chỉ đọc trị số.'], ['ph', 'l1512a', 10e-6, 'SGK Hình 15.12a – mã 100', '100 = 10·10⁰ µH = 10 µH. Mã không ghi đơn vị → tính bằng µH; không có chữ sai số phía sau nên chỉ đọc trị số.'],
   ['ph', 'l1512b', 1.2e-3, 'SGK Hình 15.12b – cuộn cảm vạch màu', 'Nâu (1) – Đỏ (2) – Đỏ (×10²) → 12·10² µH = 1200 µH = 1,2 mH'],
   ['code', '101'], ['code', '4R7'], ['band', 47], ['code', '331'], ['band', 100], ['code', '102'], ['band', 2200]];
 const indCode = c => c.includes('R') ? parseFloat(c.replace('R', '.')) * 1e-6 : (+c.slice(0, 2)) * Math.pow(10, +c[2]) * 1e-6;
 function genInd(idx) {
   const n = idx ?? nextOf('ind'), Q = n < IND_Q.length ? IND_Q[n] : (Math.random() < .5 ? ['code', pick(Math.random, ['101', '102', '470', '221', '331', '4R7', '1R0', '222', '680', '152'])] : ['band', pick(Math.random, [10, 22, 33, 47, 68, 100, 220, 470, 1000])]);
   const inp = [['v', 'Điện cảm (H)']], chk = v => a => near(parseVal(a.v), v, .01);
-  if (Q[0] === 'ph') { const [, ph, v, src, ex] = Q; return { src, vis: phVis(ph), q: ph === 'l1512b' ? 'Cuộn cảm vạch màu đọc như điện trở, đơn vị µH. Điện cảm bằng bao nhiêu? (ví dụ 47u, 1,2m)' : 'Đọc điện cảm theo mã ghi trên thân (ví dụ 22u):', inputs: inp, check: chk(v), ans: ex }; }
+  if (Q[0] === 'ph') { const [, ph, v, src, ex] = Q; return { src, vis: phVis(ph), q: ph === 'l1512b' ? 'Cuộn cảm vạch màu đọc như điện trở, đơn vị µH. Điện cảm bằng bao nhiêu? (ví dụ 47u, 1,2m)' : 'Đọc điện cảm theo mã ghi trên thân (ví dụ 22u). <span class="muted">Mã không ghi đơn vị thì tính bằng µH.</span>', inputs: inp, check: chk(v), ans: ex }; }
   if (Q[0] === 'code') { const c = Q[1], v = indCode(c);
-    return { src: 'Cuộn cảm ghi mã hay gặp', vis: `<svg viewBox="-24 -24 48 48" width="150">${look({ look: 'drum', mark: c }, [[-12, 20], [12, 20]])}</svg>`, q: `Cuộn cảm ghi mã <b class="mono">${c}</b>. Điện cảm bằng bao nhiêu? (ví dụ 22u, 1m)`, inputs: inp, check: chk(v),
-      ans: c.includes('R') ? `${c}: chữ R là dấu phẩy → ${fmt(v, 'H')}` : `${c} = ${c.slice(0, 2)}·10${'⁰¹²³⁴⁵'[+c[2]]} µH = ${fmt(v, 'H')}` }; }
+    return { src: 'Cuộn cảm ghi mã hay gặp', vis: `<svg viewBox="-24 -24 48 48" width="150">${look({ look: 'drum', mark: c }, [[-12, 20], [12, 20]])}</svg>`, q: `Cuộn cảm ghi mã <b class="mono">${c}</b> (không ghi đơn vị, không có chữ sai số). Điện cảm bằng bao nhiêu? (ví dụ 22u, 1m)`, inputs: inp, check: chk(v),
+      ans: (c.includes('R') ? `${c}: chữ R là dấu phẩy → ${fmt(v, 'H')}` : `${c} = ${c.slice(0, 2)}·10${'⁰¹²³⁴⁵'[+c[2]]} µH = ${fmt(v, 'H')}`) + '. Mã không ghi đơn vị → tính bằng µH; không có chữ sai số phía sau nên chỉ đọc trị số.' }; }
   const uH = Q[1], v = uH * 1e-6, bd = bandsFor(uH, false, 10);
   return { src: 'Cuộn cảm vạch màu', vis: resistorSVG(bd).replace(/#7FB3DA|#DCC08A/i, '#7fc39a').replace('#dcc08a', '#7fc39a'), q: 'Cuộn cảm có vạch màu (đọc như điện trở, đơn vị µH). Điện cảm bằng bao nhiêu?', inputs: [['v', 'Điện cảm (H), ví dụ 47u']], check: chk(v), ans: `${bandName(bd)} → ${fmt(v, 'H')}` };
 }
