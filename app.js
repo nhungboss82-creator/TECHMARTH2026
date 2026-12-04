@@ -3434,14 +3434,19 @@ route(/^\/gv\/bai\/(\w+)$/, async (params, maBai) => {
     /* 03/12: đáp án hình vẽ theo từng hướng chiếu đứng – AI so bài HS với đáp án */
     let dav = null;
     const davDraw = () => { const box = $('#davbox'); if (!box) return;
+      const slots = []; /* 04/12/2026: mỗi ô đáp án nhận tải tệp, chụp ảnh, kéo thả hoặc dán (Ctrl+V) */
       box.innerHTML = `<h3 style="margin:10px 0 4px">📐 Đáp án hình vẽ <span class="hint">– giúp AI chấm chính xác: AI so bài HS với đáp án đúng hướng em chọn</span></h3>
         ${veQs.map(q => { const l = (dav && dav[q.id]) || []; const n = a.DanhSachCau.indexOf(q.id) + 1;
           return `<div class="dav-q"><b>Câu ${n}</b>${l.length ? '' : '<div class="err" style="margin:4px 0">⚠️ Câu này <b>chưa có đáp án mẫu</b>: AI phải tự suy ra hình chiếu đúng nên dễ chấm sai (bài sai vẫn được điểm cao). Thầy/cô tải ảnh bản vẽ đúng vào ô bên dưới rồi bấm <b>🤖 AI chấm lại câu vẽ</b>.</div>'}<div class="dav-slots">${['bl', 'br'].map(h => { const x = l.find(y => y.huong === h);
-            return `<div class="dav-s${x ? ' has' : ''}"><div class="dav-h">${{ bl: '➜', br: '⬅' }[h]} ${HG_TXT[h]}</div>${x ? `<img data-davimg="${esc(x.anh)}" alt="Đáp án"><button type="button" class="dav-x" data-davx="${esc(q.id)}|${esc(x.anh)}" title="Bỏ đáp án">✕</button>` : `<label class="btn ghost sm">⬆ Tải ảnh đáp án<input type="file" accept="${FILE_ACCEPT}" hidden data-davup="${esc(q.id)}|${h}"></label>`}</div>`; }).join('')}</div></div>`; }).join('')}
+            return `<div class="dav-s${x ? ' has' : ''}"><div class="dav-h">${{ bl: '➜', br: '⬅' }[h]} ${HG_TXT[h]}</div>${x ? `<img data-davimg="${esc(x.anh)}" alt="Đáp án"><button type="button" class="dav-x" data-davx="${esc(q.id)}|${esc(x.anh)}" title="Bỏ đáp án">✕</button>` : (k => `${imgDrop('davd' + k, 'Gửi ảnh đáp án', 'Bấm để tải tệp · kéo thả · Ctrl+V', null)}${DEV.pc ? '' : `<label class="btn ghost sm" style="margin-top:6px">📷 Chụp ảnh<input type="file" accept="image/*" capture="environment" hidden data-davcam="${k}"></label>`}`)(slots.push([q.id, h]) - 1)}</div>`; }).join('')}</div></div>`; }).join('')}
         <p class="hint">Mẹo: mở bài một em vẽ đúng → bấm <b>⭐ Dùng bài này làm đáp án</b>. Đặt đáp án xong bấm <b>🤖 AI chấm lại câu vẽ</b>.</p>`;
       $$('[data-davimg]', box).forEach(async im => { try { const r = await api('gv_dapan_anh', { maBai, anh: im.dataset.davimg }); im.src = r.image; } catch (e) {} });
-      $$('[data-davup]', box).forEach(i => i.onchange = async e => { const f = e.target.files[0]; if (!f) return; const [id, h] = i.dataset.davup.split('|');
-        try { const c = await cropImg(await readAnyFile(f, 2000)); if (!c) return; dav = await api('gv_dapan_ve', { maBai, id, huong: h, image: c }); toast('Đã lưu đáp án'); davDraw(); } catch (err) { toast(err.message); } });
+      const davSave = async (k, v) => { if (!v) return; const [id, h] = slots[k], z = $('#davd' + k);
+        try { const c = await cropImg(v); if (!c) return; if (z) z.classList.add('loading'); dav = await api('gv_dapan_ve', { maBai, id, huong: h, image: c }); toast('Đã lưu đáp án'); davDraw(); }
+        catch (err) { if (z) z.classList.remove('loading'); toast(err.message); } };
+      slots.forEach((_, k) => bindImgDrop('davd' + k, v => davSave(k, v)));
+      $$('[data-davcam]', box).forEach(i => i.onchange = async e => { const f = e.target.files[0]; if (!f) return;
+        try { davSave(+i.dataset.davcam, await readAnyFile(f, 2000)); } catch (err) { toast(err.message || 'Không đọc được ảnh'); } });
       $$('[data-davx]', box).forEach(b => b.onclick = async () => { if (!confirm('Bỏ ảnh đáp án này?')) return; const [id, anh] = b.dataset.davx.split('|');
         try { dav = await api('gv_dapan_ve', { maBai, id, xoa: anh }); davDraw(); } catch (err) { toast(err.message); } });
     };
