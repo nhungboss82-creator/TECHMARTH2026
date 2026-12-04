@@ -4302,9 +4302,9 @@ route(/^\/baive\/(\w+)$/, async (params, maBV) => {
     const out = max && n >= max;
     setView(`<a href="#/">← Trang chủ</a><h1 class="bv-h1">${isTK ? '💡 ' : '✏️ '}${esc(t.TieuDe)}</h1>
       <div class="bv-steps">
-        <section class="card bv-st"><div class="bv-sh"><span class="lt-n done">1</span><b>Đề bài</b><span class="pill">${esc(isTK ? 'Thiết kế kĩ thuật' : t.LoaiTen)}</span>${t.HanNop ? `<span class="hint">hạn ${dt(t.HanNop)}</span>` : ''}</div>
-          <div class="bv-de">${needHg ? (t.CoAnhDe && !deSrc ? '<div class="hint">Đang tải ảnh đề…</div>' : hgHtml(deSrc || '', hg)) : t.CoAnhDe ? (deSrc ? `<img src="${deSrc}" alt="Ảnh đề bài" class="de-img">` : '<div class="hint">Đang tải ảnh đề…</div>') : ''}<div class="bv-de-t">${esc(t.DeBai)}</div></div></section>
-        <section class="card bv-st"><div class="bv-sh"><span class="lt-n ${n ? 'done' : ''}">2</span><b>Nộp bài làm</b><span class="bv-cnt${out ? ' out' : ''}">Đã nộp <b>${Math.min(n, max)}/${max}</b> lần</span></div>
+        <section class="card bv-st"><div class="bv-sh"><span class="lt-n done">1</span><b>Đề bài</b>${t.CoAnhDe ? '' : `<span class="pill">${esc(isTK ? 'Thiết kế kĩ thuật' : t.LoaiTen)}</span>`}${t.HanNop ? `<span class="hint">hạn ${dt(t.HanNop)}</span>` : ''}</div>
+          <div class="bv-de">${needHg ? (t.CoAnhDe && !deSrc ? '<div class="hint">Đang tải ảnh đề…</div>' : hgHtml(deSrc || '', hg)) : t.CoAnhDe ? (deSrc ? `<img src="${deSrc}" alt="Ảnh đề bài" class="de-img">` : '<div class="hint">Đang tải ảnh đề…</div>') : ''}${t.CoAnhDe ? '' : `<div class="bv-de-t">${esc(t.DeBai)}</div>`}</div></section>
+        <section class="card bv-st"><div class="bv-sh"><span class="lt-n ${n ? 'done' : ''}">2</span><b>Nộp bài làm</b><span class="bv-cnt${out ? ' out' : ''}">Số lần nộp: <b>${Math.min(n, max)}/${max}</b></span></div>
           ${t.lamLai && t.lamLai.ly_do && !late ? `<div class="redo-box">⚠️ <b>Bài chưa đạt yêu cầu${t.lamLai.con ? ' – em làm lại nhé.' : '.'}</b> ${esc(t.lamLai.ly_do || '')}</div>` : ''}
           ${late ? '<div class="hint">Đã hết hạn nộp.</div>' : out ? `<div class="hint">Em đã nộp đủ ${max}/${max} lần cho bài này.</div>` : `
           <div class="bv-pick">${DEV.pc ? '' : '<label class="btn">📷 Chụp ảnh<input id="cam" type="file" accept="image/*" capture="environment" hidden></label>'}
@@ -4590,7 +4590,8 @@ function drawPracticeTable(rows, showName) {
 
 /* 22/11/2026: tạo bài vẽ đơn giản – 3 loại bài; mỗi HS nộp tối đa 5 lần; thang 10 */
 const DRAW_MAIN = { hinhchieu: 'Hình chiếu vuông góc', trucdo: 'Hình chiếu trục đo', hinhcat: 'Hình cắt – mặt cắt', phoicanh: 'Hình chiếu phối cảnh' };
-const DRAW_LAN = 5;
+const DRAW_LAN = 2; /* 04/12/2026: mỗi HS nộp tối đa 2 lần */
+const DRAW_AI_DE = 'Vẽ theo hình đề bài. Chấm bằng cách đối chiếu bài làm của HS với ảnh đáp án của giáo viên: AI tự đọc và mô tả đáp án, so sánh từng chi tiết (hình dạng, vị trí hình chiếu, nét vẽ, kích thước), chỉ ra từng lỗi sai so với đáp án và cách sửa.';
 route(/^\/gv\/baive\/moi$/, async params => {
   if (!needGV()) return;
   setView('<div class="card empty">Đang tải…</div>');
@@ -4633,20 +4634,20 @@ route(/^\/gv\/baive\/moi$/, async params => {
     setView(`<a href="#/gv/baive">← Bài vẽ</a><h1 class="bv-h1">Giao bài vẽ <span class="pill">Khối 10</span></h1>${sc.html}<form class="card bv-form" id="f">
       <div class="bv-sh"><span class="lt-n">1</span><b>Chọn loại bài</b></div>
       <div class="tl-types">${Object.entries(types).map(([k, v]) => `<button type="button" class="${k === loai ? 'on' : ''}" data-lo="${k}">${v}</button>`).join('')}</div>
-      <div class="bv-sh"><span class="lt-n">2</span><b>Đề bài</b></div>
+      <div class="bv-sh"><span class="lt-n">2</span><b>Hình vẽ đề bài</b><span class="hint">HS chỉ thấy hình này</span></div>
       <input id="t" type="text" maxlength="120" value="${esc(keep.t || '')}" placeholder="Tên bài (không bắt buộc) – vd: Vẽ 3 hình chiếu của gối đỡ">
-      <textarea id="db" required placeholder="Nội dung yêu cầu của bài tập – vd: Cho vật thể như hình. Em hãy vẽ 3 hình chiếu vuông góc, tỉ lệ 1:1, ghi kích thước.">${esc(keep.db || '')}</textarea>
       <div class="bv-pick"><label class="btn ghost sm">📷 Chụp ảnh đề<input id="decam" type="file" accept="image/*" capture="environment" hidden></label><span class="hint">hoặc tải tệp / dán ảnh vào ô dưới</span></div>
-      ${imgDrop('dropde', 'Ảnh đề bài / vật thể (không bắt buộc)', 'Bấm để tải tệp ảnh · kéo thả · Ctrl+V', anhDe)}
+      ${imgDrop('dropde', 'Hình vẽ đề bài', 'Bấm để tải tệp ảnh · kéo thả · Ctrl+V', anhDe)}
+      <div class="bv-sh"><span class="lt-n">↳</span><b>Đáp án</b><span class="hint">HS không thấy · AI tự đọc đáp án để đối chiếu chấm</span></div>
+      ${imgDrop('dropmau', 'Hình vẽ đáp án', 'Bấm để tải tệp ảnh · kéo thả · Ctrl+V', anh)}
       ${hasPP() ? cauHtml() : ''}
-      <div class="bv-sh"><span class="lt-n">3</span><b>Giao cho lớp</b><span class="hint">HS chụp / tải bài làm lên · AI chấm · mỗi em nộp 2 lần (bài chưa đạt được nộp thêm 2 lần) · thang 10</span></div>
+      <div class="bv-sh"><span class="lt-n">3</span><b>Giao cho lớp</b><span class="hint">HS chụp / tải bài làm lên · AI đối chiếu đáp án để chấm · mỗi em nộp tối đa 2 lần · thang 10</span></div>
       ${cls.length ? `<div class="checks">${cls.map(c => `<label class="chk"><input type="checkbox" name="cl" value="${c.MaLop}" ${(keep.cl || []).includes(c.MaLop) ? 'checked' : ''}>${esc(c.TenLop)}</label>`).join('')}</div>`
         : `<div class="hint">${isAdmin && !sc.list.length ? 'Chọn trường ở phía trên để hiện các lớp.' : 'Trường chưa có lớp khối 10.'}</div>`}
-      <details class="bv-more"${keep.more ? ' open' : ''}><summary>Tùy chọn thêm: bảng chấm điểm, hạn nộp, đáp án mẫu</summary>
+      <details class="bv-more"${keep.more || loai === 'thietke' ? ' open' : ''}><summary>Tùy chọn thêm: ghi chú cho AI, bảng chấm điểm, hạn nộp</summary>
+        <label for="db">Ghi chú yêu cầu cho AI <span class="hint">(không bắt buộc – HS không thấy)</span></label><textarea id="db" placeholder="Để trống: AI tự đọc đáp án và đối chiếu.">${esc(keep.db || '')}</textarea>
         <label for="tc">Bảng chấm điểm (mỗi dòng: tiêu chí – số điểm; tự điền theo loại bài)</label><textarea id="tc" style="min-height:120px">${esc(tcVal)}</textarea>${hasPP() ? `<div class="hint">${keep.tcEdited ? 'Đang dùng bảng chấm thầy/cô tự sửa · <a href="#" id="tcauto">Tạo lại theo các câu</a>' : 'Tự tạo theo từng câu và mức điểm'}</div>` : ''}
-        <label for="dl">Hạn nộp</label><input id="dl" type="datetime-local" value="${keep.dl || ''}">
-        <label>Ảnh đáp án mẫu của GV <span class="hint">(đáp án đúng, vẽ tay hoặc vẽ máy – HS không xem được)</span></label>
-        ${imgDrop('dropmau', 'Tải hoặc dán ảnh đáp án mẫu', 'Bấm vào ô này rồi Ctrl+V để dán', anh)}</details>
+        <label for="dl">Hạn nộp</label><input id="dl" type="datetime-local" value="${keep.dl || ''}"></details>
       <div id="msg"></div><button class="btn block" id="go" style="margin-top:12px">Giao bài vẽ</button></form>`);
     const save = () => { keep.t = $('#t').value; keep.db = $('#db').value; keep.tc = $('#tc').value; keep.dl = $('#dl').value; keep.more = $('.bv-more').open; keep.cl = $$('input[name=cl]:checked').map(i => i.value);
       $$('[data-cyc]').forEach(x => { keep.cau[+x.dataset.cyc].yc = x.value; }); };
@@ -4666,12 +4667,15 @@ route(/^\/gv\/baive\/moi$/, async params => {
     $('#f').onsubmit = async e => {
       e.preventDefault();
       const classes = $$('input[name=cl]:checked').map(i => i.value);
-      if (!$('#db').value.trim()) { errBox($('#msg'), 'Hãy ghi nội dung yêu cầu của bài tập'); return; }
+      if (loai === 'thietke' && !$('#db').value.trim()) { errBox($('#msg'), 'Hãy ghi nội dung bài toán thiết kế'); return; }
+      if (loai !== 'thietke' && !anhDe) { errBox($('#msg'), 'Hãy tải hình vẽ đề bài'); return; }
+      if (loai !== 'thietke' && !anh) { errBox($('#msg'), 'Hãy tải hình vẽ đáp án để AI đối chiếu chấm'); return; }
       if (!classes.length) { errBox($('#msg'), 'Hãy chọn ít nhất một lớp khối 10'); return; }
       save();
       if (hasPP() && sumD() !== 10) { errBox($('#msg'), 'Tổng điểm các câu phải đúng 10 điểm (đang là ' + fmt(sumD()) + ')'); return; }
       if (hasPP() && keep.cau.length > 1 && keep.cau.some(c => !c.yc.trim())) { errBox($('#msg'), 'Hãy ghi yêu cầu cho từng câu'); return; }
-      const deBai = hasPP() ? $('#db').value.trim() + '\n\n' + genDe() : $('#db').value;
+      const dbTxt = $('#db').value.trim() || DRAW_AI_DE;
+      const deBai = hasPP() ? dbTxt + '\n\n' + genDe() : dbTxt;
       await busy($('#go'), async () => {
         try {
           const t = await api('create_drawing_task', { task: { title: $('#t').value.trim() || ('Bài vẽ ' + types[loai].toLowerCase()), classes, loai, deBai, tieuChi: $('#tc').value || DRAW_SAMPLE[loai],
