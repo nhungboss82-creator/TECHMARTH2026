@@ -2091,7 +2091,23 @@ function cn0312ChamVe_() {
       auth_(req);
       return Object.assign({}, old, { giong_lan_truoc: true, nhan_xet_chung: 'Bài lần này giống hệt bài lần trước (em chưa sửa) nên giữ nguyên kết quả. ' + String(old.nhan_xet_chung || '').replace(/^Bài lần này giống hệt[^.]*\.\s*/, '') });
     }
-    return pd(req);
+    /* 04/12/2026: HS tự luyện được AI chấm tối đa PD_MAX lần/ngày (mặc định 2) để khóa AI đủ lượt cho bài giao; GV không giới hạn */
+    const t = auth_(req);
+    if (t.r !== 'hs') return pd(req);
+    const pr = PropertiesService.getScriptProperties(), MAX = Number(pr.getProperty('PD_MAX')) || 2;
+    const day = Utilities.formatDate(new Date(), 'Asia/Ho_Chi_Minh', 'yyyyMMdd'), key = 'PD_' + day;
+    const lk = LockService.getScriptLock(); lk.waitLock(15000);
+    let used;
+    try {
+      const m0 = parse_(pr.getProperty(key)) || {}; used = Number(m0[t.u]) || 0;
+      if (used >= MAX) throw new Error('Hôm nay em đã dùng hết ' + MAX + ' lượt AI chấm bài tự luyện. Em xem lại nhận xét lần trước, sửa bài rồi ngày mai nộp lại nhé (bài thầy cô giao không bị giới hạn này).');
+      m0[t.u] = used + 1; pr.setProperty(key, JSON.stringify(m0));
+      Object.keys(pr.getProperties()).forEach(k => { if (/^PD_\d{8}$/.test(k) && k < key) pr.deleteProperty(k); });
+    } finally { lk.releaseLock(); }
+    let r;
+    try { r = pd(req); }
+    catch (e) { /* AI lỗi, quá tải → trả lại lượt */ lk.waitLock(15000); try { const m1 = parse_(pr.getProperty(key)) || {}; m1[t.u] = Math.max(0, (Number(m1[t.u]) || 1) - 1); pr.setProperty(key, JSON.stringify(m1)); } finally { lk.releaseLock(); } throw e; }
+    return Object.assign({}, r, { luot_con: Math.max(0, MAX - used - 1), luot_max: MAX });
   };
 
   /* ---------- 7. GV chấm lại câu vẽ của một bài giao ---------- */
