@@ -1948,6 +1948,9 @@ function cn0312ChamVe_() {
     l.pp = o && o._pp && typeof o._pp === 'object' ? String(o._pp[id] || '') : ''; return l; }; /* 04/12/2026: l.pp = phương pháp vẽ GV quy định */
   const chamCauVe_ = (q, raw, khoi, max, tok, dav) => {
     tok = tok || {}; dav = dav || [];
+    /* 05/12/2026: đáp án theo phương pháp lưu kèm câu hỏi: [Ảnh đáp án – goc1: …/file/d/ID/view] – dùng khi bài giao chưa có đáp án riêng */
+    const qda = []; String(q.DapAnDung || '').replace(/\[Ảnh đáp án – (\w+): [^\]]*?drive\.google\.com\/file\/d\/([\w-]{20,})[^\]]*\]/g, (m, p1, id) => { if (GV_PP_[p1]) qda.push({ huong: '', anh: id, pp: p1 }); return m; });
+    if (!dav.length && qda.length) { const keepPP = dav.pp; dav = qda; dav.pp = keepPP; }
     const anh = imgs_(raw).slice(0, 3), bai = String(raw || '').replace(RE, ' ').replace(TOK, ' ').trim().slice(0, 1500);
     /* 05/12/2026: mỗi phương pháp một bộ đáp án – HS chọn phương pháp nào thì so với đáp án của phương pháp đó */
     const de = plainText_(q.NoiDungCau);
@@ -1988,7 +1991,7 @@ function cn0312ChamVe_() {
     const deIds = driveIds_(q.NoiDungCau).concat(String(q.HinhAnh || '').trim() ? [String(q.HinhAnh).trim()] : []).filter((x, i, a) => a.indexOf(x) === i).slice(0, 2);
     deIds.forEach(id => { const p = pic_(id); if (p) parts.push({ text: 'HÌNH CỦA ĐỀ (vật thể cần vẽ):' }, p); });
     if (!deIds.length) extPics_(q.NoiDungCau).forEach(p => parts.push({ text: 'HÌNH CỦA ĐỀ (vật thể cần vẽ):' }, p));
-    driveIds_(String(q.DapAnDung || '') + ' ' + String(q.GiaiThich || '')).slice(0, 1).forEach(id => { const p = pic_(id); if (p) parts.push({ text: 'ẢNH ĐÁP ÁN MẪU của giáo viên (chỉ để đối chiếu, học sinh được chọn hướng chiếu đứng khác):' }, p); });
+    (qda.length ? [] : driveIds_(String(q.DapAnDung || '') + ' ' + String(q.GiaiThich || '')).slice(0, 1)).forEach(id => { const p = pic_(id); if (p) parts.push({ text: 'ẢNH ĐÁP ÁN MẪU của giáo viên (chỉ để đối chiếu, học sinh được chọn hướng chiếu đứng khác):' }, p); });
     const HL = { bl: 'đứng trước vật thể, nhìn từ trái sang phải (mặt quay về phía dưới-trái hình đề)', br: 'đứng trước vật thể, nhìn từ phải sang trái (mặt quay về phía dưới-phải hình đề)', tl: 'nhìn từ phía sau – trái', tr: 'nhìn từ phía sau – phải' };
     dav.forEach((d, i) => { const p = pic_(d.anh); if (p) parts.push({ text: 'ẢNH ĐÁP ÁN ĐÚNG số ' + (i + 1) + ' của giáo viên' + (d.pp && GV_PP_[d.pp] ? ' – ' + GV_PP_[d.pp][1] : '') + (d.huong && HL[d.huong] ? ' – hướng chiếu đứng: ' + HL[d.huong] : '') + ' (KHÔNG phải bài làm):' }, p); });
     let n = 0;
