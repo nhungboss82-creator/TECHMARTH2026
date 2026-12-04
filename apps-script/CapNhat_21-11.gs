@@ -2221,6 +2221,8 @@ function cn0312ChamVe_() {
     const d = Number(req.diem); if (!isFinite(d) || d < 0 || d > max) throw new Error('Điểm phải từ 0 đến ' + max);
     tl[id] = Object.assign({}, tl[id] || {}, { diem: r4_(d), max: max, gv: true, cho_cham: false, nhan_xet_gv: clean_(req.nhanXet, 600) });
     if (req.nhanXet) tl[id].nhan_xet = clean_(req.nhanXet, 600);
+    /* 04/12/2026: GV sửa danh sách lỗi của câu (bỏ lỗi AI ghi sai, sửa chữ, thêm lỗi) – HS thấy ngay */
+    if (Array.isArray(req.loi)) tl[id].loi_ve = req.loi.slice(0, 20).map(l => ({ anh: Number(l && l.anh) || 1, vi_tri: Array.isArray(l && l.vi_tri) && l.vi_tri.length === 4 ? l.vi_tri.map(k => Math.max(0, Math.min(1000, Math.round(Number(k) || 0)))) : [], mo_ta: clean_(l && l.mo_ta, 200) })).filter(l => l.mo_ta).map((l, i) => Object.assign(l, { so: i + 1 }));
     o._tl = tl;
     const ids = String(b.DanhSachCau || '').split(',').map(x => x.trim()).filter(Boolean), ansMap = answerMap_();
     CUR_PTS_ = Object.keys(P).length ? P : null;
