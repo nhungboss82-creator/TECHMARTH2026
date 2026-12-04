@@ -169,7 +169,7 @@ button{cursor:pointer}
 .fix.ok{background:var(--ok-soft);border-left-color:var(--ok);font-size:14px}
 .seebtn{display:inline-block;margin-top:4px;font-size:12px;font-weight:700;color:#9B1C20;text-decoration:underline}
 /* ---------- bảng đổi thông số nhanh trên bản vẽ ---------- */
-#quick{position:fixed;z-index:30;width:250px;background:var(--panel);border:1.5px solid var(--copper);border-radius:var(--r-m);box-shadow:0 14px 40px rgba(23,36,52,.28);padding:10px 12px 12px;font-size:13px}
+#quick{position:fixed;z-index:30;width:270px;max-height:calc(100vh - 16px);overflow:auto;background:var(--panel);border:1.5px solid var(--copper);border-radius:var(--r-m);box-shadow:0 14px 40px rgba(23,36,52,.28);padding:10px 12px 12px;font-size:13px}
 #quick h5{margin:0 24px 2px 0;font:700 17px/1.15 var(--f-label)}
 #quick .q{display:grid;grid-template-columns:1fr;gap:3px;margin-top:8px}
 #quick label{font-size:12px;font-weight:600;color:var(--ink-2)}
@@ -358,10 +358,12 @@ body.comparing .wrap{box-shadow:inset 0 0 0 3px #1F5FD1}
 @keyframes shake{0%,100%{transform:rotate(0)}25%{transform:rotate(-8deg)}75%{transform:rotate(8deg)}}
 .shake{animation:shake .15s infinite;transform-box:fill-box;transform-origin:50% 0}
 @keyframes blink{50%{opacity:.25}}
+.ledglow{animation:ledpulse 1.1s ease-in-out infinite;transform-box:fill-box;transform-origin:center}
+@keyframes ledpulse{0%,100%{opacity:.45;transform:scale(1)}50%{opacity:.12;transform:scale(1.35)}}
 .blink{animation:blink .6s infinite}
 @keyframes boom{0%{transform:scale(.6);opacity:1}100%{transform:scale(1.6);opacity:0}}
 .boom{animation:boom .7s ease-out infinite;transform-box:fill-box;transform-origin:center}
-@media (prefers-reduced-motion:reduce){.flow,.spin,.shake,.blink,.boom,#stepFloat,.attn,.step.cur{animation:none!important}}
+@media (prefers-reduced-motion:reduce){.flow,.spin,.shake,.blink,.boom,#stepFloat,.attn,.step.cur,.ledglow{animation:none!important}}
 @media (max-width:1700px){.coach{display:none}}@media (max-width:1440px){.step{font-size:14px}}
 @media (max-width:1280px){.brand-t{font-size:18px}.top{gap:10px;padding:10px 12px}.seg button{padding:7px 9px;font-size:15px}#stClass{width:56px}.ghost{padding:7px 9px}.lib{width:196px}.insp{width:300px}#stName{width:130px}.brand-s{display:none}.coach{font-size:12.5px}}
 @media (max-width:1050px){.steps .step span.t{display:none}.wirebar label{display:none}}
@@ -594,7 +596,8 @@ body.rp-min .rpToggle::after{content:" Nhiệm vụ";font:600 13px var(--f-label
 .dg2 .fanrot{transform-box:fill-box;transform-origin:center}
 .pw.swon .dg2 .fanrot{animation:fspin .9s linear infinite}
 @keyframes fspin{to{transform:rotate(360deg)}}
-.dg2 .pled{fill:#CBD5E1;stroke:#94A3B8;stroke-width:1.2;pointer-events:none}.pw .dg2 .pled{fill:#22C55E;stroke:#15803D;filter:drop-shadow(0 0 6px #22C55E)}
+.dg2 .pled{fill:#CBD5E1;stroke:#94A3B8;stroke-width:1.2;pointer-events:none}.pw .dg2 .pled{fill:#22C55E;stroke:#15803D;stroke-width:1.6;filter:drop-shadow(0 0 7px #22C55E) drop-shadow(0 0 3px #22C55E);animation:ledblink 1.1s ease-in-out infinite}
+@keyframes ledblink{50%{fill:#86EFAC;filter:drop-shadow(0 0 12px #22C55E)}}
 
 #learnBody.lb-dia{display:flex;flex-direction:column;overflow:hidden;padding:10px 18px 12px;gap:10px}
 .dtool{display:flex;align-items:center;gap:14px;flex-wrap:wrap;flex-shrink:0}
@@ -800,27 +803,141 @@ body.rp-min .rpToggle::after{content:" Nhiệm vụ";font:600 13px var(--f-label
   .dfig2{grid-template-columns:1fr}
   .dg2{height:auto;aspect-ratio:1000/780}
 }
+/* =====================================================================
+   TRANG 4 – vùng vẽ mạch rộng nhất: một thanh trên duy nhất, không có khung bên phải;
+   lỗi của mạch chỉ hiện khi HS bấm "Xem lỗi"; Nhiệm vụ và Điểm mở bằng hộp thoại
+   ===================================================================== */
+.top{flex-wrap:nowrap;gap:12px;padding:6px 14px}
+.top .seg{flex-shrink:1;min-width:0;overflow:hidden}
+.top .seg button{flex-shrink:1;min-width:0;overflow:hidden;text-overflow:ellipsis}
+.top .who{flex-shrink:1;min-width:0}.top .who .field{min-width:56px;flex-shrink:1}
+.top .ghost{flex-shrink:0}
+.top .pnav,.top .steps,.top .timer{flex-shrink:0}
+.top .step{padding:0 2px}
+.top .step:not(.cur) .t{display:none}
+.top .step.cur{padding:4px 12px 4px 4px}
+.top .step-arrow{width:12px;margin:0 2px}
+.top .timer{padding:4px 10px 4px 8px}
+.top .timer b{font-size:20px}
+.top .who{margin-left:auto}
+.top .ghost{padding:6px 10px;font-size:14px}
+/* nút trang: số + tên trang; màn hình hẹp dùng tên ngắn */
+.top .pnav button{padding:3px 13px 3px 3px;font-size:15.5px;gap:6px}
+.top .pnav button .pl{display:inline}
+.top .pnav button .ps{display:none}
+@media (max-width:2160px){.top .pnav button .pl{display:none}.top .pnav button .ps{display:inline}.top .pnav button{padding:3px 10px 3px 3px}}
+@media (max-width:1600px){.top .step.cur .t{display:none}.top .step.cur{padding:4px}}
+/* tên bài ở đầu thanh trên (trang 4) và trang 1–3 */
+.top .ttl{font:700 19px/1.1 var(--f-label);color:#1E3A8A;letter-spacing:.01em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:110px;flex-shrink:1}
+.top .who{flex-shrink:3}
+@media (max-width:1780px){#learn .ltop h2{display:block;font-size:22px}}
+@media (max-width:1180px){#learn .ltop h2{display:none}.top .ttl{display:none}}
+/* trang 1–3: thu gọn nút trang một chút để đủ chỗ cho tên bài */
+@media (max-width:1780px){#learn .pnav button{font-size:17px;padding:5px 14px 5px 5px}#learn .pnav button b{width:27px;height:27px;font-size:15px}#lName{width:200px}}
+@media (max-width:1400px){#learn .pnav button{font-size:15.5px;padding:4px 11px 4px 4px}#learn .pnav button b{width:24px;height:24px;font-size:14px}#lName{width:170px}#learn .ltop h2{font-size:20px}}
+@media (max-width:1180px){#learn .pnav button{font-size:14px;padding:4px 9px 4px 4px}#learn .pnav button b{width:22px;height:22px;font-size:13px}#lName{width:130px}}
+/* trang 4, màn hình vừa (1366–1600): gọn thêm để tên bài không bị cắt */
+#stName{min-width:96px}
+@media (max-width:1600px){.top .ttl{font-size:18px}.top .pnav button{font-size:14.5px}.top .step-arrow{width:8px;margin:0 2px}#btnTask .gl{display:none}#btnTask{padding:5px 8px;font-size:16px}}
+@media (max-width:1100px){.top .pnav button.on{display:inline-flex}}
+/* trang 1–3, màn hình hẹp: vẫn ghi tên ở mọi nút trang (không chỉ còn số) */
+@media (max-width:760px){#learn .pnav button:not(.on) span{display:inline}#learn .pnav button:not(.on){padding:3px 10px 3px 3px}}
+/* chọn Bài 8 / Thực hành: ở đầu kho thiết bị bên trái */
+.lib #lessonNav{display:grid;grid-template-columns:auto 1fr;gap:5px;margin:8px 8px 2px;padding:0}
+.lib #lessonNav button{white-space:normal;font-size:14px;line-height:1.15;padding:6px 9px;text-align:center;border-radius:9px}
+@media (max-width:2100px){.top .ghost:not(#btnTask) .gl{display:none}.top .ghost:not(#btnTask){padding:5px 8px;font-size:16px}}
+@media (max-width:1440px){#btnTask .gl{display:none}#btnTask{padding:5px 8px;font-size:16px}}
+@media (max-width:1900px){.top .timer .tl{display:none}}
+@media (max-width:1600px){.top .timer .tl{display:none}.top{gap:10px;padding:6px 10px}}
+@media (max-width:1440px){.top{gap:8px}.top .step-arrow{width:6px;margin:0 1px}.top .seg button{padding:6px 8px;font-size:14px}}
+/* khung lỗi nổi trên vùng vẽ – chỉ mở khi bấm Xem lỗi */
+.errpane{top:56px;right:10px;bottom:10px;width:min(380px,calc(100% - 120px));display:flex;flex-direction:column;overflow:hidden;z-index:12;border-left:4px solid var(--live)}
+.errpane[hidden]{display:none}
+.eph{flex-shrink:0;height:44px;display:flex;align-items:center;justify-content:space-between;gap:8px;padding:0 8px 0 14px;border-bottom:1px solid #EBC2C3;background:var(--bad-soft)}
+.eph b{font:700 19px/1 var(--f-label);color:#9B1C20;letter-spacing:.02em}
+.eph .x{border:0;background:none;font-size:26px;line-height:1;color:#9B1C20;padding:0 6px;border-radius:6px}
+.eph .x:hover{background:#fff}
+#errBody{flex:1;overflow-y:auto;padding:10px 12px 16px;font-size:13px;line-height:1.5}
+#errBody h4{margin:14px 0 6px;font:600 16px/1.1 var(--f-label)}
+#errBody>h4:first-child,#errBody>.box:first-child{margin-top:2px}
+#errBody details>summary{cursor:pointer;font:600 16px/1.1 var(--f-label);margin:14px 0 6px;color:var(--ink-2)}
+.errpane #diag{top:44px;border-left:0;box-shadow:none}
+/* nút trên thanh dưới */
+.act[hidden]{display:none!important}
+.act.axl{background:#fff;color:#9B1C20;border:1.5px solid #EBC2C3;padding:10px 14px;font-size:17px}
+.act.axl:hover{background:var(--bad-soft)}
+.act.axl.on{background:#9B1C20;color:#fff;border-color:#9B1C20}
+.act.axl .badge{display:inline-grid;place-items:center;min-width:22px;height:22px;padding:0 6px;border-radius:11px;background:var(--live);color:#fff;font:700 13px/1 var(--f-body)}
+.act.axl .badge:empty{display:none}
+.act.axl.on .badge{background:#fff;color:#9B1C20}
+.act.ascore{background:var(--ok-soft);color:#14613D;border:1.5px solid #A9D8BF;padding:10px 14px;font-size:17px}
+.act.ascore:hover{background:#D3EEDF}
+/* hộp thoại Nhiệm vụ / Điểm */
+.mbox.task{max-width:720px;padding-bottom:0}
+.mbox.task .mact{position:sticky;bottom:0;margin:12px -24px 0;padding:12px 24px 16px;background:linear-gradient(180deg,rgba(255,255,255,.92),#fff 30%);border-top:1px solid var(--rule)}
+.mbox h4{margin:16px 0 6px;font:600 17px/1.15 var(--f-label);color:var(--ink)}
+.mbox .btnread{background:#D42A2F;border-color:#D42A2F;color:#fff}
+.mbox .btnread:hover{background:#B91C1C;border-color:#B91C1C}
+.mbox .box,.mbox .req,.mbox .res{font-size:13.5px;line-height:1.55}
+.mbox .score{margin-top:0}
+.mbox details.logs>summary{cursor:pointer;font-weight:600;color:var(--ink-2);margin-top:14px}
+.mbox .logwrap{max-height:220px;overflow:auto;margin-top:6px}
+#quick .qinfo{margin-top:8px;font-size:12px;color:var(--ink-2);line-height:1.45}
+#quick .qinfo summary{cursor:pointer;font-weight:600;color:var(--copper)}
+#diag .dback{margin:0 0 8px;padding:4px 10px;font-size:12.5px}
+/* các nút thao tác: gọn ở góc phải dưới màn hình, nổi trên vùng vẽ (không còn thanh ngang dưới) */
+.rail{position:fixed;right:12px;bottom:12px;z-index:8;gap:6px;padding:5px;background:rgba(255,255,255,.96);border:1px solid var(--rule);border-radius:14px;box-shadow:var(--sh);max-width:calc(100vw - 240px);flex-wrap:nowrap}
+.rail .act,.rail .pbtn{font-size:16px;padding:7px 12px 7px 7px;gap:7px;border-radius:10px}
+.rail .num{width:22px;height:22px;font-size:13px}
+.rail .act.axl,.rail .act.ascore{padding:7px 11px}
+.rail .act.aclr{padding:7px 10px;font-size:16px}
+.rail .pill{font-size:12px;padding:5px 10px}
+.rail #banner{font-size:12.5px;padding:5px 12px}
+.rail .readout{margin-left:0;font-size:12.5px;padding:0 6px}
+.rail .readout b{font-size:15px}
+.zoombar{top:10px!important;bottom:auto!important}
+#cmpBar{bottom:74px}   /* thanh "Mạch mẫu" nằm trên cụm nút góc phải dưới, không che nút Đóng điện */
+.errpane{bottom:72px}
+#stepFloat{max-width:max(300px,calc(100% - 880px))!important}
+@media (max-width:1500px){#stepFloat small{display:none}.rail .act,.rail .pbtn{font-size:15px;padding:6px 10px 6px 6px}.rail .pill{display:none!important}#stepFloat{font-size:14px!important}}
+.mbox [data-act=learn]{background:#D42A2F;border-color:#D42A2F;color:#fff}
+.mbox [data-act=learn]:hover{background:#B91C1C;border-color:#B91C1C}
+
+/* bỏ hàng chọn "Bài 8 / Thực hành lắp mạch điện gia đình" ở đầu kho thiết bị */
+.lib #lessonNav{display:none!important}
+/* thanh trên: 3 nút có chữ, tô màu nổi để HS dễ thấy */
+.top .ghost#btnTask,.top .ghost#btnSample,.top .ghost#btnHelp{color:#fff;border:none;font:700 15px/1 var(--f-label);padding:8px 13px;border-radius:9px;box-shadow:0 2px 0 rgba(0,0,0,.18)}
+.top .ghost#btnTask{background:#EA580C}.top .ghost#btnTask:hover{background:#C2410C}
+.top .ghost#btnSample{background:#1F5FD1}.top .ghost#btnSample:hover{background:#1747A6}
+.top .ghost#btnHelp{background:#15803D}.top .ghost#btnHelp:hover{background:#166534}
+.top .ghost .gl{display:inline!important}
+/* đủ chỗ cho tên bài "Bài 8. Hệ thống điện gia đình", ô họ tên và 3 nút có chữ */
+.top .ttl{flex-shrink:1;min-width:140px}
+.top .who{flex-shrink:0}
+@media (max-width:2400px){.top .step.cur .t{display:none}.top .step.cur{padding:4px}#timer .tl{display:none}}
+@media (max-width:1800px){.top .ghost#btnTask,.top .ghost#btnSample,.top .ghost#btnHelp{font-size:14px;padding:7px 9px}#stName{width:118px}#stClass{width:52px}}
+@media (max-width:1880px){.top .ghost .ic{display:none}}
+@media (max-width:1600px){.top{gap:6px}.top .ttl{font-size:17px}.top .pnav button{font-size:14px;padding-left:7px;padding-right:9px}.top .step-arrow{width:6px;margin:0 1px}}
+@media (max-width:1440px){.top{gap:4px;padding-left:8px;padding-right:8px}.top .ttl{font-size:15.5px}.top .pnav button{font-size:13px;padding-left:5px;padding-right:7px}.top .pnav button b{width:20px;height:20px;font-size:12px}
+  .top .ghost#btnTask,.top .ghost#btnSample,.top .ghost#btnHelp{font-size:13px;padding:6px 7px}#timer{padding:4px 8px}#timer b{font-size:16px}#stName{width:98px}#stClass{width:44px}.top .step .n{width:22px;height:22px;font-size:12px}.top .step-arrow{display:none}#steps{gap:3px}}
 </style>
 </head>
 <body>
 <header class="top">
-  <div class="brand">
-    <svg width="36" height="36" viewBox="0 0 36 36" aria-hidden="true"><rect width="36" height="36" rx="9" fill="#172434"/><path d="M8 13h8M8 23h8" stroke="#D42A2F" stroke-width="2.6" stroke-linecap="round"/><path d="M8 23h8" stroke="#1F5FD1" stroke-width="2.6" stroke-linecap="round"/><circle cx="16" cy="13" r="2.2" fill="#fff"/><circle cx="16" cy="23" r="2.2" fill="#fff"/><path d="M16 13l9 -4" stroke="#fff" stroke-width="2.4" stroke-linecap="round"/><circle cx="27" cy="13" r="2.2" fill="none" stroke="#fff" stroke-width="1.6"/><path d="M16 23h12" stroke="#A35A1F" stroke-width="2.6" stroke-linecap="round"/></svg>
-    <div><div class="brand-t">Bài 8. Hệ thống điện gia đình</div><div class="brand-s">Công nghệ 12, Kết nối tri thức, Chương III</div></div>
-  </div>
-  <nav class="seg" id="lessonNav" aria-label="Chọn bài"></nav>
+  <div class="ttl" title="Bài 8. Hệ thống điện gia đình – Công nghệ 12, Kết nối tri thức">Bài 8. Hệ thống điện gia đình</div>
+  <nav class="pnav" id="pageNav" aria-label="Các trang của bài"><button data-pg="1" title="Trang 1 · Kí hiệu"><b>1</b><span class="pl">Kí hiệu</span><span class="ps">Kí hiệu</span></button><button data-pg="2" title="Trang 2 · Cấu trúc hệ thống"><b>2</b><span class="pl">Cấu trúc hệ thống</span><span class="ps">Cấu trúc</span></button><button data-pg="3" title="Trang 3 · Sơ đồ hệ thống điện"><b>3</b><span class="pl">Sơ đồ hệ thống điện</span><span class="ps">Sơ đồ</span></button><button data-pg="4" class="on" title="Trang 4 · Thực hành lắp mạch điện gia đình"><b>4</b><span class="pl">Thực hành lắp mạch điện gia đình</span><span class="ps">Thực hành lắp mạch</span></button></nav>
+  <ol class="steps" id="steps"></ol><div class="timer" id="timer" title="Thời gian thiết kế mạch – tính từ lúc chọn thiết bị đầu tiên"></div>
   <div class="who">
     <label class="sr" for="stName">Họ và tên học sinh</label><input class="field" id="stName" placeholder="Họ và tên">
     <label class="sr" for="stClass">Lớp</label><input class="field" id="stClass" placeholder="Lớp">
   </div>
-  <nav class="pnav" id="pageNav" aria-label="Các trang của bài"><button data-pg="1" title="Trang 1 · Kí hiệu"><b>1</b><span>Kí hiệu</span></button><button data-pg="2" title="Trang 2 · Cấu trúc hệ thống"><b>2</b><span>Cấu trúc hệ thống</span></button><button data-pg="3" title="Trang 3 · Sơ đồ hệ thống điện"><b>3</b><span>Sơ đồ hệ thống điện</span></button><button data-pg="4" class="on" title="Trang 4 · Thực hành lắp mạch điện gia đình"><b>4</b><span>Thực hành lắp mạch điện gia đình</span></button></nav>
-  <button class="ghost" id="btnSample" title="Xem mạch lắp đặt đúng để đối chiếu">📐 Mạch mẫu</button>
-  <button class="ghost" id="btnHelp">Hướng dẫn</button>
-  <button class="ghost" id="btnTeacher">Giáo viên</button>
+  <button class="ghost" id="btnTask" title="Đọc nhiệm vụ, cách chấm điểm, gợi ý"><span class="ic">📋</span><span class="gl"> Nhiệm vụ</span></button>
+  <button class="ghost" id="btnSample" title="Thư viện mạch mẫu để đối chiếu"><span class="ic">📐</span><span class="gl"> Mẫu</span></button>
+  <button class="ghost" id="btnHelp" title="Hướng dẫn sử dụng"><span class="ic">❓</span><span class="gl"> Hướng dẫn</span></button>
 </header>
-<div class="tracker"><ol class="steps" id="steps"></ol><div class="timer" id="timer" title="Thời gian thiết kế mạch – tính từ lúc chọn thiết bị đầu tiên"></div><p class="coach" id="coach"></p></div>
 <div class="main">
   <aside class="lib">
+    <nav class="seg" id="lessonNav" aria-label="Chọn bài"></nav>
     <div class="lib-h"><h2>Kho thiết bị</h2><span class="muted" id="devCount"></span></div>
     <label class="sr" for="search">Tìm thiết bị</label>
     <input class="search" id="search" placeholder="Tìm: aptomat, công tắc, đèn…">
@@ -829,7 +946,12 @@ body.rp-min .rpToggle::after{content:" Nhiệm vụ";font:600 13px var(--f-label
   <section class="stage">
     <div class="wrap" id="wrap"><svg id="svg" xmlns="http://www.w3.org/2000/svg"></svg></div>
     <div id="hint"></div>
-    <div id="cmpBar" hidden>📐 MẠCH MẪU: <span id="cmpName"></span><button id="btnMore" class="alt">Xem mạch khác</button><button id="btnBack">✕ Thoát, làm tiếp bài của em</button></div>
+    <aside class="float errpane" id="errPane" hidden aria-label="Lỗi của mạch">
+      <div class="eph"><b>🔍 Lỗi của mạch</b><button class="x" id="errX" title="Đóng khung lỗi" aria-label="Đóng khung lỗi">×</button></div>
+      <div id="errBody"></div>
+      <div id="diag" hidden></div>
+    </aside>
+    <div id="cmpBar" hidden>📐 MẠCH MẪU: <span id="cmpName"></span><button id="btnCmpChk" class="alt">📋 Điểm cần đối chiếu</button><button id="btnMore" class="alt">Xem mạch khác</button><button id="btnBack">✕ Thoát, làm tiếp bài của em</button></div>
     <div id="stepFloat" role="status" aria-live="polite" title="Bấm để thu gọn / mở rộng"></div>
     <div class="float dock" id="toolbar" role="toolbar" aria-label="Công cụ">
       <button class="tool on" data-tool="select" title="Lắp đặt: kéo thả, nối dây (phím V)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linejoin="round"><path d="M5 3l14 8-6 1.5L10 19z"/></svg>Lắp đặt</button>
@@ -865,26 +987,16 @@ body.rp-min .rpToggle::after{content:" Nhiệm vụ";font:600 13px var(--f-label
       <button id="zFit" title="Vừa khung (phím 0)">Vừa khung</button>
     </div>
   </section>
-  <aside class="insp">
-    <button class="rpToggle" id="rpToggle" title="Thu gọn / mở khung Nhiệm vụ" aria-label="Thu gọn khung Nhiệm vụ">»</button>
-    <div id="diag" hidden></div>
-    <div class="tabs" id="tabs">
-      <button data-tab="task" class="on">Nhiệm vụ</button>
-      <button data-tab="prop">Thuộc tính</button>
-      <button data-tab="safe">An toàn</button>
-      <button data-tab="score">Điểm</button>
-      <button data-tab="log">Nhật ký</button>
-    </div>
-    <div id="rp"></div>
-  </aside>
 </div>
 <footer class="rail">
   <button class="act a1" id="btnSafety"><span class="num">1</span>Kiểm tra an toàn</button>
   <span class="pill bad" id="safePill">Chưa kiểm tra</span>
+  <button class="act axl" id="btnErr" hidden title="Xem các lỗi phát hiện khi kiểm tra mạch">🔍 <span id="errLbl">Xem lỗi</span><span class="badge" id="errBadge"></span></button>
   <button class="pbtn on" id="btnPower"><span class="num">2</span>Đóng điện</button>
   <button class="act a3" id="btnGrade"><span class="num">3</span>Chấm điểm</button>
-  <button class="act aclr" id="btnClear2" title="Xoá toàn bộ mạch để lắp lại từ đầu">🧹 Xoá mạch</button>
-  <div id="banner">⚡ Đang có điện – không chạm dây. Sửa mạch: bấm Ngắt điện.</div>
+  <button class="act ascore" id="scorePill" hidden title="Xem lại kết quả chấm điểm"></button>
+  <button class="act aclr" id="btnClear2" title="Xoá toàn bộ mạch để lắp lại từ đầu">🧹 Xoá</button>
+  <div id="banner" title="Sửa mạch: bấm Ngắt điện">⚡ Đang có điện – không chạm dây</div>
   <div class="readout" id="readout"></div>
 </footer>
 <svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>
@@ -927,7 +1039,7 @@ let W = 1600, H = 1100;   // W co giãn theo tỉ lệ vùng lắp mạch để 
 const W0 = 1600; let SX = 1, noScale = false;
 function boardFor(key) {
   const wr = document.getElementById('wrap'); if (!wr || !wr.clientWidth) return;
-  const a = (wr.clientWidth - 96) / Math.max(200, wr.clientHeight - 96);
+  const a = (wr.clientWidth - 96) / Math.max(200, wr.clientHeight - 62);
   if ((key || state.lesson) === 'b8') { H = 680; W = Math.max(900, Math.min(2000, Math.round(H * a / 10) * 10)); SX = 1; return; }  // Bài 8: bảng nhỏ hơn → thiết bị hiện to, rõ
   H = 1100; W = Math.max(W0, Math.min(2800, Math.round(H * a / 10) * 10)); SX = W / W0;
 }
@@ -938,7 +1050,7 @@ const WCOL = { L: '#dc2626', N: '#2563eb', K: '#d97706', D: '#111827' };
 const WCOLN = { L: 'Đỏ (pha)', N: 'Xanh (trung tính)', K: 'Vàng (sau công tắc)', D: 'Đen' };
 const APPL = [
   { id: 'none', n: '(Không cắm)', P: 0 }, { id: 'sac', n: 'Sạc điện thoại 20 W', P: 20 },
-  { id: 'quat', n: 'Quạt bàn 50 W', P: 50 }, { id: 'tv', n: 'Ti vi 120 W', P: 120 },
+  { id: 'quat', n: 'Quạt bàn 50 W', P: 50, cos: 0.85 }, { id: 'tv', n: 'Ti vi 120 W', P: 120 },
   { id: 'noi', n: 'Nồi cơm điện 700 W', P: 700 }, { id: 'banla', n: 'Bàn là 1.000 W', P: 1000 },
   { id: 'am', n: 'Ấm siêu tốc 1.800 W', P: 1800 }, { id: 'bep1', n: 'Bếp từ đơn 2.000 W', P: 2000 },
   { id: 'bep2', n: 'Bếp từ đôi 3.500 W', P: 3500 }];
@@ -955,7 +1067,7 @@ const DEF = {
   apt1: { name: 'Aptomat 1 cực (1P)', group: 'Đóng cắt & bảo vệ', hot: 1, prefix: 'AT', kind: 'apt1', w: 34, h: 70,
     terms: [{ id: 'i', x: 0, y: -35, n: 'Đầu vào (phía nguồn)' }, { id: 'o', x: 0, y: 35, n: 'Đầu ra (phía tải)' }],
     params: [{ k: 'r', label: 'Dòng định mức', opts: ropts(APT_R), def: 10 }],
-    info: 'Tự động cắt mạch khi ngắn mạch hoặc quá tải. Aptomat 1 cực phải lắp trên DÂY PHA. Chọn: I_đm ≥ I tính toán.',
+    info: 'Tự động cắt mạch khi ngắn mạch hoặc quá tải. Aptomat 1 cực phải lắp trên DÂY PHA. Chọn: I_đm ≥ k·I (I: dòng trong dây; k = 2 thiết bị có động cơ, k = 1,2 không có động cơ).',
     draw: (d, s) => { const st = d.st, on = st.closed && !st.tripped; return `
       <rect x="-17" y="-33" width="34" height="66" rx="4" fill="#fff" ${B}/>
       <rect x="-12" y="-27" width="24" height="9" rx="2" fill="#e2e8f0"/>
@@ -967,7 +1079,7 @@ const DEF = {
   apt2: { name: 'Aptomat 2 cực (2P)', group: 'Đóng cắt & bảo vệ', hot: 1, prefix: 'AT', kind: 'apt2', w: 56, h: 70,
     terms: [{ id: 'li', x: -12, y: -35, n: 'Vào – pha L' }, { id: 'ni', x: 12, y: -35, n: 'Vào – trung tính N' }, { id: 'lo', x: -12, y: 35, n: 'Ra – pha L' }, { id: 'no', x: 12, y: 35, n: 'Ra – trung tính N' }],
     params: [{ k: 'r', label: 'Dòng định mức', opts: ropts(APT_R), def: 32 }],
-    info: 'Cắt đồng thời cả dây pha và dây trung tính – thường dùng làm aptomat tổng. Chọn: I_đm ≥ I tổng tính toán.',
+    info: 'Cắt đồng thời cả dây pha và dây trung tính – thường dùng làm aptomat tổng. Chọn: I_đm ≥ k·I (I: dòng trong dây; k = 2 thiết bị có động cơ, k = 1,2 không có động cơ).',
     draw: (d, s) => { const st = d.st, on = st.closed && !st.tripped; return `
       <rect x="-28" y="-33" width="56" height="66" rx="4" fill="#fff" ${B}/>
       <text x="-12" y="-24" class="tx" font-size="7" fill="#dc2626">L</text><text x="12" y="-24" class="tx" font-size="7" fill="#2563eb">N</text>
@@ -1049,17 +1161,17 @@ const DEF = {
       <rect x="-14" y="-5" width="28" height="10" fill="#fff" stroke="#0f172a"/>
       ${d.st.blown ? '<path d="M-14 0 Q-8 -4 -3 -1 M14 0 Q8 4 3 1" stroke="#dc2626" stroke-width="1.8" fill="none"/><text y="-14" class="tx" font-size="6.5" fill="#dc2626">ĐỨT CHÌ</text>' : '<line x1="-14" y1="0" x2="14" y2="0" stroke="#0f172a" stroke-width="1.6"/>'}
       ${heatBar(d.st.heat, 15)}` },
-  quat: { name: 'Quạt trần', group: 'Tải tiêu thụ', prefix: 'Q', kind: 'load', w: 60, h: 44,
+  quat: { name: 'Quạt trần', group: 'Tải tiêu thụ', prefix: 'Q', kind: 'load', w: 60, h: 44, cos: 0.85,
     terms: [{ id: 'a', x: -30, y: 0, n: 'Cực 1' }, { id: 'b', x: 30, y: 0, n: 'Cực 2' }],
     params: [{ k: 'P', label: 'Công suất', opts: [{ v: 75, t: '75 W' }, { v: 100, t: '100 W' }], def: 75 }],
-    info: 'Động cơ điện. Điều khiển bằng công tắc/hộp số trên dây pha.',
+    info: 'Động cơ điện (có động cơ: cosφ = 0,85; hệ số an toàn chọn aptomat k = 2). Điều khiển bằng công tắc/hộp số trên dây pha.',
     draw: (d, s) => { const on = s && s.frac > .3; return `<line x1="-30" y1="0" x2="-17" y2="0" stroke="#0f172a" stroke-width="2"/><line x1="17" y1="0" x2="30" y2="0" stroke="#0f172a" stroke-width="2"/>
       <circle r="17" fill="${on ? '#ecfeff' : '#fff'}" stroke="#0f172a" stroke-width="1.6"/>
       <g class="${on ? 'spin' : ''}"><path d="M0 0 L-4 -15 L4 -15Z M0 0 L13 7 L9 13Z M0 0 L-9 13 L-13 7Z" fill="${on ? '#38bdf8' : '#94a3b8'}"/><circle r="3" fill="#0f172a"/></g>`; } },
-  dieuhoa: { name: 'Điều hoà nhiệt độ', group: 'Tải tiêu thụ', prefix: 'ĐH', kind: 'load', w: 90, h: 40,
+  dieuhoa: { name: 'Điều hoà nhiệt độ', group: 'Tải tiêu thụ', prefix: 'ĐH', kind: 'load', w: 90, h: 40, cos: 0.85,
     terms: [{ id: 'a', x: -45, y: 0, n: 'Cực L' }, { id: 'b', x: 45, y: 0, n: 'Cực N' }],
     params: [{ k: 'P', label: 'Loại', opts: [{ v: 800, t: '9.000 BTU – 800 W' }, { v: 1100, t: '12.000 BTU – 1.100 W' }, { v: 1800, t: '18.000 BTU – 1.800 W' }], def: 1100 }],
-    info: 'Tải công suất lớn → nên có aptomat riêng (SGK Bài 9).',
+    info: 'Tải công suất lớn, có động cơ (cosφ = 0,85; hệ số an toàn chọn aptomat k = 2) → nên có aptomat riêng (SGK Bài 9).',
     draw: (d, s) => { const on = s && s.frac > .3; return `<line x1="-45" y1="0" x2="-34" y2="0" stroke="#0f172a" stroke-width="2"/><line x1="34" y1="0" x2="45" y2="0" stroke="#0f172a" stroke-width="2"/>
       <rect x="-34" y="-15" width="68" height="30" rx="6" fill="${on ? '#e0f2fe' : '#fff'}" ${B}/>
       <line x1="-26" y1="6" x2="26" y2="6" stroke="#64748b"/><line x1="-26" y1="10" x2="26" y2="10" stroke="#64748b"/>
@@ -1139,7 +1251,9 @@ const ctLabels = (yT, yS, dark) => `<path d="M-33 ${yT + 2} v-3 h30 v3 M3 ${yT +
   <text x="-27" y="${yS}" class="tx" font-size="5.5" fill="#dc2626">vào</text><text x="-9" y="${yS}" class="tx" font-size="5.5" fill="#dc2626">ra</text>
   <text x="9" y="${yS}" class="tx" font-size="5.5" fill="#2563eb">vào</text><text x="27" y="${yS}" class="tx" font-size="5.5" fill="#2563eb">ra</text>`;
 const GROUP_ORDER = ['Đóng cắt & bảo vệ', 'Lấy điện', 'Tải tiêu thụ', 'Dây & phụ kiện', 'Đo lường'];
-const pled = (x, y, r, on) => on ? `<circle cx="${x}" cy="${y}" r="${r * 2.4}" fill="#22c55e" opacity=".3"/><circle cx="${x}" cy="${y}" r="${r}" fill="#22c55e" stroke="#15803d" stroke-width=".6"/>` : `<circle cx="${x}" cy="${y}" r="${r}" fill="#cbd5e1" stroke="#94a3b8" stroke-width=".6"/>`;   // đèn báo nguồn: xanh = có điện
+const pled = (x, y, r, on) => { const R = r * 1.35; return on   // đèn báo nguồn: sáng xanh + quầng nhấp nháy khi thiết bị có điện
+  ? `<circle cx="${x}" cy="${y}" r="${R * 2.4}" fill="#22c55e" opacity=".35" class="ledglow"/><circle cx="${x}" cy="${y}" r="${R}" fill="#22c55e" stroke="#15803d" stroke-width="1"/><circle cx="${x - R * .32}" cy="${y - R * .32}" r="${R * .38}" fill="#fff" opacity=".85"/>`
+  : `<circle cx="${x}" cy="${y}" r="${R}" fill="#cbd5e1" stroke="#94a3b8" stroke-width=".8"/>`; };
 const CAT_ORDER = ['apt1', 'apt2', 'sw2', 'sw3', 'outlet', 'den', 'binhnl', 'congto', 'fuse', 'quat', 'dieuhoa', 'dentuyp', 'bep', 'sw4', 'pir', 'push', 'chuong', 'knife'];
 function heatBar(h, y = -40) { if (!h || h < .02) return ''; return `<rect x="-14" y="${y}" width="28" height="4" rx="2" fill="#e2e8f0"/><rect x="-14" y="${y}" width="${28 * Math.min(1, h)}" height="4" rx="2" fill="${h > .7 ? '#dc2626' : '#f59e0b'}"/>`; }
 const KIND = t => DEF[t].kind;
@@ -1307,11 +1421,13 @@ const loadP = d => KIND(d.type) === 'load' ? d.p.P : 0;
    ===================================================================== */
 const LESSONS = {
   b8: { tab: 'Bài 8', title: 'Bài 8. Hệ thống điện trong gia đình', pages: 'SGK tr. 39–42',
-    zones: [{ id: 'luoi', n: 'TỦ ĐIỆN NGOÀI TRỜI (lắp sẵn 🔒)', x: 20, y: 40, w: 460, h: 240, c: '#fed7aa' }],
-    fixed: [{ type: 'congto', x: 270, y: 170, p: { r: 40 } }, { type: 'apt2', x: 420, y: 180, p: { r: 20 } }],
+    // tủ điện ngoài trời nhỏ gọn: chỉ khoanh công tơ + aptomat (lưới điện nằm ngoài tủ); tiêu đề 1 dòng cỡ chữ vừa đọc (fs)
+    zones: [{ id: 'luoi', n: 'TỦ ĐIỆN NGOÀI TRỜI (lắp sẵn 🔒)', x: 150, y: 16, w: 268, h: 182, c: '#fed7aa', fs: 14 }],
+    src: { x: 70, y: 120, scale: 1.15 }, fixedScale: 1,
+    fixed: [{ type: 'congto', x: 210, y: 110, p: { r: 40 } }, { type: 'apt2', x: 320, y: 120, p: { r: 20 } }],
     // dây nối sẵn: [thiết bị a, cực, thiết bị b, cực, màu, tiết diện, đường đi] – 0 = nguồn, 1.. = thiết bị cố định
-    fixedW: [[0, 'L', 1, 't1', 'L', 6, [[185, 149], [185, 250], [232, 250]]], [0, 'N', 1, 't3', 'N', 6, [[175, 191], [175, 262], [283, 262]]],
-      [1, 't2', 2, 'li', 'L', 6, [[257, 242], [350, 242], [350, 100], [403, 100]]], [1, 't4', 2, 'ni', 'N', 6, [[308, 236], [338, 236], [338, 88], [437, 88]]]],
+    fixedW: [[0, 'L', 1, 't1', 'L', 6, [[140, 102.75], [140, 176], [183, 176]]], [0, 'N', 1, 't3', 'N', 6, [[130, 137.25], [130, 186], [219, 186]]],
+      [1, 't2', 2, 'li', 'L', 6, [[201, 166], [279, 166], [279, 72], [308, 72]]], [1, 't4', 2, 'ni', 'N', 6, [[237, 159], [268, 159], [268, 62], [332, 62]]]],
     task: `<b>Nhiệm vụ:</b> Thiết kế và lắp đặt hệ thống điện cho ngôi nhà của em: <b>1 phòng, 2 phòng hay nhiều phòng tuỳ em chọn</b>. <b>Lưới điện 220 V</b> đã được nối sẵn tới <b>tủ điện ngoài trời</b> gồm <b>công tơ điện</b> và <b>aptomat 2 cực</b> (🔒 cố định). Em lắp tiếp từ <b>cực ra của aptomat 2 cực</b> trở đi.<br><br>
       Hệ thống phải theo đúng <b>cấu trúc chung</b>: <b>Lưới điện → Công tơ → Aptomat tổng → Aptomat nhánh → Công tắc, ổ cắm → Tải tiêu thụ</b>.<br><br>
       <b>Chọn đúng thiết bị, lắp đúng mạch, không thừa thiết bị, mạch hoạt động tốt là đạt 10 điểm.</b><br>Chia điện cho nhiều nhánh bằng <b>mối nối rẽ nhánh</b> (chấm đen): thả đầu dây lên một dây khác, hoặc bấm đúp lên dây để kéo nhánh mới.`,
@@ -1368,23 +1484,24 @@ function addWire(a, b, color, size, pts = []) { const w = { id: gid('w'), a, b, 
    ===================================================================== */
 function effSt(d, opt) { const o = opt.sw && opt.sw[d.id]; return o ? Object.assign({}, d.st, o) : d.st; }
 function devEls(d, opt) {
+  const rc = opt.design ? 1e-4 : R_C;   // khi tính dòng tính toán theo SGK: coi dây, tiếp điểm không có điện trở
   const st = effSt(d, opt), E = [], open = opt.open && opt.open.has(d.id), sup = opt.superpose, hl = opt.healthy;
   switch (KIND(d.type)) {
-    case 'meter': E.push(['t1', 't2', R_C], ['t3', 't4', R_C]); break;
-    case 'apt1': if (!open && (sup || hl || (st.closed && !st.tripped))) E.push(['i', 'o', R_C]); break;
-    case 'apt2': if (!open && (sup || hl || (st.closed && !st.tripped))) E.push(['li', 'lo', R_C], ['ni', 'no', R_C]); break;
-    case 'knife': if (!open && (sup || hl || st.closed)) E.push(['li', 'lo', R_C], ['ni', 'no', R_C]); break;
-    case 'fuse': if (!open && (sup || hl || !st.blown)) E.push(['a', 'b', R_C]); break;
-    case 'sw2': if (!open && (sup || st.closed)) E.push(['a', 'b', R_C]); break;
-    case 'push': if (!open && (sup || st.pressed)) E.push(['a', 'b', R_C]); break;
-    case 'sw3': if (open) break; if (sup) E.push(['c', 'x1', R_C], ['c', 'x2', R_C]); else E.push(['c', st.pos ? 'x2' : 'x1', R_C]); break;
+    case 'meter': E.push(['t1', 't2', rc], ['t3', 't4', rc]); break;
+    case 'apt1': if (!open && (sup || hl || (st.closed && !st.tripped))) E.push(['i', 'o', rc]); break;
+    case 'apt2': if (!open && (sup || hl || (st.closed && !st.tripped))) E.push(['li', 'lo', rc], ['ni', 'no', rc]); break;
+    case 'knife': if (!open && (sup || hl || st.closed)) E.push(['li', 'lo', rc], ['ni', 'no', rc]); break;
+    case 'fuse': if (!open && (sup || hl || !st.blown)) E.push(['a', 'b', rc]); break;
+    case 'sw2': if (!open && (sup || st.closed)) E.push(['a', 'b', rc]); break;
+    case 'push': if (!open && (sup || st.pressed)) E.push(['a', 'b', rc]); break;
+    case 'sw3': if (open) break; if (sup) E.push(['c', 'x1', rc], ['c', 'x2', rc]); else E.push(['c', st.pos ? 'x2' : 'x1', rc]); break;
     case 'sw4': if (open) break;
-      if (sup) E.push(['a1', 'b1', R_C], ['a2', 'b2', R_C], ['a1', 'b2', R_C], ['a2', 'b1', R_C]);
-      else if (st.pos) E.push(['a1', 'b2', R_C], ['a2', 'b1', R_C]); else E.push(['a1', 'b1', R_C], ['a2', 'b2', R_C]); break;
-    case 'pir': if (!opt.noLoads) E.push(['l', 'n', U * U / 1, 'load']); if (!open && (sup || st.active)) E.push(['l', 'o', R_C]); break;
-    case 'outlet': { const P = opt.design ? (d.p.designP || 0) : (APPL.find(a => a.id === st.plug) || { P: 0 }).P; if (!opt.noLoads && P > 0) E.push(['l', 'n', U * U / P, 'load']); break; }
-    case 'load': if (!opt.noLoads) E.push(['a', 'b', U * U / d.p.P, 'load']); break;
-    case 'bus': for (let i = 0; i < 5; i++) E.push(['p' + i, 'p' + (i + 1), R_C]); break;
+      if (sup) E.push(['a1', 'b1', rc], ['a2', 'b2', rc], ['a1', 'b2', rc], ['a2', 'b1', rc]);
+      else if (st.pos) E.push(['a1', 'b2', rc], ['a2', 'b1', rc]); else E.push(['a1', 'b1', rc], ['a2', 'b2', rc]); break;
+    case 'pir': if (!opt.noLoads) E.push(['l', 'n', U * U / 1, 'load']); if (!open && (sup || st.active)) E.push(['l', 'o', rc]); break;
+    case 'outlet': { const ap = APPL.find(a => a.id === st.plug) || { P: 0 }; const P = opt.design ? (d.p.designP || 0) : ap.P, cs = opt.design ? 1 : (ap.cos || 1); if (!opt.noLoads && P > 0) E.push(['l', 'n', U * U * cs / P, 'load']); break; }   // I = P/(U·cosφ)
+    case 'load': if (!opt.noLoads) E.push(['a', 'b', U * U * cosOf(d) / d.p.P, 'load']); break;   // I = P/(U·cosφ) – SGK Bài 9
+    case 'bus': for (let i = 0; i < 5; i++) E.push(['p' + i, 'p' + (i + 1), rc]); break;
   }
   return E;
 }
@@ -1393,7 +1510,7 @@ function buildNet(opt = {}) {
   const node = k => { let i = idx.get(k); if (i === undefined) { i = keys.length; idx.set(k, i); keys.push(k); } return i; };
   state.devices.forEach(d => DEF[d.type].terms.forEach(t => node(d.id + ':' + t.id)));
   const els = [];
-  state.wires.forEach(w => { if (!w.burnt) els.push({ a: node(tkey(w.a)), b: node(tkey(w.b)), R: R_W, w: w.id }); });
+  state.wires.forEach(w => { if (!w.burnt) els.push({ a: node(tkey(w.a)), b: node(tkey(w.b)), R: opt.design ? 1e-4 : R_W, w: w.id }); });
   state.devices.forEach(d => { if (opt.wiresOnly && KIND(d.type) !== 'bus') return; devEls(d, opt).forEach(e => els.push({ a: node(d.id + ':' + e[0]), b: node(d.id + ':' + e[1]), R: e[2], d: d.id, load: e[3] === 'load' })); });
   return { idx, keys, els };
 }
@@ -1444,7 +1561,18 @@ function loadFrac(res, d) {
   if (k === 'outlet') return ((Vt(res, d, 'l') - Vt(res, d, 'n')) / U) ** 2;
   return 0;
 }
-function totalP(res) { let P = 0; res.net.els.forEach(e => { if (e.load) P += e.I * e.I * e.R; }); return P; }
+function totalP(res) { let P = 0; state.devices.forEach(d => { if (!isLoadish(d)) return; P += loadFrac(res, d) * (KIND(d.type) === 'load' ? d.p.P : (APPL.find(a => a.id === d.st.plug) || { P: 0 }).P); }); return P; }   // công suất tác dụng (W)
+const cosOf = d => DEF[d.type].cos || 1;   // hệ số công suất: có động cơ cosφ = 0,85; không có động cơ cosφ = 1
+/* Hệ số an toàn chọn aptomat (theo GV): k = 2 với thiết bị có động cơ, k = 1,2 với thiết bị không có động cơ (ổ cắm tính như không có động cơ).
+   Dòng định mức aptomat I_đm ≥ k·I, I là dòng trong dây dẫn aptomat bảo vệ; aptomat cấp cho nhiều tải: k·I = Σ kᵢ·Iᵢ. */
+const K_MOTOR = 2, K_PLAIN = 1.2;
+const kOf = d => KIND(d.type) === 'load' && cosOf(d) < 1 ? K_MOTOR : K_PLAIN;
+const designI = d => KIND(d.type) === 'load' ? d.p.P / (U * cosOf(d)) : (d.p.designP || 0) / U;   // dòng tính toán của 1 tải
+function protNeed(pd, p) {   // dòng cần thiết để chọn aptomat/cầu chì p: Σ kᵢ·Iᵢ của các tải phía sau
+  const ids = [...((pd && pd.map[p.id]) || [])].filter(id => dev(id));
+  let I = 0, kI = 0; ids.forEach(id => { const d = dev(id), i = designI(d); I += i; kI += kOf(d) * i; });
+  return { ids, I, kI };
+}
 function makeUF(n) { const p = new Int32Array(n); for (let i = 0; i < n; i++) p[i] = i; const f = i => { while (p[i] !== i) { p[i] = p[p[i]]; i = p[i]; } return i; }; return { f, u: (a, b) => { a = f(a); b = f(b); if (a !== b) p[a] = b; } }; }
 function zeroGraph(opt = {}) {
   const net = buildNet(Object.assign({}, opt, { noLoads: true })); const uf = makeUF(net.keys.length);
@@ -1493,6 +1621,8 @@ function runSafety() {
   if (!src) { add('err', 'Chưa có nguồn điện.'); return finish(R); }
   const L = src.id + ':L', N = src.id + ':N';
   if (!wireCount(L) || !wireCount(N)) { add('err', 'Chưa nối dây pha L và dây trung tính N từ lưới điện vào mạch.', [src.id]); return finish(R); }
+  { const bw = state.wires.filter(w => w.burnt);   // dây đã cháy đứt do quá tải: mạch hở ở đó → các kiểm tra khác sẽ báo nhầm là lắp sai, nên dừng ở đây
+    if (bw.length) { add('err', `Có ${bw.length} dây đã CHÁY ĐỨT do quá tải (dây nét đứt có vết cháy, ghi “✂ đứt” màu đỏ) – mạch bị hở nên thiết bị không chạy, không phải do lắp sai. Ngắt điện, bấm vào từng dây cháy và chọn tiết diện lớn hơn (S ≥ I / J, J = ${J} A/mm²) để thay dây mới.`, bw.map(w => w.id), 'burnt'); return finish(R); } }
   // A. Ngắn mạch ở mọi tổ hợp công tắc
   let shortFound = false;
   const sup = zeroGraph({ superpose: true });
@@ -1544,23 +1674,28 @@ function runSafety() {
   if (!shortFound) {
     const pd = protDownstream();
     if (pd) {
-      const base = pd.base; let ratingErr = 0; const RL = state.lesson === 'b8' ? 'info' : 'warn'; const addP = (msg, ids, tag, diag) => add(RL, RL === 'info' ? msg + ' (Bài 8 chưa tính thông số – không trừ điểm, sẽ học ở Bài 9.)' : msg, ids, tag, diag);
+      const base = pd.base; let ratingErr = 0; const noParam = state.lesson === 'b8', RL = 'warn'; const addP = (msg, ids, tag, diag) => { if (!noParam) add(RL, msg, ids, tag, diag); };   // Bài 8: vẽ đúng mạch là đạt, không xét thông số
       state.devices.forEach(d => {
         const k = KIND(d.type); const I = devI(base, d); const r = rating(d); if (!r || I < 1e-3) return;
-        if ((k === 'apt1' || k === 'apt2' || k === 'fuse') && I > r + 1e-6) { ratingErr++; addP(`${d.label} ${r} A nhỏ hơn dòng điện tính toán ${vn(I, 2)} A → sẽ nhảy/đứt khi dùng đủ tải. Chọn loại có I_đm ≥ ${vn(I, 2)} A.`, [d.id], 'rating', paramDiag(d, 'r', pickOpt(d, I), `Dòng tính toán qua ${d.label} là ${vn(I, 2)} A.`)); }
-        else if ((k === 'apt1' || k === 'apt2') && !d.fixed && r > 2.5 * I && r > 10) addP(`${d.label} ${r} A quá lớn so với dòng tính toán ${vn(I, 2)} A → bảo vệ kém nhạy, dây có thể quá tải mà aptomat chưa cắt.`, [d.id], 'rating', paramDiag(d, 'r', pickOpt(d, I), `Dòng tính toán qua ${d.label} là ${vn(I, 2)} A.`));
+        if (k === 'apt1' || k === 'apt2' || k === 'fuse') {
+          const nd = protNeed(pd, d); const kI = nd.kI > 1e-3 ? nd.kI : I;   // I_đm ≥ k·I (I: dòng trong dây aptomat bảo vệ)
+          const okR = APT_R.filter(v => v >= kI - 1e-9), kTxt = nd.ids.length && nd.ids.every(id => kOf(dev(id)) === kOf(dev(nd.ids[0]))) ? `${vn(kOf(dev(nd.ids[0])), 1)} × ${vn(nd.I, 2)}` : 'Σ kᵢ·Iᵢ';
+          const why = `Dòng trong dây ${d.label} bảo vệ I = ${vn(nd.I || I, 2)} A; hệ số an toàn k = 2 (có động cơ), 1,2 (không có động cơ) → I_đm ≥ k·I = ${kTxt} = ${vn(kI, 2)} A.`;
+          if (kI > r + 1e-6) { ratingErr++; addP(`${d.label} ${r} A nhỏ hơn dòng cần chọn k·I = ${kTxt} = ${vn(kI, 2)} A (hệ số an toàn k = 2 với thiết bị có động cơ, k = 1,2 với thiết bị không có động cơ) → sẽ nhảy/đứt khi dùng đủ tải. Chọn loại có I_đm ≥ ${vn(kI, 2)} A.`, [d.id], 'rating', paramDiag(d, 'r', pickOpt(d, kI), why)); }
+          else if (k !== 'fuse' && (!d.fixed || d.editable) && okR.length && r > (okR[1] || okR[0]) && r > 10) addP(`${d.label} ${r} A quá lớn so với dòng cần chọn k·I = ${vn(kI, 2)} A → bảo vệ kém nhạy, quá tải mà aptomat chưa cắt. Nên chọn ${okR[0]} A.`, [d.id], 'rating', paramDiag(d, 'r', okR[0], why));
+        }
         if (['sw2', 'sw3', 'sw4', 'push', 'pir', 'outlet', 'knife', 'meter'].includes(k) && I > r + 1e-6) { ratingErr++; addP(`${d.label} (${DEF[d.type].name}) định mức ${k === 'meter' ? 'tối đa ' + r : r} A nhưng dòng tính toán là ${vn(I, 2)} A → quá tải, nóng chảy tiếp điểm.`, [d.id], 'rating', paramDiag(d, 'r', pickOpt(d, I), `Dòng tính toán qua ${d.label} là ${vn(I, 2)} A.`)); }
       });
       let wErr = 0, wWarn = 0;
       state.wires.forEach(w => {
         if (w.burnt) return; const I = wireI(base, w), cap = w.size * J;
         if (I > cap + 1e-6) { wErr++; addP(`Dây ${vn(w.size, 2)} mm² chỉ chịu ${vn(cap)} A (S × J) nhưng phải dẫn ${vn(I, 2)} A → dây quá nhiệt, cháy vỏ. Cần S ≥ ${vn(I / J, 2)} mm².`, [w.id], 'wire', wireDiag(w, stdS(I / J), `Dây phải dẫn ${vn(I, 2)} A → cần S ≥ ${vn(I / J, 2)} mm².`)); }
-        else if (pd.wdown[w.id]) { const p = pd.wdown[w.id].reduce((a, b) => rating(a) < rating(b) ? a : b); const loc = pd.wdown[w.id].reduce((a, b) => (pd.map[a.id] || new Set()).size <= (pd.map[b.id] || new Set()).size ? a : b); if (cap < rating(p)) { wWarn++; addP(`Dây ${vn(w.size, 2)} mm² (chịu ${vn(cap)} A) được bảo vệ bởi ${p.label} ${rating(p)} A: khi quá tải từ ${vn(cap)}–${rating(p)} A dây nóng mà aptomat chưa cắt. Tăng tiết diện dây hoặc giảm định mức aptomat.`, [w.id, p.id, loc.id], 'wire', (() => { const okOf = q => APT_R.filter(v => v >= devI(base, q) - 1e-9).slice(0, 2); const over = [loc, ...pd.wdown[w.id]].find(q => isProt(q) && KIND(q.type) !== 'fuse' && !okOf(q).includes(rating(q))); if (!over) return null; const Il = devI(base, over), okR = okOf(over); return paramDiag(over, 'r', okR[0], `${over.label} ${rating(over)} A quá lớn so với dòng tính toán ${vn(Il, 2)} A, nên dây phía sau không được bảo vệ. Đổi aptomat là đủ, không cần thay dây.`); })() || wireDiag(w, stdS(rating(p) / J), `Dây được bảo vệ bởi ${p.label} ${rating(p)} A → cần dây chịu ≥ ${rating(p)} A (hoặc giảm định mức aptomat).`)); } }
+        // aptomat chọn theo k·I (k = 2 có động cơ, 1,2 không có động cơ) nên có thể lớn hơn S×J của dây: theo quy ước của bài, dây chỉ cần S ≥ I / J
       });
-      if (!ratingErr) add('ok', 'Aptomat, công tắc, ổ cắm, công tơ có dòng định mức ≥ dòng tính toán.');
-      if (!wErr && !wWarn) add('ok', `Mọi dây dẫn đủ tiết diện theo S = I / J (J = ${J} A/mm²).`);
+      if (!ratingErr && !noParam) add('ok', 'Aptomat có I_đm ≥ k·I (k = 2 có động cơ, 1,2 không có động cơ); công tắc, ổ cắm, công tơ có dòng định mức ≥ dòng tính toán.');
+      if (!wErr && !wWarn && !noParam) add('ok', `Mọi dây dẫn đủ tiết diện theo S = I / J (J = ${J} A/mm²).`);
       state.devices.filter(d => (KIND(d.type) === 'load' && d.p.P >= 1000) || (KIND(d.type) === 'outlet' && d.p.designP >= 2000)).forEach(d => {
-        if (!pd.on.has(d.id)) return;
+        if (noParam || !pd.on.has(d.id)) return;
         const own = Object.entries(pd.map).some(([pid, s]) => s.size === 1 && s.has(d.id));
         if (!own) add(state.lesson === 'b8' ? 'info' : 'warn', `${d.label} (${vn(KIND(d.type) === 'load' ? d.p.P : d.p.designP, 0)} W) là tải công suất lớn – nên có aptomat riêng (SGK Bài 9).`, [d.id], 'own', ownDiag(d));
       });
@@ -1667,7 +1802,8 @@ function paramDiag(d, k, val, why) {
     fixSteps: [{ kind: 'param', dev: d.id, k, val, txt: `Bấm vào <b>${esc(d.label)}</b> trên bảng → ô “${p.label}”: đổi <b>${cur ? cur.t : d.p[k]}</b> thành <b>${o ? o.t : val}</b>.`, ids: [d.id] }] };
 }
 function pickOpt(d, I) { const p = (DEF[d.type].params || [])[0]; if (!p) return null; const o = p.opts.find(q => q.v >= I - 1e-9) || p.opts[p.opts.length - 1]; return o.v; }
-const stdS = S => WIRE_S.find(v => v >= S - 1e-9) || WIRE_S[WIRE_S.length - 1];
+const STD_S = [0.75, 1, 1.5, 2.5, 4, 6];   // cỡ dây chuẩn thường dùng trong gia đình
+const stdS = S => STD_S.find(v => v >= S - 1e-9) || STD_S[STD_S.length - 1];
 function wireDiag(w, needS, why) {
   return { title: 'Dây dẫn chưa đủ tiết diện', intro: esc(why || ''), steps: [{ txt: wname(w) + `: đang ${vn(w.size, 2)} mm²`, ids: [w.id], wire: w.id }], fix: '', ids: [w.id],
     fixSteps: [{ kind: 'size', wire: w.id, size: needS, txt: `Bấm vào ${wname(w)} → ô “Tiết diện dây” chọn <b>${vn(needS, 2)} mm²</b>.`, ids: [w.id] }] };
@@ -1853,12 +1989,12 @@ const diagDone = dg => !!(dg && dg.fixSteps && dg.fixSteps.length && dg.fixSteps
 function quickCheck(w) {
   const src = SRC(); if (!src || !w) return; const L = src.id + ':L', N = src.id + ':N'; const da = dev(w.a.d);
   const guided = state.diag && state.diag.fixSteps && state.diag.fixSteps.length && !diagDone(state.diag);
-  if (w.a.d === w.b.d && isLoadish(da)) { const pl = fixPlan(); stepRemove(pl, w); showDiag({ ...pl, auto: true, title: `Dây vừa nối chập 2 cực của ${da.label}`, intro: 'Hai cực của một tải không được nối thẳng vào nhau.', steps: [], fix: '', ids: [w.id, da.id], suspect: w.id }); sfx('err'); return; }
+  if (w.a.d === w.b.d && isLoadish(da)) { const pl = fixPlan(); stepRemove(pl, w); showDiag({ ...pl, auto: true, title: `Dây vừa nối chập 2 cực của ${da.label}`, intro: 'Hai cực của một tải không được nối thẳng vào nhau.', steps: [], fix: '', ids: [w.id, da.id], suspect: w.id }, true); sfx('err'); return; }
   const sh = findShort();
   if (sh) {
-    if (guided) { toast('⚠ Mạch đang tạm thời chập – em làm tiếp bước hướng dẫn bên phải để hết chập.', 'warn'); return; }
+    if (guided) { toast('⚠ Mạch đang tạm thời chập – em làm tiếp bước hướng dẫn trong khung Xem lỗi để hết chập.', 'warn'); return; }
     const dg = shortDiag(sh.opt, sh.when) || { steps: [], ids: [] }; const pl = fixPlan(); stepRemove(pl, w);
-    showDiag({ ...dg, ...pl, auto: true, title: '⛔ Dây vừa nối gây NGẮN MẠCH', suspect: w.id, ids: [...new Set([...(dg.ids || []), w.id])] }); sfx('err'); return;
+    showDiag({ ...dg, ...pl, auto: true, title: '⛔ Dây vừa nối gây NGẮN MẠCH', suspect: w.id, ids: [...new Set([...(dg.ids || []), w.id])] }, true); sfx('err'); return;
   }
   if (state.diag && state.diag.auto) hideDiag();
   if (guided) return;
@@ -1869,13 +2005,18 @@ function quickCheck(w) {
 function nextDiag() {
   if (state.power || state.compare) return; const S = runSafety(); renderAll();
   const cand = S.results.filter(r => r.diag && r.diag.fixSteps && r.diag.fixSteps.length && (r.lvl === 'err' || r.lvl === 'warn')).sort((a, b) => (a.lvl === 'err' ? 0 : 1) - (b.lvl === 'err' ? 0 : 1)).find(r => !diagDone(r.diag));
-  if (cand) { showDiag(cand.diag); toast('Lỗi tiếp theo – làm theo từng bước ở khung bên phải.', 'warn'); }
+  if (cand) { showDiag(cand.diag); toast('Lỗi tiếp theo – làm theo từng bước trong khung Xem lỗi.', 'warn'); }
   else showDiag({ title: '🎉 Không còn lỗi cần sửa', steps: [], fixSteps: [], fix: 'Bấm <b>1 · Kiểm tra an toàn</b> để đóng điện và thử mạch.', ids: [] });
 }
-function showDiag(dg) { state.diag = dg; renderDiag(); renderSvg(); }
-function hideDiag() { state.diag = null; renderDiag(); renderSvg(); }
+/* quiet = lỗi tự phát hiện khi nối dây: chỉ báo ngắn, KHÔNG tự mở khung lỗi – HS bấm "Xem lỗi" mới thấy */
+function showDiag(dg, quiet) {
+  state.diag = dg;
+  if (quiet && !state.errOpen) { renderErrBtn(); toast(dg.title.replace(/^⛔\s*/, '⛔ ') + ' – bấm 🔍 Xem lỗi để xem cách sửa.', 'err'); return; }
+  state.errOpen = true; renderErrPane(); renderDiag(); renderSvg(); renderErrBtn();
+}
+function hideDiag() { state.diag = null; renderErrPane(); renderDiag(); renderSvg(); renderErrBtn(); }
 function renderDiag() {
-  const el = $('#diag'); const dg = state.diag; if (!dg) { el.hidden = true; return; }
+  const el = $('#diag'); const dg = state.diag; if (!dg || !state.errOpen) { el.hidden = true; return; }
   let n = 0; const fs = dg.fixSteps || []; const ci = fs.findIndex(x => !stepDone(x)); const done = fs.length > 0 && ci < 0;
   const path = dg.steps && dg.steps.length ? `<ol>${dg.steps.map((x, i) => `<li data-di="${i}" class="${x.ids.includes(dg.suspect) ? 'sus' : ''}">${x.wire ? `<span class="bn">${++n}</span>` : ''}${x.txt}</li>`).join('')}</ol>` : '';
   let body;
@@ -1884,7 +2025,7 @@ function renderDiag() {
   else { const x = fs[ci]; body = `<div class="stepnow"><div class="sh">Bước ${ci + 1} / ${fs.length}</div><div class="st">${x.txt}</div>${x.kind === 'text' && !x.need ? '<button class="sbtn pri" data-sdone>Em đã làm xong</button>' : ''}</div>
       <div class="dots">${fs.map((y, i) => `<span class="${stepDone(y) ? 'd' : i === ci ? 'c' : ''}"></span>`).join('')}</div>
       <div class="muted" style="margin-top:8px">Làm xong bước này, bước tiếp theo sẽ tự hiện ra.</div>`; }
-  el.innerHTML = `<button class="x" data-dx aria-label="Đóng">×</button><h4>${esc(dg.title)}</h4>${body}
+  el.innerHTML = `<button class="sbtn dback" data-dx title="Về danh sách lỗi">← Danh sách lỗi</button><h4>${esc(dg.title)}</h4>${body}
     ${dg.intro || path ? `<details class="why" ${fs.length ? '' : 'open'}><summary>Vì sao sai?</summary><div class="muted" style="margin-top:4px">${dg.intro || ''}</div>${path}</details>` : ''}`;
   el.hidden = false;
   el.querySelectorAll('[data-di]').forEach(li => li.onclick = () => { state.flash = { ids: dg.steps[+li.dataset.di].ids, until: Date.now() + 2500 }; renderSvg(); setTimeout(renderSvg, 2600); });
@@ -1929,6 +2070,7 @@ function simTick() {
   }
   // nhiệt – quá tải
   state.devices.forEach(d => {
+    if (state.lesson === 'b8') return;   // Bài 8 không xét thông số: không mô phỏng quá tải
     if (isProt(d) && (KIND(d.type) === 'fuse' ? !d.st.blown : d.st.closed && !d.st.tripped)) {
       const ratio = devI(res, d) / rating(d);
       const rate = ratio < 1.13 ? -.25 : ratio < 1.45 ? 1 / 25 : ratio < 2 ? 1 / 10 : ratio < 5 ? 1 / 4 : 1;
@@ -1941,7 +2083,7 @@ function simTick() {
   });
   let burnt = false;
   state.wires.forEach(w => {
-    if (w.burnt) return; const ratio = wireI(res, w) / (w.size * J);
+    if (w.burnt || state.lesson === 'b8') return; const ratio = wireI(res, w) / (w.size * J);
     const rate = ratio <= 1 ? -.1 : ratio < 1.5 ? 1 / 30 : ratio < 2 ? 1 / 12 : 1 / 4;
     w.heat = Math.max(0, Math.min(1, (w.heat || 0) + rate * dt));
     if (w.heat >= 1) { w.burnt = true; burnt = true; const p = midOf(w); fx(p.x, p.y, '🔥 CHÁY DÂY'); logE('🔥', `Dây ${vn(w.size, 2)} mm² quá nhiệt, cháy vỏ và đứt (${vn(wireI(res, w), 1)} A > ${vn(w.size * J)} A).`, 'err'); sfx('boom'); }
@@ -1985,6 +2127,8 @@ function coreEval() {
     const loads = state.devices.filter(d => isLoadish(d) && used(d));
     need(ct && used(ct), 'nối công tơ điện vào mạch'); need(prots.some(used), 'aptomat'); need(loads.length, 'ít nhất 1 tải tiêu thụ (đèn, quạt, ổ cắm…)');
     if (lamps.some(used)) need(sws.some(used), 'công tắc cho đèn');
+    try { const pdS = protDownstream(); if (pdS) { const few = loads.filter(d => pdS.on.has(d.id) && Object.entries(pdS.map).filter(([pid, set]) => set.has(d.id) && dev(pid) && !dev(pid).fixed).length < 2);   // cấu trúc SGK: aptomat tủ ngoài trời → aptomat tổng → aptomat nhánh → tải
+      if (few.length) miss.push('aptomat tổng và aptomat nhánh cho ' + few.map(d => d.label).join(', ') + ' (cấu trúc: tủ ngoài trời → aptomat tổng → aptomat nhánh → công tắc, ổ cắm → tải)'); } } catch (_) { }
     if (spare.length) miss.push('⚠ Thừa thiết bị chưa dùng, em xoá đi: ' + spare.map(d => d.label + ' (' + DEF[d.type].name + ')').join(', '));
     const dead = notWork(loads), unc = uncontrolled(lamps.filter(used));
     runOk = loads.length > 0 && !dead.length && !unc.length;
@@ -2039,7 +2183,8 @@ function recordErrors(results) {
   results.filter(r => r.lvl === 'err' || r.lvl === 'warn').forEach(r => { const k = errKeyOf(r); if (!log[k]) { log[k] = { m: errKey(r.msg), t: Date.now() }; n++; } });
   return n;
 }
-function grade() {
+function grade(quiet) {
+  if (state.flags.gLock && state.grade && !state.teacher) { if (!quiet) showScore(); return; }   // đã chấm: giữ nguyên kết quả, không chấm lại
   hideQuick(); const L = LESSON(); const core = coreEval(); const allOk = core.items.every(i => i.ok);
   const strict = state.lesson === 'b10' || state.lesson === 'free';
   const issues = allOk ? scoreIssues() : [];
@@ -2054,13 +2199,14 @@ function grade() {
   let score = allOk ? 10 : core.items.reduce((a, i) => a + (i.ok ? i.pts : 0), 0);
   score = Math.max(allOk && !strict ? 8 : 0, score - ded);
   let advice = [];
-  state.grade = { core: core.items, diags: core.diags, score, advice, issues, strict, errs, ded, spare: spare.map(d => d.label + ' (' + DEF[d.type].name + ')'), spareDed, timeOut: !!state.flags.tOver, time: new Date() }; state.flags.graded = true;
+  state.grade = { core: core.items, diags: core.diags, score, advice, issues, strict, errs, ded, spare: spare.map(d => d.label + ' (' + DEF[d.type].name + ')'), spareDed, timeOut: !!state.flags.tOver, time: new Date() }; state.flags.graded = true; state.flags.gLock = true;
   if (!state.compare) timerStop(); state.grade.ms = timerMs();
   logE('🏁', `Chấm điểm: ${vn(score, 2)}/10 – thời gian thiết kế ${fmtTime(state.grade.ms, true)}`); state.tab = 'score'; save(); renderAll();
   if (score === 10) { sfx('ok'); toast('🎉 Xuất sắc! Mạch đúng và hoạt động – 10 điểm', 'ok'); }
-  else if (core.diags.length) { showDiag(core.diags[0]); toast('Xem khung bên phải: chỉ rõ chỗ sai trên bảng', 'warn'); }
-  else if (spare.length && !errs.length) toast(`Mạch chạy đúng – bị trừ ${vn(spareDed, 2)} điểm do ${spare.length} thiết bị thừa: ${vn(score, 2)} điểm`, 'warn');
-  else if (errs.length) toast(`Mạch chạy đúng – bị trừ ${vn(ded, 2)} điểm do ${errs.length} lỗi (0,25 điểm/lỗi): ${vn(score, 2)} điểm`, 'warn');
+  else if (core.diags.length) sfx('err');
+  resDirty = true;
+  if (!quiet) showScore();   // kết quả hiện trong hộp thoại; chỗ sai chỉ xem khi bấm "Xem lỗi"
+  if (!quiet && $('#stName').value.trim()) setTimeout(saveResult, 400);   // chấm xong: tự lưu file PDF kết quả để nộp giáo viên
 }
 
 /* =====================================================================
@@ -2143,16 +2289,18 @@ function renderSvg() {
   svg.setAttribute('viewBox', `0 0 ${W} ${H}`); applyZoomSize();
   const L = LESSON(); const showV = $('#chkVals').checked; const res = state.power ? state.res : null;
   const flash = state.flash && Date.now() < state.flash.until ? new Set(state.flash.ids) : new Set();
-  const cs = curStep(state.diag); const diagIds = state.diag ? new Set(cs ? cs.ids.filter(id => !dev(id) || cs.kind === 'param') : (state.diag.fixSteps && state.diag.fixSteps.length ? [] : state.diag.ids)) : new Set(), sus = cs ? cs.wire : state.diag && state.diag.suspect;
+  const DG = state.errOpen ? state.diag : null;   // lỗi chỉ tô đỏ trên bảng khi HS đang mở khung "Xem lỗi"
+  const cs = curStep(DG); const diagIds = DG ? new Set(cs ? cs.ids.filter(id => !dev(id) || cs.kind === 'param') : (DG.fixSteps && DG.fixSteps.length ? [] : DG.ids)) : new Set(), sus = cs ? cs.wire : DG && DG.suspect;
   let h = `<defs><pattern id="g1" width="20" height="20" patternUnits="userSpaceOnUse"><path d="M20 0H0V20" fill="none" stroke="#DFE6EC" stroke-width=".7"/></pattern>
     <pattern id="g2" width="100" height="100" patternUnits="userSpaceOnUse"><rect width="100" height="100" fill="url(#g1)"/><path d="M100 0H0V100" fill="none" stroke="#C6D2DC" stroke-width=".9"/></pattern>
     <style>.tx{font-family:'Barlow Condensed','Arial Narrow',sans-serif;font-weight:700;text-anchor:middle;fill:#172434}</style></defs>
     <rect width="${W}" height="${H}" fill="${state.view === 'real' ? '#F4F1EA' : '#F7F9FA'}"/><rect width="${W}" height="${H}" fill="url(#g2)" opacity="${state.view === 'real' ? .45 : 1}"/>
     <rect x="10" y="10" width="${W - 20}" height="${H - 20}" fill="none" stroke="#172434" stroke-width="2.5"/>`;
-  h += titleBlock();
   L.zones.forEach(z => {
     const m = z.n.match(/^([^(]+?)\s*(\(.*\))?$/); const main = m ? m[1] : z.n, sub = m && m[2] ? m[2].slice(1, -1) : '';
-    const fs = Math.min(26, (z.w - 28) / (main.length * .5)), fs2 = Math.min(16, (z.w - 28) / (sub.length * .42 || 1));
+    if (z.fs) { h += `<rect x="${z.x}" y="${z.y}" width="${z.w}" height="${z.h}" rx="10" fill="${z.c}" fill-opacity=".45" stroke="${z.c}" stroke-width="2.5" stroke-dasharray="7 4" style="filter:saturate(1.6) brightness(.85)"/>
+      <text x="${z.x + 10}" y="${z.y + 8 + z.fs}" class="tx" style="text-anchor:start;paint-order:stroke;stroke:#fff;stroke-width:3px" font-size="${z.fs}" fill="#172434" letter-spacing=".3">${main}${sub ? `<tspan font-size="${Math.round(z.fs * .8)}" font-weight="600" fill="#4B5B6C"> · ${sub}</tspan>` : ''}</text>`; return; }
+    const fs = Math.min(26, (z.w - 28) / (main.length * .6)), fs2 = Math.min(16, (z.w - 28) / (sub.length * .42 || 1));
     h += `<rect x="${z.x}" y="${z.y}" width="${z.w}" height="${z.h}" rx="14" fill="${z.c}" fill-opacity=".45" stroke="${z.c}" stroke-width="4" stroke-dasharray="10 6" style="filter:saturate(1.6) brightness(.85)"/>
       <text x="${z.x + 14}" y="${z.y + 12 + fs}" class="tx" style="text-anchor:start;paint-order:stroke;stroke:#fff;stroke-width:4px" font-size="${fs}" fill="#172434" letter-spacing=".5">${main}</text>
       ${sub ? `<text x="${z.x + 14}" y="${z.y + 18 + fs + fs2}" class="tx" style="text-anchor:start;paint-order:stroke;stroke:#fff;stroke-width:3px" font-size="${fs2}" font-weight="600" fill="#4B5B6C">${sub}</text>` : ''}`; });
@@ -2160,16 +2308,18 @@ function renderSvg() {
   state.wires.forEach(w => {
     const p = wirePts(w); const sel = state.sel && state.sel.w === w.id; const I = res ? wireI(res, w) : 0;
     const live = res && Math.max(res.V[res.net.idx.get(tkey(w.a))], res.V[res.net.idx.get(tkey(w.b))]) > 50;
-    const width = 2 + w.size * .45; const col = w.burnt ? '#57534e' : WCOL[w.color];
+    const width = 2 + w.size * .45; const col = WCOL[w.color];   // dây cháy vẫn giữ màu dây để HS nhận ra dây pha / trung tính
     if (diagIds.has(w.id)) h += `<polyline points="${ptsStr(p)}" fill="none" stroke="#ef4444" stroke-width="${width + (sus === w.id ? 16 : 10)}" stroke-opacity=".45" stroke-linejoin="round" stroke-linecap="round" class="blink" pointer-events="none"/>`;
     if (sel || flash.has(w.id)) h += `<polyline points="${ptsStr(p)}" fill="none" stroke="${flash.has(w.id) ? '#f43f5e' : '#38bdf8'}" stroke-width="${width + 7}" stroke-opacity=".45" stroke-linejoin="round"/>`;
     if (w.heat > .3 && !w.burnt) h += `<polyline points="${ptsStr(p)}" fill="none" stroke="#f97316" stroke-width="${width + 8}" stroke-opacity="${w.heat * .6}" class="blink"/>`;
     if (live && !w.burnt) h += `<polyline points="${ptsStr(p)}" fill="none" stroke="#fca5a5" stroke-width="${width + 4}" stroke-opacity=".5" stroke-linejoin="round"/>`;
     if (state.view === 'real' && !w.burnt) h += `<polyline points="${ptsStr(p.map(q => ({ x: q.x + 1.5, y: q.y + 2.5 })))}" fill="none" stroke="#0f172a" stroke-opacity=".18" stroke-width="${width + 1}" stroke-linejoin="round" stroke-linecap="round"/>`;
-    h += `<polyline points="${ptsStr(p)}" fill="none" stroke="${col}" stroke-width="${width + (state.view === 'real' ? 1.5 : 0)}" stroke-linejoin="round" stroke-linecap="round" ${w.burnt ? 'stroke-dasharray="3 5"' : ''}/>`;
+    h += `<polyline points="${ptsStr(p)}" fill="none" stroke="${col}" stroke-width="${width + (state.view === 'real' ? 1.5 : 0)}" stroke-linejoin="round" stroke-linecap="round" ${w.burnt ? 'stroke-dasharray="8 6" stroke-opacity=".75"' : ''}/>`;
+    if (w.burnt) h += `<polyline points="${ptsStr(p)}" fill="none" stroke="#292524" stroke-width="${Math.max(1.5, width * .55)}" stroke-dasharray="3 11" stroke-linecap="round" pointer-events="none"/>`;   // vết cháy
     if (state.view === 'real' && !w.burnt) h += `<polyline points="${ptsStr(p.map(q => ({ x: q.x - .6, y: q.y - .8 })))}" fill="none" stroke="#fff" stroke-opacity=".45" stroke-width="${Math.max(1, width * .3)}" stroke-linejoin="round" stroke-linecap="round"/>`;
     if (I > .005 && !w.burnt) h += `<polyline points="${ptsStr(p)}" fill="none" stroke="#fff" stroke-width="${Math.max(1.2, width * .45)}" stroke-opacity=".9" class="flow" stroke-linejoin="round"/>`;
-    if (showV) { const m = midOf(w); h += `<text x="${m.x}" y="${m.y - 5}" class="tx" font-size="14" fill="${col}" style="paint-order:stroke;stroke:#F7F9FA;stroke-width:3.5px">${w.burnt ? '✂ đứt' : vn(w.size, 2) + ' mm²'}${res && I > .005 ? ' · ' + vn(I, 2) + ' A' : ''}</text>`; }
+    if (showV && w.fixed) { if (res && I > .005) { const m = midOf(w); h += `<text x="${m.x}" y="${m.y - 4}" class="tx" font-size="11" fill="${col}" style="paint-order:stroke;stroke:#F7F9FA;stroke-width:3px">${vn(I, 2)} A</text>`; } }
+    else if (showV) { const m = midOf(w); h += `<text x="${m.x}" y="${m.y - 5}" class="tx" font-size="14" fill="${w.burnt ? '#dc2626' : col}" style="paint-order:stroke;stroke:#F7F9FA;stroke-width:3.5px">${w.burnt ? '✂ đứt' : vn(w.size, 2) + ' mm²'}${res && I > .005 ? ' · ' + vn(I, 2) + ' A' : ''}</text>`; }
     h += `<polyline points="${ptsStr(p)}" fill="none" stroke="transparent" stroke-width="14" class="wirehit" data-wire="${w.id}"/>`;
     if (sel && !state.power) for (let i = 1; i < p.length; i++) { const a = p[i - 1], b = p[i]; if (Math.hypot(b.x - a.x, b.y - a.y) < 24) continue; const hz = Math.abs(a.y - b.y) < .5; h += `<rect x="${(a.x + b.x) / 2 - (hz ? 9 : 4)}" y="${(a.y + b.y) / 2 - (hz ? 4 : 9)}" width="${hz ? 18 : 8}" height="${hz ? 8 : 18}" rx="4" fill="#fff" stroke="#0284c7" stroke-width="2" data-wire="${w.id}" style="cursor:${hz ? 'ns-resize' : 'ew-resize'}"><title>Kéo để dời đoạn dây</title></rect>`; }
   });
@@ -2191,9 +2341,12 @@ function renderSvg() {
     h += `</g>`;
     // nhãn
     const ext = Math.max(def.w, def.h) * (d.scale || 1) / 2;
-    const ly = d.y + ((d.rot || 0) % 2 ? Math.max(def.w, def.h) : def.h) * (d.scale || 1) / 2 + (d.type === 'outlet' && d.st.plug !== 'none' ? 40 : 22);
-    if (d.type !== 'nguon') h += `<text x="${d.x}" y="${ly}" class="tx" font-size="17" style="paint-order:stroke;stroke:#F7F9FA;stroke-width:4px">${esc(d.label)}${showV && paramShort(d) ? '  ' + esc(paramShort(d)) : ''}${d.fixed ? ' 🔒' : ''}</text>`;
-    if (showV && s && (isLoadish(d) || isProt(d)) && s.I > .005) h += `<text x="${d.x}" y="${ly + 18}" class="tx" font-size="15" fill="#A35A1F" style="paint-order:stroke;stroke:#F7F9FA;stroke-width:3px">I = ${vn(s.I, 2)} A${isLoadish(d) ? ' · P = ' + vn(s.frac * (KIND(d.type) === 'load' ? d.p.P : (APPL.find(a => a.id === d.st.plug) || { P: 0 }).P), 0) + ' W' : ''}</text>`;
+    let ly = d.y + ((d.rot || 0) % 2 ? Math.max(def.w, def.h) : def.h) * (d.scale || 1) / 2 + (d.type === 'outlet' && d.st.plug !== 'none' ? 40 : 22), lx = d.x, la = '', lfs = 17;
+    // thiết bị lắp sẵn trong tủ ngoài trời: nhãn nhỏ, đặt chỗ trống (công tơ: phía trên; aptomat: bên phải) để không đè lên dây
+    if (d.fixed && d.type === 'congto') { ly = devBox(d).y0 - 6; lfs = 13; }
+    else if (d.fixed && isProt(d)) { lx = devBox(d).x1 + 7; ly = d.y + 4; la = 'text-anchor:start;'; lfs = 13; }
+    if (d.type !== 'nguon') h += `<text x="${lx}" y="${ly}" class="tx" font-size="${lfs}" style="${la}paint-order:stroke;stroke:#F7F9FA;stroke-width:4px">${esc(d.label)}${showV && paramShort(d) ? '  ' + esc(paramShort(d)) : ''}</text>`;
+    if (showV && s && (isLoadish(d) || isProt(d)) && s.I > .005) h += `<text x="${lx}" y="${ly + (d.fixed ? 15 : 18)}" class="tx" font-size="${d.fixed ? 12 : 15}" fill="#A35A1F" style="${la}paint-order:stroke;stroke:#F7F9FA;stroke-width:3px">I = ${vn(s.I, 2)} A${isLoadish(d) ? ' · P = ' + vn(s.frac * (KIND(d.type) === 'load' ? d.p.P : (APPL.find(a => a.id === d.st.plug) || { P: 0 }).P), 0) + ' W' : ''}</text>`;
   });
   // thiết bị mới lấy ra: vòng sáng nhấp nháy
   if (state.newDev && Date.now() < state.newDev.until) { const d = dev(state.newDev.id); if (d) { const b = devBox(d), r = Math.max(b.x1 - b.x0, b.y1 - b.y0) / 2 + 22;
@@ -2233,30 +2386,13 @@ function renderSvg() {
     [['a', P[0], P[1]], ['b', P[P.length - 1], P[P.length - 2]]].forEach(([end, p0, p1]) => { if (!p1) return; const L0 = Math.hypot(p1.x - p0.x, p1.y - p0.y) || 1, t = Math.min(16, L0 / 2) / L0; const x = p0.x + (p1.x - p0.x) * t, y = p0.y + (p1.y - p0.y) * t; const hot = cs && cs.kind === 'move' && cs.wire === w.id && tkey(w[end]) === cs.from;
       h += `<circle cx="${x}" cy="${y}" r="${hot ? 11 : 7}" fill="#f97316" stroke="${hot ? "#9a3412" : "#fff"}" stroke-width="${hot ? 3 : 2.5}" data-wend="${w.id}:${end}" style="cursor:grab" class="${hot ? 'blink' : ''}"><title>Kéo để chuyển đầu dây sang cực khác</title></circle>`; }); });
   // số thứ tự đường đi sai
-  if (state.diag && !(state.diag.fixSteps && state.diag.fixSteps.length)) { let n = 0; state.diag.steps.forEach(st => { if (!st.wire) return; n++; const w = state.wires.find(x => x.id === st.wire); if (!w) return; const m = midOf(w); h += `<g pointer-events="none" transform="translate(${m.x},${m.y})"><circle r="12" fill="#D42A2F" stroke="#fff" stroke-width="2.5"/><text y="5" class="tx" font-size="14" fill="#fff">${n}</text></g>`; }); }
+  if (DG && !(DG.fixSteps && DG.fixSteps.length)) { let n = 0; DG.steps.forEach(st => { if (!st.wire) return; n++; const w = state.wires.find(x => x.id === st.wire); if (!w) return; const m = midOf(w); h += `<g pointer-events="none" transform="translate(${m.x},${m.y})"><circle r="12" fill="#D42A2F" stroke="#fff" stroke-width="2.5"/><text y="5" class="tx" font-size="14" fill="#fff">${n}</text></g>`; }); }
   // que đo
   if (state.meter.a) { const [id, t] = state.meter.a.split(':'); const p = termWorld(dev(id), t); h += `<circle cx="${p.x}" cy="${p.y}" r="10" fill="none" stroke="#dc2626" stroke-width="3" pointer-events="none"/><text x="${p.x}" y="${p.y - 14}" class="tx" font-size="10" fill="#dc2626">Que đỏ</text>`; }
   if (state.meter.b) { const [id, t] = state.meter.b.split(':'); const d = dev(id); if (d) { const p = termWorld(d, t); h += `<circle cx="${p.x}" cy="${p.y}" r="10" fill="none" stroke="#111" stroke-width="3" pointer-events="none"/><text x="${p.x}" y="${p.y - 14}" class="tx" font-size="10">Que đen</text>`; } }
   state.fx = state.fx.filter(f => Date.now() < f.until);
   state.fx.forEach(f => { h += `<g pointer-events="none" transform="translate(${f.x},${f.y})"><circle r="22" fill="#f97316" class="boom"/><circle r="12" fill="#facc15"/><text y="-26" class="tx" font-size="11" fill="#dc2626" style="paint-order:stroke;stroke:#fff;stroke-width:3px">${f.t}</text></g>`; });
   svg.innerHTML = h; renderMinimap();
-}
-function titleBlock() {
-  const x = W - 540, y = H - 100, w = 520, hgt = 80, L = LESSON();
-  const nm = esc(($('#stName').value || '').trim() || '……………………'), cl = esc(($('#stClass').value || '').trim() || '……');
-  const today = new Date().toLocaleDateString('vi-VN');
-  const leg = [['#dc2626', 'Dây pha (L)'], ['#2563eb', 'Trung tính (N)'], ['#d97706', 'Sau công tắc']];
-  return `<g font-family="'Barlow Condensed','Arial Narrow',sans-serif" fill="#172434">
-    <rect x="${x}" y="${y}" width="${w}" height="${hgt}" fill="#FFFFFF" stroke="#172434" stroke-width="2.5"/>
-    <line x1="${x + 172}" y1="${y}" x2="${x + 172}" y2="${y + hgt}" stroke="#172434" stroke-width="1.5"/>
-    <line x1="${x + 172}" y1="${y + 40}" x2="${x + w}" y2="${y + 40}" stroke="#172434" stroke-width="1.2"/>
-    <line x1="${x + 392}" y1="${y + 40}" x2="${x + 392}" y2="${y + hgt}" stroke="#172434" stroke-width="1.2"/>
-    <line x1="${x + 452}" y1="${y + 40}" x2="${x + 452}" y2="${y + hgt}" stroke="#172434" stroke-width="1.2"/>
-    ${leg.map((l, i) => `<line x1="${x + 12}" y1="${y + 18 + i * 22}" x2="${x + 46}" y2="${y + 18 + i * 22}" stroke="${l[0]}" stroke-width="5" stroke-linecap="round"/><text x="${x + 56}" y="${y + 23 + i * 22}" font-size="14" font-weight="600">${l[1]}</text>`).join('')}
-    <text x="${x + 184}" y="${y + 27}" font-size="19" font-weight="700">${esc(L.title.length > 40 ? L.title.slice(0, 39) + '…' : L.title)}</text>
-    <text x="${x + 184}" y="${y + 55}" font-size="12" fill="#7C8A98">Người lắp</text><text x="${x + 184}" y="${y + 73}" font-size="16" font-weight="600">${nm}</text>
-    <text x="${x + 400}" y="${y + 55}" font-size="12" fill="#7C8A98">Lớp</text><text x="${x + 400}" y="${y + 73}" font-size="16" font-weight="600">${cl}</text>
-    <text x="${x + 460}" y="${y + 55}" font-size="12" fill="#7C8A98">Ngày</text><text x="${x + 460}" y="${y + 73}" font-size="15" font-weight="600">${today}</text></g>`;
 }
 let lastSig = '';
 function renderLive() {
@@ -2299,20 +2435,21 @@ function stepStatus() {
 function renderSteps() {
   const names = ['Đọc nhiệm vụ', 'Chọn thiết bị', 'Bố trí vị trí', 'Nối dây', 'Kiểm tra an toàn', 'Đóng điện vận hành', 'Chấm điểm'];
   const st = stepStatus(); const cur = st.findIndex(x => !x);
-  $('#steps').innerHTML = names.map((n, i) => `<li class="step ${st[i] ? 'done' : i === cur ? 'cur' : ''}"><span class="n">${st[i] ? '✓' : i + 1}</span><span class="t">${n}</span></li>`).join('<li class="step-arrow" aria-hidden="true"></li>');
-  const coach = ['Đọc nhiệm vụ ở khung bên phải, rồi bấm “Em đã hiểu nhiệm vụ”.', 'Chọn thông số trong kho bên trái, bấm + hoặc kéo hình thiết bị thả vào bảng.', 'Kéo từng thiết bị vào đúng khu vực có tên trên bảng (tủ điện, phòng, cổng, hiên…).', 'Kéo từ chấm tròn ở cực thiết bị tới chấm tròn của cực cần nối – dây tự đi. Kéo đoạn dây để chỉnh.', 'Bấm 1 · Kiểm tra an toàn. Sửa hết lỗi đỏ – đạt an toàn là mạch tự đóng điện.', 'Bấm trực tiếp vào công tắc, aptomat trên bảng để bật/tắt; bấm ổ cắm để cắm thiết bị.', 'Bấm 3 · Chấm điểm để xem kết quả.'];
-  $('#coach').textContent = state.power ? 'Mạch đang có điện: bấm vào công tắc, aptomat để gạt; bấm ổ cắm để cắm thiết bị.' : cur < 0 ? 'Hoàn thành. Mở thẻ Điểm, bấm “Sao chép kết quả” để gửi giáo viên.' : 'Việc tiếp theo: ' + coach[cur];
+  $('#steps').innerHTML = names.map((n, i) => `<li class="step ${st[i] ? 'done' : i === cur ? 'cur' : ''}" title="Bước ${i + 1}: ${n}${st[i] ? ' ✓' : ''}"><span class="n">${st[i] ? '✓' : i + 1}</span><span class="t">${n}</span></li>`).join('<li class="step-arrow" aria-hidden="true"></li>');
+  const coach = ['Bấm vào đây (hoặc nút 📋 Nhiệm vụ ở thanh trên) để đọc nhiệm vụ, rồi bấm “Em đã hiểu nhiệm vụ”.', 'Chọn thông số trong kho bên trái, bấm + hoặc kéo hình thiết bị thả vào bảng.', 'Kéo từng thiết bị vào đúng khu vực có tên trên bảng (tủ điện, phòng, cổng, hiên…).', 'Kéo từ chấm tròn ở cực thiết bị tới chấm tròn của cực cần nối – dây tự đi. Kéo đoạn dây để chỉnh.', 'Bấm 1 · Kiểm tra an toàn. Có lỗi thì bấm 🔍 Xem lỗi để xem và sửa – đạt an toàn là mạch tự đóng điện.', 'Bấm trực tiếp vào công tắc, aptomat trên bảng để bật/tắt; bấm ổ cắm để cắm thiết bị.', 'Bấm 3 · Chấm điểm để xem kết quả.'];
+  const co = $('#coach'); if (co) co.textContent = state.power ? 'Mạch đang có điện: bấm vào công tắc, aptomat để gạt; bấm ổ cắm để cắm thiết bị.' : cur < 0 ? 'Hoàn thành. Bấm ô 🏁 điểm ở thanh dưới, chọn “Sao chép kết quả” để gửi giáo viên.' : 'Việc tiếp theo: ' + coach[cur];
   // Chữ nổi ở giữa màn hình lắp mạch
   const sf = $('#stepFloat'); let num, big, small, cls = '';
   if (state.power) { num = '⚡'; big = 'Mạch đang có điện'; small = 'Bấm vào công tắc, aptomat để gạt · bấm ổ cắm để cắm thiết bị · xong bấm Ngắt điện'; cls = 'live'; }
-  else if (cur < 0) { num = '✓'; big = 'Hoàn thành tất cả các bước'; small = 'Mở thẻ Điểm, bấm “Sao chép kết quả” để gửi giáo viên.'; cls = 'done'; }
+  else if (cur < 0) { num = '✓'; big = 'Hoàn thành tất cả các bước'; small = 'Bấm ô 🏁 điểm ở thanh dưới, chọn “Sao chép kết quả” để gửi giáo viên.'; cls = 'done'; }
   else { num = cur + 1; big = `Bước ${cur + 1}/7 · ${names[cur]}`; small = coach[cur]; }
   const sig = num + big; if (sf.dataset.sig !== sig) { sf.dataset.sig = sig; sf.classList.remove('pop'); void sf.offsetWidth; sf.classList.add('pop'); }
   sf.className = sf.className.replace(/\b(live|done)\b/g, '').trim() + (cls ? ' ' + cls : '');
-  sf.innerHTML = `<span class="sn">${num}</span><span>${big}<small>${small}</small></span>`;
+  sf.innerHTML = `<span class="sn">${num}</span><span>${big}</span>`; sf.title = small;   // chỉ ghi tên bước, mô tả hiện khi rê chuột
   // nhấp nháy đúng nút cần bấm
   document.querySelectorAll('.attn').forEach(x => x.classList.remove('attn'));
-  const target = state.power ? null : { 0: '[data-act=read]', 1: '#catalog .add', 3: '.wirebar', 4: '#btnSafety', 5: '#btnPower', 6: '#btnGrade' }[cur];
+  const S5 = state.safety, errTgt = S5.results && !S5.passed && S5.hash === circuitHash() ? '#btnErr' : '#btnSafety';
+  const target = state.power ? null : { 0: '#btnTask', 1: '#catalog .add', 3: '.wirebar', 4: errTgt, 5: '#btnPower', 6: '#btnGrade' }[cur];
   if (target) { const el = document.querySelector(target); if (el) el.classList.add('attn'); }
 }
 function renderPowerbar() {
@@ -2325,94 +2462,275 @@ function renderPowerbar() {
   const bp = $('#btnPower');
   if (state.power) { bp.className = 'pbtn off'; bp.innerHTML = '<span class="num">2</span>Ngắt điện'; }
   else { bp.className = 'pbtn on' + (v || state.allowUnsafe ? '' : ' lock'); bp.innerHTML = '<span class="num">2</span>' + (v ? 'Đóng điện' : 'Đóng điện (khoá)'); }
-  $('#btnSafety').disabled = state.power;
+  $('#btnSafety').disabled = state.power; $('#btnSafety').hidden = state.power;
   wrap.classList.toggle('live', state.power); $('#banner').style.display = state.power ? 'block' : 'none'; $('#safePill').style.display = state.power ? 'none' : ''; $('#btnClear2').style.display = state.power ? 'none' : ''; $('#stepFloat').classList.toggle('livemini', state.power); document.querySelectorAll('.tool[id]').forEach(b => b.disabled = state.power);
   const r = state.res;
   if (state.power && r) { const src = SRC(); let I = 0; r.net.els.forEach(e => { if (e.a === r.net.idx.get(src.id + ':L')) I += e.I; else if (e.b === r.net.idx.get(src.id + ':L')) I -= e.I; });
-    $('#readout').innerHTML = `U <b>220 V</b>&emsp;I tổng <b>${vn(Math.abs(I), 2)} A</b>&emsp;P <b>${vn(totalP(r), 0)} W</b>`; }
-  else $('#readout').innerHTML = state.tool === 'meter' ? 'Đồng hồ đo: bấm que đỏ vào một cực, que đen vào cực khác' : '<span class="muted">Lăn chuột để phóng to, thu nhỏ · kéo chỗ trống để di chuyển bảng</span>';
+    $('#readout').innerHTML = `I tổng <b>${vn(Math.abs(I), 2)} A</b> · P <b>${vn(totalP(r), 0)} W</b>`; }
+  else $('#readout').innerHTML = state.tool === 'meter' ? 'Đồng hồ đo: bấm que đỏ vào một cực, que đen vào cực khác' : '';
+  $('#readout').style.display = $('#readout').innerHTML ? '' : 'none';
 }
-function renderRight() {
-  document.querySelectorAll('#tabs button').forEach(b => b.classList.toggle('on', b.dataset.tab === state.tab));
-  const nErr = state.safety.results ? state.safety.results.filter(r => r.lvl === 'err').length : 0;
-  $('#tabs [data-tab=safe]').innerHTML = 'An toàn' + (nErr && safetyValid() === false && state.safety.hash === circuitHash() ? `<span class="badge">${nErr}</span>` : '');
+/* Trang 4 không còn khung bên phải: lỗi của mạch nằm trong khung nổi chỉ mở khi HS bấm "Xem lỗi";
+   Nhiệm vụ và kết quả chấm điểm mở bằng hộp thoại. */
+function renderRight() { renderErrBtn(); renderErrPane(); }
+function errCounts() { const S = state.safety; if (!S.results) return null; return { e: S.results.filter(r => r.lvl === 'err').length, w: S.results.filter(r => r.lvl === 'warn').length }; }
+function renderErrBtn() {
+  const b = $('#btnErr'); if (!b) return; const c = errCounts();
+  b.hidden = !c && !state.diag;
+  b.classList.toggle('on', !!state.errOpen);
+  $('#errLbl').textContent = state.errOpen ? 'Ẩn lỗi' : 'Xem lỗi';
+  const cur = c && state.safety.hash === circuitHash();
+  $('#errBadge').textContent = cur && c.e + c.w ? c.e + c.w : (state.diag && state.diag.auto && !state.errOpen ? '!' : '');
+  const sp = $('#scorePill'); if (sp) { sp.hidden = !state.grade || !!state.compare; if (state.grade) sp.textContent = '🏁 ' + vn(state.grade.score, 2) + ' điểm'; }
+}
+function renderErrPane() {
+  const p = $('#errPane'); if (!p) return; p.hidden = !state.errOpen; if (!state.errOpen) return;
+  const S = state.safety; let h = '';
+  if (!S.results) h = `<div class="box">Em chưa kiểm tra mạch. Bấm <b>1 · Kiểm tra an toàn</b> ở thanh dưới. Chỉ khi <b>không còn lỗi ❌</b> mới được đóng điện.</div>`;
+  else {
+    if (S.hash !== circuitHash()) h += `<div class="box" style="border-color:var(--warn);background:var(--warn-soft)">Mạch đã thay đổi sau lần kiểm tra lúc ${S.time.toLocaleTimeString('vi-VN')}. Bấm <b>1 · Kiểm tra an toàn</b> lại.</div>`;
+    const row = (r, lv) => `<div class="res ${lv}" data-flash="${r.ids.join(',')}" ${r.diag ? `data-sdiag="${S.results.indexOf(r)}"` : ''}><span class="mk ${lv}">${{ err: '!', warn: '!', info: 'i', ok: '✓' }[lv]}</span><span>${esc(r.msg)}${r.diag ? '<br><span class="seebtn">🔍 Chỉ rõ sai từ đâu tới đâu</span>' : ''}</span></div>`;
+    if (!S.results.some(r => r.lvl === 'err' || r.lvl === 'warn')) h += `<div class="box" style="background:var(--ok-soft);border-color:#A9D8BF;font-weight:600;color:#14613D">✅ Không có lỗi nguy hiểm hay cảnh báo nào.</div>`;
+    [['err', 'Lỗi nguy hiểm, bắt buộc sửa'], ['warn', 'Cảnh báo, nên sửa'], ['info', 'Lưu ý']].forEach(([lv, t]) => { const it = S.results.filter(r => r.lvl === lv); if (it.length) h += `<h4>${t} (${it.length})</h4>` + it.map(r => row(r, lv)).join(''); });
+    const ok = S.results.filter(r => r.lvl === 'ok'); if (ok.length) h += `<details><summary>Đã đạt (${ok.length})</summary>${ok.map(r => row(r, 'ok')).join('')}</details>`;
+    h += `<div class="muted" style="margin-top:8px">Bấm vào một dòng để nhấp nháy thiết bị/dây liên quan trên bảng.</div>`;
+  }
+  $('#errBody').innerHTML = h;
+}
+function openErr() { state.errOpen = true; hideQuick(); renderErrPane(); renderDiag(); renderSvg(); renderErrBtn(); }
+function closeErr() { state.errOpen = false; state.diag = null; renderErrPane(); renderDiag(); renderSvg(); renderErrBtn(); }
+
+/* ---- Hộp thoại Nhiệm vụ ---- */
+let taskAuto = false;   // tự mở nhiệm vụ một lần khi vào trang 4
+function taskHtml() {
   const L = LESSON(); let h = '';
-  if (state.tab === 'task' && state.compare) {
+  if (state.compare) {
     const S = SAMPLES[state.compareKey];
-    h += `<h3>${esc(S.name)}</h3><div class="muted">Mạch mẫu để đối chiếu</div><div class="box task" style="margin-top:8px">${esc(S.desc)}</div>
+    return `<div class="muted" style="margin-top:-6px">Mạch mẫu để đối chiếu</div><div class="box task" style="margin-top:8px">${esc(S.desc)}</div>
       <h4>Các điểm cần đối chiếu</h4><ol class="checks">${S.checks.map(c => `<li>${c}</li>`).join('')}</ol>
-      <div class="box" style="margin-top:12px">Thử: bấm <b>1 · Kiểm tra an toàn</b> rồi <b>2 · Đóng điện</b>, gạt công tắc xem tải hoạt động.</div>
-      <div class="btnrow"><button class="sbtn" data-act="sample">Xem mạch khác</button><button class="sbtn pri" data-act="exitCmp">✕ Thoát, làm tiếp bài của em</button></div>`;
-  } else if (state.tab === 'task') {
-    h += `<h3>${L.title}</h3><div class="muted">${L.pages}</div>`;
-    if (state.lesson === 'b8') h += `<div class="learnbox"><b>📘 Trước khi lắp mạch:</b> học các kí hiệu điện và phân biệt <b>sơ đồ nguyên lí</b> với <b>sơ đồ lắp đặt</b>.${state.flags.symOK != null ? `<br><span class="muted">Ghi tên kí hiệu: ${state.flags.symOK}/${SYMS.length}${state.flags.symScore != null ? ' · Điểm ' + vn(state.flags.symScore, 2) + '/10' : ''}${state.flags.symDone ? ' ✓ hoàn thành' : ''}</span>` : ''}<div class="btnrow" style="margin-top:6px"><button class="sbtn pri ${state.flags.learnSeen ? '' : 'attn'}" data-act="learn">Học kí hiệu &amp; sơ đồ</button></div></div>`;
-    h += `<div class="box task" style="margin-top:8px">${L.task}</div>`;
-    h += `<div class="btnrow" style="margin-top:0">${state.flags.read ? '' : '<button class="sbtn pri" data-act="read">Em đã hiểu nhiệm vụ</button>'}${state.lesson !== 'free' ? '<button class="sbtn" data-act="sample">📐 Xem mạch mẫu đối chiếu</button>' : ''}</div>`;
-    const C = CORE[state.lesson]; const strict = state.lesson === 'b10' || state.lesson === 'free';
-    h += `<h4>Cách chấm điểm (10 điểm)</h4><div class="muted" style="margin-bottom:4px">${state.lesson === 'free' ? '<b>Chọn đúng thiết bị, đúng thông số</b> (aptomat, dây dẫn, công tắc, ổ cắm…), <b>mạch hoạt động tốt</b> là đạt <b>điểm tuyệt đối 10 điểm</b>. ' : strict ? 'Mạch phải <b>đúng hoàn toàn</b> mới được 10 điểm: đúng thiết bị, lắp an toàn, thiết bị hoạt động, không còn cảnh báo (màu dây, tiết diện dây, đi qua công tơ – aptomat tổng…). ' : state.lesson === 'b8' ? 'Bài 8: em tự thiết kế 1 hay nhiều phòng. <b>Chọn đúng thiết bị, lắp đúng mạch, không thừa thiết bị, mạch hoạt động tốt là 10 điểm</b>. Cụ thể: đúng thiết bị, đúng cấu trúc (lưới → công tơ → aptomat tổng → aptomat nhánh → công tắc, ổ cắm → tải), an toàn, thiết bị hoạt động là <b>10 điểm</b>. <b>Chưa tính thông số</b> (dòng điện, tiết diện dây…) – sẽ học ở Bài 9.' : 'Mạch lắp đúng, an toàn, thiết bị hoạt động: <b>tối thiểu 8 điểm</b>. Chọn <b>đúng thông số</b> các thiết bị quan trọng (aptomat, dây dẫn, công tơ, ổ cắm, aptomat riêng cho tải lớn) mới được <b>10 điểm</b>.'}<br>Điểm tính từ khi em bấm <b>Kiểm tra an toàn điện</b>: sau đó <b>mỗi lần phải sửa một lỗi bị trừ 0,25 điểm</b> (mỗi lỗi tính 1 lần). Kiểm tra kĩ trước khi bấm!</div>` +
-      [['Chọn đúng thiết bị', C.dev, 3], ['Lắp đúng mạch, an toàn điện', 'Qua bước Kiểm tra an toàn, không còn lỗi đỏ', 3], ['Đèn sáng / thiết bị hoạt động', C.run, 4]].map(q => `<div class="req"><span class="ic">•</span><span><b>${q[0]}</b><br><span class="muted">${q[1]}</span></span><span class="pt">${q[2]}đ</span></div>`).join('');
-    h += `<h4>Gợi ý</h4><div id="hintsBox">${(state.flags.hintN || 0) ? L.hints.slice(0, state.flags.hintN).map((x, i) => `<div class="box">${i + 1}. ${x}</div>`).join('') : ''}</div>
-      ${(state.flags.hintN || 0) < L.hints.length ? `<button class="sbtn" data-act="hint">Xem gợi ý ${(state.flags.hintN || 0) + 1}/${L.hints.length}</button>` : ''}
-      <h4>Điều khiển bảng lắp mạch</h4><div class="box">Lăn chuột: phóng to, thu nhỏ tại vị trí con trỏ<br>Kéo chỗ trống, hoặc giữ phím cách rồi kéo: di chuyển bảng<br>Phím + và −: phóng to, thu nhỏ · phím 0: vừa khung · phím 1: 100%<br>Máy tính bảng: chụm hoặc mở hai ngón tay<br>Bản đồ góc trái dưới: bấm để đến nhanh khu vực đó</div>`;
-  } else if (state.tab === 'prop') h += propPanel();
-  else if (state.tab === 'safe') {
-    const S = state.safety;
-    if (!S.results) h += `<div class="box">Chưa kiểm tra. Bấm <b>1 · Kiểm tra an toàn</b> ở thanh dưới sau khi lắp xong. Chỉ khi <b>không còn lỗi ❌</b> mới được đóng điện.</div>`;
-    else {
-      if (!safetyValid()) h += `<div class="box" style="border-color:var(--warn);background:var(--warn-soft)">Mạch đã thay đổi sau lần kiểm tra lúc ${S.time.toLocaleTimeString('vi-VN')}. Hãy kiểm tra lại.</div>`;
-      const grp = [['err', 'Lỗi nguy hiểm, bắt buộc sửa'], ['warn', 'Cảnh báo, nên sửa'], ['info', 'Lưu ý'], ['ok', 'Đã đạt']];
-      grp.forEach(([lv, t]) => { const it = S.results.filter(r => r.lvl === lv); if (it.length) h += `<h4>${t} (${it.length})</h4>` + it.map(r => `<div class="res ${lv}" data-flash="${r.ids.join(',')}" ${r.diag ? `data-sdiag="${S.results.indexOf(r)}"` : ''}><span class="mk ${lv}">${{ err: '!', warn: '!', info: 'i', ok: '✓' }[lv]}</span><span>${esc(r.msg)}${r.diag ? '<br><span class="seebtn">🔍 Chỉ rõ sai từ đâu tới đâu</span>' : ''}</span></div>`).join(''); });
-      h += `<div class="muted">Bấm vào một dòng để nhấp nháy thiết bị/dây liên quan trên bảng.</div>`;
-    }
-  } else if (state.tab === 'score') {
-    if (!state.grade) h += `<div class="box">Bấm <b>3 · Chấm điểm</b> ở thanh dưới khi đã hoàn thành.<br><br><b>Cách tính:</b> chọn đúng thiết bị, lắp đúng mạch, đèn sáng hoặc thiết bị hoạt động là được <b>10 điểm</b>.</div>`;
-    else {
-      const g = state.grade;
-      h += `<div class="score">${vn(g.score, 2)}<small> / 10</small></div>${g.ms ? `<div style="text-align:center;font-weight:600;margin-bottom:4px">⏱ Thời gian thiết kế: ${fmtTime(g.ms, true)}</div>` : ''}<div class="muted" style="text-align:center">${esc($('#stName').value || 'Học sinh')} ${esc($('#stClass').value ? '· ' + $('#stClass').value : '')} · ${g.time.toLocaleString('vi-VN')}</div>`;
-      if (g.score === 10) h += `<div class="box" style="background:var(--ok-soft);border-color:#A9D8BF;text-align:center;font-weight:600;color:#14613D">🎉 Mạch đúng và hoạt động tốt!</div>`;
-      h += g.core.map(x => `<div class="req"><span class="ic"><span class="mk ${x.ok ? 'ok' : 'err'}">${x.ok ? '✓' : '✕'}</span></span><span><b>${x.t}</b><br><span class="muted">${esc(x.m)}</span></span><span class="pt">${x.ok ? x.pts : 0}/${x.pts}</span></div>`).join('');
-      if (g.timeOut) h += `<div class="box" style="background:var(--bad-soft);border-color:#EBC2C3;font-weight:600;color:#9B1C20;text-align:center">⏰ Hết 45 phút – bài được chấm tự động</div>`;
-      if (g.spare && g.spare.length) h += `<h4>Thiết bị thừa: ${g.spare.length} × 0,25 = −${vn(g.spareDed, 2)} điểm</h4>` + g.spare.map(x => `<div class="res warn"><span class="mk warn" style="font-size:10.5px;width:auto;min-width:42px;padding:0 5px;border-radius:9px">−0,25</span><span>${esc(x)}<br><span class="muted">Lấy ra nhưng không đấu dây – nên xoá đi</span></span></div>`).join('');
-      if (g.errs && g.errs.length) h += `<h4>Lỗi bị trừ điểm: ${g.errs.length} lỗi × 0,25 = −${vn(g.errs.length * 0.25, 2)} điểm</h4><div class="muted" style="margin:-2px 0 6px">Tính từ lúc em bấm Kiểm tra an toàn. Mỗi lỗi chỉ tính 1 lần, đã sửa rồi vẫn bị trừ.${!g.strict && g.score === 8 && 10 - g.ded < 8 ? ' Mạch chạy đúng nên điểm thấp nhất là 8.' : ''}</div>` + g.errs.map(x => `<div class="res ${x.fixed ? 'ok' : 'warn'}"><span class="mk ${x.fixed ? 'ok' : 'warn'}" style="font-size:10.5px;width:auto;min-width:42px;padding:0 5px;border-radius:9px">−0,25</span><span>${esc(x.m)}<br><span class="muted">${x.fixed ? '✓ Em đã sửa' : '✕ Chưa sửa'}</span></span></div>`).join('');
-      if (g.issues && g.issues.length) h += `<h4>Còn chưa đúng – nên sửa</h4>` + g.issues.map((x, i) => `<div class="res warn" ${x.diag ? `data-idiag="${i}"` : ''}><span class="mk warn">!</span><span><b>${esc(x.t)}</b><br><span class="muted">${esc(x.ms.slice(0, 2).join(' | '))}</span>${x.diag ? '<br><span class="seebtn">🔍 Chỉ rõ trên bảng</span>' : ''}</span></div>`).join('');
-      if (g.diags.length) h += `<h4>Chỗ sai cần sửa</h4>` + g.diags.map((d, i) => `<div class="res err" data-gdiag="${i}"><span class="mk err">!</span><span>${esc(d.title)}<br><span class="seebtn">🔍 Chỉ rõ sai từ đâu tới đâu</span></span></div>`).join('');
-      if (g.advice.length) h += `<h4>Gợi ý hoàn thiện thêm (không trừ điểm)</h4>` + g.advice.map(a => `<div class="res info"><span class="mk info">i</span><span>${esc(a.t)}<br><span class="muted">${esc(a.m || '')}</span></span></div>`).join('');
-      h += `<div class="btnrow"><button class="sbtn pri" data-act="copyRes">Sao chép kết quả gửi giáo viên</button><button class="sbtn" data-act="sample">📐 Đối chiếu mạch mẫu</button><button class="sbtn dan" data-act="clearAll">🧹 Xoá toàn mạch, lắp lại</button></div>`;
-    }
-  } else if (state.tab === 'log') {
-    h += state.log.length ? state.log.slice().reverse().map(e => `<div class="log"><span class="tm">${e.tm}</span>${e.ic} ${esc(e.m)}</div>`).join('') : '<div class="muted">Chưa có sự kiện.</div>';
+      <div class="box" style="margin-top:12px">Thử: bấm <b>1 · Kiểm tra an toàn</b> rồi <b>2 · Đóng điện</b>, gạt công tắc xem tải hoạt động.</div>`;
   }
-  $('#rp').innerHTML = h;
-}
-function propPanel() {
-  if (!state.sel) return `<div class="box">Chọn một thiết bị hoặc dây trên bảng để xem và điều chỉnh thông số.</div>
-    <h4>Mẹo thao tác</h4><div class="muted">• Copy thêm thiết bị: bấm vào thiết bị → <b>⧉ Copy thêm</b> (hoặc Ctrl+D; Ctrl+C rồi Ctrl+V)<br>• Kéo thả thiết bị để bố trí · phím mũi tên: dịch từng chút · R: xoay · Delete: xoá<br>• Kéo <b>ô vuông ở góc</b> thiết bị đang chọn để phóng to/thu nhỏ (hoặc phím [ và ])<br>• <b>Kéo từ chấm tròn ở cực này thả vào chấm tròn ở cực kia</b> – dây tự đi<br>• Kéo một đoạn dây để dời đường đi của dây<br>• Thả đầu dây lên một dây khác: tạo mối nối rẽ nhánh (chữ T)<br>• Bấm đúp lên dây: kéo nhánh mới từ điểm đó<br>• Esc: huỷ dây · Ctrl+Z: hoàn tác</div>`;
-  if (state.sel.w) {
-    const w = state.wires.find(x => x.id === state.sel.w); if (!w) return '';
-    const I = state.power && state.res ? wireI(state.res, w) : null;
-    return `<h3>Dây dẫn</h3><div class="muted">${dev(w.a.d).label} → ${dev(w.b.d).label}</div>
-      <div class="row"><label>Màu dây</label><select data-wp="color" ${state.power ? 'disabled' : ''}>${Object.keys(WCOL).map(k => `<option value="${k}" ${w.color === k ? 'selected' : ''}>${WCOLN[k]}</option>`).join('')}</select></div>
-      <div class="row"><label>Tiết diện</label><select data-wp="size" ${state.power ? 'disabled' : ''}>${WIRE_S.map(s => `<option value="${s}" ${w.size === s ? 'selected' : ''}>${vn(s, 2)} mm²</option>`).join('')}</select></div>
-      <div class="box">Dòng điện cho phép: <b>I = S × J = ${vn(w.size, 2)} × ${J} = ${vn(w.size * J)} A</b>${I !== null ? `<br>Dòng điện đang chạy: <b>${vn(I, 2)} A</b> ${I > w.size * J ? '🔥 QUÁ TẢI' : ''}` : ''}${w.burnt ? '<br>🔥 Dây đã cháy đứt – xoá và đi dây mới có tiết diện lớn hơn.' : ''}</div>
-      <div class="btnrow">${w.auto ? '' : '<button class="sbtn" data-act="clearBends">Đi dây tự động lại</button>'}<button class="sbtn dan" data-act="del" ${state.power ? 'disabled' : ''}>🗑️ Xoá dây</button></div>`;
-  }
-  const d = dev(state.sel.d); if (!d) return ''; const def = DEF[d.type]; const lock = state.power || d.fixed; const k = KIND(d.type);
-  const s = devSim(d);
-  let h = `<h3>${def.name}</h3><div class="muted">${def.info}</div>`;
-  h += `<div class="row"><label>Kí hiệu</label><input type="text" data-dp="label" value="${esc(d.label)}" ${state.power || d.type === 'nguon' ? 'disabled' : ''}></div>`;
-  def.params.forEach(p => { h += `<div class="row"><label>${p.label}</label><select data-dp="${p.k}" ${lock ? 'disabled' : ''}>${p.opts.map(o => `<option value="${o.v}" ${d.p[p.k] == o.v ? 'selected' : ''}>${o.t}</option>`).join('')}</select></div>`; });
-  (def.num || []).forEach(p => { h += `<div class="row"><label>${p.label}</label><input type="number" step="100" min="0" data-dpn="${p.k}" value="${d.p[p.k]}" ${lock ? 'disabled' : ''}></div>`; });
-  if (d.type !== 'nguon') h += `<div class="row"><label>Kích thước</label><input type="range" min="0.5" max="4" step="0.05" value="${d.scale || 1}" data-scale style="flex:1"><span class="muted">${Math.round((d.scale || 1) * 100)}%</span></div>
-    <div class="btnrow"><button class="sbtn" data-act="rotL" ${state.power ? 'disabled' : ''}>⟲ Xoay trái</button><button class="sbtn" data-act="rotR" ${state.power ? 'disabled' : ''}>⟳ Xoay phải</button><button class="sbtn" data-act="dup" ${state.power || d.fixed ? 'disabled' : ''}>⧉ Copy thêm</button>${d.fixed ? '' : `<button class="sbtn dan" data-act="del" ${state.power ? 'disabled' : ''}>🗑️ Xoá</button>`}</div>`;
-  if (k === 'load') h += `<div class="box">Dòng điện định mức: <b>I = P / U = ${vn(d.p.P, 0)} / 220 = ${vn(d.p.P / U, 2)} A</b><br>Tiết diện dây tối thiểu: <b>S = I / J = ${vn(d.p.P / U / J, 3)} mm²</b></div>`;
-  if (k === 'outlet') h += `<div class="box">Dòng tính toán theo công suất dự kiến: <b>${vn(d.p.designP / U, 2)} A</b> (ổ cắm ${d.p.r} A ${d.p.designP / U > d.p.r ? '❌ không chịu được' : '✅'})</div>`;
-  if ((k === 'apt1' || k === 'apt2' || k === 'knife') && !state.power) h += `<div class="btnrow"><button class="sbtn" data-act="toggleBrk">${d.st.closed && !d.st.tripped ? 'Gạt OFF' : 'Gạt ON'}</button></div>`;
-  if (k === 'fuse' && d.st.blown) h += `<div class="btnrow"><button class="sbtn pri" data-act="fixFuse" ${state.power ? 'disabled' : ''}>🔧 Thay dây chảy mới</button></div>${state.power ? '<div class="muted">Phải ngắt điện trước khi thay cầu chì.</div>' : ''}`;
-  if (k === 'outlet' && state.power) h += `<h4>Cắm thiết bị</h4>` + APPL.map(a => `<button class="sbtn ${d.st.plug === a.id ? 'pri' : ''}" data-plug="${a.id}" style="margin:2px">${a.n}</button>`).join('');
-  if (s) h += `<div class="box">⚡ Đang vận hành: ${isLoadish(d) ? `U = <b>${vn(Math.sqrt(s.frac) * U, 0)} V</b> · ` : ''}I = <b>${vn(s.I, 2)} A</b>${d._hot ? ' · 🔥 QUÁ TẢI' : ''}</div>`;
-  if (state.power && ['sw2', 'sw3', 'sw4', 'apt1', 'apt2', 'knife'].includes(k)) h += `<div class="muted">Bấm trực tiếp vào thiết bị trên bảng để gạt.</div>`;
+  h += `<div class="muted" style="margin-top:-6px">${L.pages}</div>`;
+  if (state.lesson === 'b8') h += `<div class="learnbox" style="margin-top:8px"><b>📘 Trước khi lắp mạch:</b> học các kí hiệu điện và phân biệt <b>sơ đồ nguyên lí</b> với <b>sơ đồ lắp đặt</b>.${state.flags.symOK != null ? `<br><span class="muted">Ghi tên kí hiệu: ${state.flags.symOK}/${SYMS.length}${state.flags.symScore != null ? ' · Điểm ' + vn(state.flags.symScore, 2) + '/10' : ''}${state.flags.symDone ? ' ✓ hoàn thành' : ''}</span>` : ''}<div class="btnrow" style="margin-top:6px"><button class="sbtn pri" data-act="learn">Học kí hiệu &amp; sơ đồ</button></div></div>`;
+  h += `<div class="box task" style="margin-top:8px">${L.task}</div>`;
+  if (state.lesson === 'free') h += `<h4>Chọn thông số thiết bị – tránh quá tải (SGK Bài 9)</h4><div class="box">• Dòng điện của tải: <b>I = P / (U·cosφ)</b>, U = 220 V; <b>cosφ = 0,85</b> với thiết bị có động cơ (quạt, điều hoà…), <b>cosφ = 1</b> với thiết bị không có động cơ (đèn, bình nóng lạnh, bếp…).<br>• Dây dẫn: <b>S ≥ I / J</b> với <b>J = 4 A/mm²</b> → chọn tiết diện chuẩn gần nhất lớn hơn.<br>• Aptomat: <b>I<sub>đm</sub> ≥ k·I</b>, I là dòng trong dây aptomat bảo vệ; hệ số an toàn <b>k = 2</b> với thiết bị có động cơ, <b>k = 1,2</b> với thiết bị không có động cơ (aptomat cấp cho nhiều tải: k·I = Σ kᵢ·Iᵢ).<br>• Công tắc, ổ cắm, công tơ: dòng định mức ≥ dòng điện chạy qua.<br><span class="muted">Bấm vào thiết bị hoặc dây trên bảng → mục <b>📐 Tính chọn theo SGK</b> để xem cách tính.</span></div>`;
+  const C = CORE[state.lesson]; const strict = state.lesson === 'b10' || state.lesson === 'free';
+  h += `<h4>Cách chấm điểm (10 điểm)</h4><div class="muted" style="margin-bottom:4px">${state.lesson === 'free' ? '<b>Chọn đúng thiết bị, đúng thông số</b> (aptomat, dây dẫn, công tắc, ổ cắm…), <b>mạch hoạt động tốt</b> là đạt <b>điểm tuyệt đối 10 điểm</b>. ' : strict ? 'Mạch phải <b>đúng hoàn toàn</b> mới được 10 điểm: đúng thiết bị, lắp an toàn, thiết bị hoạt động, không còn cảnh báo (màu dây, tiết diện dây, đi qua công tơ – aptomat tổng…). ' : state.lesson === 'b8' ? 'Bài 8: em tự thiết kế 1 hay nhiều phòng. <b>Chọn đúng thiết bị, lắp đúng mạch, không thừa thiết bị, mạch hoạt động tốt là 10 điểm</b>. Cụ thể: đúng thiết bị, đúng cấu trúc (lưới → công tơ → aptomat tổng → aptomat nhánh → công tắc, ổ cắm → tải), an toàn, thiết bị hoạt động là <b>10 điểm</b>. <b>Chưa tính thông số</b> (dòng điện, tiết diện dây…) – sẽ học ở Bài 9.' : 'Mạch lắp đúng, an toàn, thiết bị hoạt động: <b>tối thiểu 8 điểm</b>. Chọn <b>đúng thông số</b> các thiết bị quan trọng (aptomat, dây dẫn, công tơ, ổ cắm, aptomat riêng cho tải lớn) mới được <b>10 điểm</b>.'}<br>Điểm tính từ khi em bấm <b>Kiểm tra an toàn điện</b>: sau đó <b>mỗi lần phải sửa một lỗi bị trừ 0,25 điểm</b> (mỗi lỗi tính 1 lần). Kiểm tra kĩ trước khi bấm!</div>` +
+    [['Chọn đúng thiết bị', C.dev, 3], ['Lắp đúng mạch, an toàn điện', 'Qua bước Kiểm tra an toàn, không còn lỗi đỏ', 3], ['Đèn sáng / thiết bị hoạt động', C.run, 4]].map(q => `<div class="req"><span class="ic">•</span><span><b>${q[0]}</b><br><span class="muted">${q[1]}</span></span><span class="pt">${q[2]}đ</span></div>`).join('');
+  h += `<h4>Gợi ý</h4><div id="hintsBox">${(state.flags.hintN || 0) ? L.hints.slice(0, state.flags.hintN).map((x, i) => `<div class="box">${i + 1}. ${x}</div>`).join('') : ''}</div>
+    ${(state.flags.hintN || 0) < L.hints.length ? `<button class="sbtn" data-act="hint">Xem gợi ý ${(state.flags.hintN || 0) + 1}/${L.hints.length}</button>` : ''}
+    <h4>Điều khiển bảng lắp mạch</h4><div class="box">Lăn chuột: phóng to, thu nhỏ tại vị trí con trỏ<br>Kéo chỗ trống, hoặc giữ phím cách rồi kéo: di chuyển bảng<br>Phím + và −: phóng to, thu nhỏ · phím 0: vừa khung · phím 1: 100%<br>Máy tính bảng: chụm hoặc mở hai ngón tay<br>Bấm vào một thiết bị hoặc dây: bảng nhỏ hiện ra để đổi thông số, xoay, copy, xoá</div>`;
   return h;
 }
+function openTask() {
+  hideQuick(); cancelWire();
+  if (state.compare) { const S = SAMPLES[state.compareKey]; showModal(esc(S.name), taskHtml(), [{ t: 'Xem mạch khác', fn: () => { setTimeout(showSample, 30); } }, { t: '✕ Thoát, làm tiếp bài của em', fn: exitCompare }, { t: 'Đóng', c: 'pri' }], 'task'); return; }
+  const acts = [];
+  if (state.lesson !== 'free') acts.push({ t: '📐 Xem mạch mẫu đối chiếu', fn: () => { setTimeout(showSample, 30); } });
+  acts.push(state.flags.read ? { t: 'Đóng', c: 'pri' } : { t: 'Em đã hiểu nhiệm vụ', c: 'pri btnread attn', fn: () => { state.flags.read = true; save(); renderAll(); } });
+  showModal(LESSON().title, taskHtml(), acts, 'task');
+}
+
+/* ---- Hộp thoại kết quả chấm điểm ---- */
+function showScore() {
+  const g = state.grade; if (!g) return; hideQuick();
+  let h = `<div class="score">${vn(g.score, 2)}<small> / 10</small></div>${g.ms ? `<div style="text-align:center;font-weight:600;margin-bottom:4px">⏱ Thời gian thiết kế: ${fmtTime(g.ms, true)}</div>` : ''}<div class="muted" style="text-align:center">${esc($('#stName').value || 'Học sinh')} ${esc($('#stClass').value ? '· ' + $('#stClass').value : '')} · ${g.time.toLocaleString('vi-VN')}</div>`;
+  if (g.score === 10) h += `<div class="box" style="background:var(--ok-soft);border-color:#A9D8BF;text-align:center;font-weight:600;color:#14613D;margin-top:8px">🎉 Mạch đúng và hoạt động tốt!</div>`;
+  h += g.core.map(x => `<div class="req"><span class="ic"><span class="mk ${x.ok ? 'ok' : 'err'}">${x.ok ? '✓' : '✕'}</span></span><span><b>${x.t}</b><br><span class="muted">${esc(x.m)}</span></span><span class="pt">${x.ok ? x.pts : 0}/${x.pts}</span></div>`).join('');
+  if (g.timeOut) h += `<div class="box" style="background:var(--bad-soft);border-color:#EBC2C3;font-weight:600;color:#9B1C20;text-align:center;margin-top:8px">⏰ Hết 45 phút – bài được chấm tự động</div>`;
+  if (g.spare && g.spare.length) h += `<h4>Thiết bị thừa: ${g.spare.length} × 0,25 = −${vn(g.spareDed, 2)} điểm</h4>` + g.spare.map(x => `<div class="res warn" style="grid-template-columns:48px 1fr"><span class="mk warn" style="font-size:10.5px;width:auto;min-width:42px;padding:0 5px;border-radius:9px">−0,25</span><span>${esc(x)}<br><span class="muted">Lấy ra nhưng không đấu dây – nên xoá đi</span></span></div>`).join('');
+  if (g.errs && g.errs.length) h += `<h4>Lỗi bị trừ điểm: ${g.errs.length} lỗi × 0,25 = −${vn(g.errs.length * 0.25, 2)} điểm</h4><div class="muted" style="margin:-2px 0 6px">Tính từ lúc em bấm Kiểm tra an toàn. Mỗi lỗi chỉ tính 1 lần, đã sửa rồi vẫn bị trừ.${!g.strict && g.score === 8 && 10 - g.ded < 8 ? ' Mạch chạy đúng nên điểm thấp nhất là 8.' : ''}</div>` + g.errs.map(x => `<div class="res ${x.fixed ? 'ok' : 'warn'}" style="grid-template-columns:48px 1fr"><span class="mk ${x.fixed ? 'ok' : 'warn'}" style="font-size:10.5px;width:auto;min-width:42px;padding:0 5px;border-radius:9px">−0,25</span><span>${esc(x.m)}<br><span class="muted">${x.fixed ? '✓ Em đã sửa' : '✕ Chưa sửa'}</span></span></div>`).join('');
+  if (g.advice.length) h += `<h4>Gợi ý hoàn thiện thêm (không trừ điểm)</h4>` + g.advice.map(a => `<div class="res info"><span class="mk info">i</span><span>${esc(a.t)}<br><span class="muted">${esc(a.m || '')}</span></span></div>`).join('');
+  const hasErr = g.diags.length || (g.issues || []).length || (state.safety.results || []).some(r => r.lvl === 'err' || r.lvl === 'warn');
+  if (hasErr) h += `<div class="box" style="margin-top:12px">Mạch còn chỗ chưa đúng. Bấm <b>🔍 Xem lỗi</b> để xem chỉ rõ sai từ đâu tới đâu và cách sửa.</div>`;
+  h += `<div class="box" style="margin-top:12px;background:#EFF6FF;border-color:#BFD3F5;line-height:1.5">📄 ${$('#stName').value.trim() ? 'Kết quả được lưu thành <b>file PDF</b> (kèm hình mạch) trong thư mục <b>Tải xuống/Downloads</b> để nộp giáo viên. Nếu chưa thấy file, bấm <b>📄 Tải file PDF nộp GV</b>.' : 'Bấm <b>📄 Tải file PDF nộp GV</b>, nhập họ tên để lưu file kết quả nộp giáo viên.'}<br>🔒 Bài làm được <b>giữ nguyên</b>. Muốn làm mạch mới, bấm <b>🧹 Xoá toàn mạch, lắp lại</b>.</div>`;
+  if (state.log.length) h += `<details class="logs"><summary>Nhật ký thao tác (${state.log.length})</summary><div class="logwrap">${state.log.slice().reverse().map(e => `<div class="log"><span class="tm">${e.tm}</span>${e.ic} ${esc(e.m)}</div>`).join('')}</div></details>`;
+  const acts = [{ t: '📄 Tải file PDF nộp GV', c: 'pri', fn: () => { saveResult(); return false; } }, { t: '📋 Sao chép gửi GV', fn: () => { copyResult(); return false; } }];
+  if (hasErr) acts.push({ t: '🔍 Xem lỗi', fn: () => { openErr(); if (g.diags[0]) showDiag(g.diags[0]); } });
+  if (state.lesson !== 'free') acts.push({ t: '📐 Đối chiếu mạch mẫu', fn: () => { setTimeout(showSample, 30); } });
+  acts.push({ t: '🧹 Xoá toàn mạch, lắp lại', c: 'dan', fn: () => { setTimeout(clearCircuit, 30); } }, { t: 'Đóng' });
+  showModal('🏁 Kết quả chấm điểm', h, acts, 'task');
+}
+
+/* ---- Tính chọn theo SGK KNTT Bài 9: I = P/(U·cosφ) (cosφ = 0,85 có động cơ); dây S = I/J (J = 4 A/mm²); aptomat I_đm ≥ k·I (k = 2 có động cơ, 1,2 không có động cơ) ---- */
+function sgkCalc(sel) {
+  const f2 = x => vn(x, 2), nextApt = I => APT_R.find(v => v >= I - 1e-9);
+  const aptTxt = I => nextApt(I) ? nextApt(I) + ' A' : 'loại lớn hơn 32 A';
+  const wireTxt = I => `• Dây dẫn: S = I / J = ${f2(I)} / ${J} = ${f2(I / J)} mm² → chọn dây <b>${vn(stdS(I / J), 2)} mm²</b>`;
+  const aptLine = (I, k) => `• Aptomat: I<sub>đm</sub> ≥ k·I = ${vn(k, 1)} × ${f2(I)} = ${f2(k * I)} A → chọn <b>${aptTxt(k * I)}</b>`;
+  const base = () => powerSolve({ superpose: true, design: true, healthy: true });
+  if (sel.w) {
+    const w = wireById(sel.w); if (!w) return ''; const b = base(); const I = b ? wireI(b, w) : 0;
+    if (I < .005) return 'Dây này chưa có dòng điện tính toán (chưa nối tới tải).';
+    return `Dòng tính toán qua dây: I = ${f2(I)} A<br>${wireTxt(I)} (đang dùng ${vn(w.size, 2)} mm²)`;
+  }
+  const d = dev(sel.d); if (!d) return ''; const k = KIND(d.type);
+  if (k === 'load') { const c = cosOf(d), I = designI(d), kk = kOf(d); return `I = P / (U·cosφ) = ${vn(d.p.P, 0)} / (220 × ${vn(c, 2)}) = <b>${f2(I)} A</b> ${c < 1 ? '(có động cơ: cosφ = 0,85, k = 2)' : '(không có động cơ: cosφ = 1, k = 1,2)'}<br>${wireTxt(I)}<br>${aptLine(I, kk)}`; }
+  if (k === 'outlet') { const P = d.p.designP || 0, I = P / U; return `Công suất dự kiến ${vn(P, 0)} W, cosφ = 1: I = ${vn(P, 0)} / 220 = <b>${f2(I)} A</b><br>• Ổ cắm: I<sub>đm</sub> ≥ ${f2(I)} A (đang chọn ${d.p.r} A)<br>${wireTxt(I)}<br>${aptLine(I, K_PLAIN)}`; }
+  if (isProt(d) || k === 'meter') {
+    let pd = null; try { pd = protDownstream(); } catch (_) { }
+    const nd = k === 'meter' ? (() => { const ids = pd ? [...pd.on].filter(id => dev(id)) : []; let I = 0; ids.forEach(id => I += designI(dev(id))); return { ids, I, kI: 0 }; })() : protNeed(pd, d);
+    if (nd.I < .005) return 'Chưa có tải nào phía sau – nối tải rồi xem lại.';
+    const few = nd.ids.length <= 6;
+    const sumI = few ? nd.ids.map(id => f2(designI(dev(id)))).join(' + ') + ' = ' : '';
+    let h = `Mỗi tải: Iᵢ = Pᵢ / (U·cosφᵢ) (cosφ = 0,85 có động cơ, 1 không có động cơ).<br>Dòng trong dây: I = ${sumI}<b>${f2(nd.I)} A</b>`;
+    if (k === 'meter') return h + `<br>• Công tơ: dòng tối đa ≥ ${f2(nd.I)} A (đang chọn ${paramShort(d)})`;
+    const sumK = few ? nd.ids.map(id => `${vn(kOf(dev(id)), 1)}×${f2(designI(dev(id)))}`).join(' + ') + ' = ' : '';
+    return h + `<br>• Hệ số an toàn: k = 2 (có động cơ), 1,2 (không có động cơ)<br>• Aptomat: I<sub>đm</sub> ≥ k·I = ${sumK}<b>${f2(nd.kI)} A</b> → chọn <b>${aptTxt(nd.kI)}</b> (đang chọn ${rating(d)} A)`;
+  }
+  return '';
+}
+
+/* ---- Kết quả: file PDF nộp giáo viên (saveResult), hoặc văn bản để sao chép (resultText) ---- */
+let resDirty = false;   // có kết quả mới chưa lưu/sao chép
+function resultText() {
+  const fb = state.lesson === 'b8' ? state.flags : ((() => { try { return JSON.parse(localStorage.getItem('cn12lab8_b8')).flags || {}; } catch (_) { return {}; } })());
+  const nm = $('#stName').value.trim() || '…', cl = $('#stClass').value.trim() || '…', out = [];
+  out.push('KẾT QUẢ HỌC TẬP – BÀI 8. HỆ THỐNG ĐIỆN GIA ĐÌNH (Công nghệ 12 – Kết nối tri thức)');
+  out.push(`Họ tên: ${nm}    Lớp: ${cl}`, `Lưu lúc: ${new Date().toLocaleString('vi-VN')}`, '');
+  out.push('1. Kí hiệu – ghi tên ' + SYMS.length + ' kí hiệu thông dụng:');
+  out.push(fb.symLocked ? `   ${vn(fb.symScore || 0, 2)} điểm · đúng ${fb.symOK || 0}/${SYMS.length} · thời gian ${mmss(fb.symUsed || 0)}${fb.symTimeUp ? ' (hết giờ, tự nộp)' : ''}` : `   Chưa nộp bài (đã chọn ${SYMS.filter(x => (fb.symAns || {})[x.id]).length}/${SYMS.length})`);
+  const N2 = Object.keys(BLK_S).length, ok2 = blkNOk();
+  out.push('2. Cấu trúc hệ thống – sơ đồ khối:');
+  out.push(Object.keys(BK.fill).length ? `   ${vn(Math.round(ok2 / N2 * 1000) / 100, 2)} điểm · đúng ${ok2}/${N2} ô${ok2 === N2 ? ' · hoàn thành' : ''}` : '   Chưa làm');
+  out.push('4. Thực hành lắp mạch điện gia đình' + (state.lesson === 'free' ? ' (tự luyện tập)' : ' – Bài 8') + ':');
+  const g = state.grade;
+  if (!g) out.push('   Chưa chấm điểm');
+  else {
+    out.push(`   ĐIỂM: ${vn(g.score, 2)}/10${g.ms ? ` · thời gian thiết kế ${fmtTime(g.ms, true)}` : ''}${g.timeOut ? ' · hết 45 phút, chấm tự động' : ''}`);
+    g.core.forEach(x => out.push(`   ${x.ok ? '[Đạt]' : '[Chưa]'} ${x.t} (${x.ok ? x.pts : 0}/${x.pts}) – ${x.m}`));
+    if (g.errs && g.errs.length) { out.push(`   Lỗi bị trừ (${g.errs.length} × 0,25 = −${vn(g.ded, 2)}):`); g.errs.forEach(x => out.push(`     [−0,25] ${x.m}${x.fixed ? ' (đã sửa)' : ' (chưa sửa)'}`)); }
+    if (g.spare && g.spare.length) out.push(`   Thiết bị thừa (${g.spare.length} × 0,25 = −${vn(g.spareDed, 2)}): ${g.spare.join(', ')}`);
+    out.push(`   Số lần đo kiểm tra: ${state.flags.measured || 0} · Số lần đóng điện: ${state.flags.powerRuns || 0}`);
+  }
+  return out.join('\n');
+}
+const fileSlug = s => String(s).normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/đ/g, 'd').replace(/Đ/g, 'D').replace(/[^A-Za-z0-9]+/g, '_').replace(/^_+|_+$/g, '');
+/* ---- Lưu kết quả thành FILE PDF (khổ A4) để nộp giáo viên ----
+   Vẽ phiếu kết quả + hình mạch điện của em lên các trang ảnh rồi đóng gói thành PDF ngay trong máy (không cần mạng). */
+const PDF_PX = { w: 1240, h: 1754 };   // A4 ở 150 dpi
+let pdfBusy = false;
+function circuitSnapshot() {   // ảnh bảng lắp mạch hiện tại
+  return new Promise(res => {
+    try {
+      const NS = 'http://www.w3.org/2000/svg', c = svg.cloneNode(true);
+      c.removeAttribute('style'); c.setAttribute('xmlns', NS); c.setAttribute('width', W); c.setAttribute('height', H); c.setAttribute('viewBox', `0 0 ${W} ${H}`);
+      let css = ''; for (const ss of document.styleSheets) { try { for (const r of ss.cssRules) if (!/^@(import|font-face)/i.test(r.cssText)) css += r.cssText + '\n'; } catch (_) { } }
+      const st = document.createElementNS(NS, 'style'); st.textContent = css + '\n*{animation:none!important;transition:none!important}'; c.insertBefore(st, c.firstChild);
+      const im = new Image(); im.onload = () => res(im); im.onerror = () => res(null);
+      im.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(new XMLSerializer().serializeToString(c));
+    } catch (_) { res(null); }
+  });
+}
+function drawReport(spec, img) {   // → mảng canvas, mỗi canvas là 1 trang A4
+  const PW = PDF_PX.w, PH = PDF_PX.h, M = 80, CW = PW - 2 * M, BOT = PH - 100, FF = '"Segoe UI", "Be Vietnam Pro", Roboto, "Noto Sans", Arial, sans-serif';
+  const pages = []; let ctx, y = 0;
+  const page = () => { const cv = document.createElement('canvas'); cv.width = PW; cv.height = PH; ctx = cv.getContext('2d'); ctx.fillStyle = '#fff'; ctx.fillRect(0, 0, PW, PH); ctx.fillStyle = '#1F5FD1'; ctx.fillRect(0, 0, PW, 14); pages.push(cv); y = M; };
+  const setF = (sz, wt) => { ctx.font = `${wt || 400} ${sz}px ${FF}`; };
+  const wrapT = (t, mw) => { const out = []; String(t).split('\n').forEach(par => { let line = ''; par.split(' ').forEach(wd => { const tt = line ? line + ' ' + wd : wd; if (ctx.measureText(tt).width > mw && line) { out.push(line); line = wd; } else line = tt; }); out.push(line); }); return out; };
+  const need = h => { if (y + h > BOT) page(); };
+  const para = (t, x, mw, sz, wt, col, lh) => { setF(sz, wt); wrapT(t, mw).forEach(l => { need(lh); ctx.fillStyle = col; ctx.fillText(l, x, y + sz); y += lh; }); };
+  const rr = (x, yy, w, h, r) => { ctx.beginPath(); ctx.moveTo(x + r, yy); ctx.arcTo(x + w, yy, x + w, yy + h, r); ctx.arcTo(x + w, yy + h, x, yy + h, r); ctx.arcTo(x, yy + h, x, yy, r); ctx.arcTo(x, yy, x + w, yy, r); ctx.closePath(); };
+  page();
+  para(spec.title, M, CW, 42, 800, '#0F172A', 56);
+  para(spec.sub, M, CW, 25, 700, '#1F5FD1', 36);
+  if (spec.sub2) para(spec.sub2, M, CW, 20, 400, '#475569', 30);
+  y += 14;
+  // khung thông tin học sinh + ô điểm
+  const sw = spec.score != null ? 250 : 0, bw = CW - (sw ? sw + 24 : 0), by = y, rowH = 40, bh = Math.max(spec.info.length * rowH + 26, sw ? 180 : 0);
+  rr(M, by, bw, bh, 14); ctx.fillStyle = '#F8FAFC'; ctx.fill(); ctx.strokeStyle = '#CBD5E1'; ctx.lineWidth = 2; ctx.stroke();
+  spec.info.forEach(([k, v], i) => { const yy = by + 13 + i * rowH + 28; setF(20, 600); ctx.fillStyle = '#475569'; ctx.fillText(k, M + 22, yy); setF(22, 700); ctx.fillStyle = '#0F172A'; const vv = wrapT(String(v), bw - 260)[0]; ctx.fillText(vv, M + 240, yy); });
+  if (sw) {
+    const sx = M + CW - sw, c = spec.score >= 8 ? '#15803D' : spec.score >= 5 ? '#C2410C' : '#B91C1C';
+    rr(sx, by, sw, bh, 14); ctx.fillStyle = c; ctx.fill(); ctx.fillStyle = '#fff'; ctx.textAlign = 'center';
+    setF(20, 700); ctx.fillText(spec.scoreLabel || 'ĐIỂM', sx + sw / 2, by + 38); setF(72, 800); ctx.fillText(vn(spec.score, 2), sx + sw / 2, by + bh / 2 + 30); setF(22, 600); ctx.fillText('/ 10', sx + sw / 2, by + bh - 20); ctx.textAlign = 'left';
+  }
+  y = by + bh + 28;
+  const MK = { ok: ['#15803D', '✓'], err: ['#B91C1C', '✕'], warn: ['#C2410C', '–'], info: ['#1F5FD1', 'i'] };
+  spec.sections.forEach(s => {
+    need(80); setF(25, 800); ctx.fillStyle = '#0F172A'; ctx.fillText(s.h, M, y + 26); y += 36; ctx.fillStyle = '#E2E8F0'; ctx.fillRect(M, y, CW, 2); y += 12;
+    (s.items || []).forEach(it => {
+      const tx = M + (it.mk ? 40 : 0), mw = CW - (it.mk ? 40 : 0) - (it.pt ? 96 : 0), lh = 30; setF(20, it.b ? 700 : 400); const lines = wrapT(it.t, mw);
+      need(Math.min(lines.length, 2) * lh + 4);
+      if (it.mk) { const [c, ch] = MK[it.mk]; ctx.beginPath(); ctx.arc(M + 14, y + 15, 14, 0, Math.PI * 2); ctx.fillStyle = c; ctx.fill(); ctx.fillStyle = '#fff'; setF(17, 800); ctx.textAlign = 'center'; ctx.fillText(ch, M + 14, y + 21); ctx.textAlign = 'left'; }
+      if (it.pt) { setF(20, 700); ctx.fillStyle = '#334155'; ctx.textAlign = 'right'; ctx.fillText(it.pt, M + CW, y + 22); ctx.textAlign = 'left'; }
+      setF(20, it.b ? 700 : 400); lines.forEach(l => { need(lh); ctx.fillStyle = '#1E293B'; ctx.fillText(l, tx, y + 22); y += lh; }); y += 6;
+    });
+    y += 12;
+  });
+  if (img) {
+    const ar = (img.width / img.height) || (W / H); let iw = CW, ih = iw / ar;
+    if (y + 60 + Math.min(ih, 420) > BOT) page();
+    setF(25, 800); ctx.fillStyle = '#0F172A'; ctx.fillText(spec.imgTitle || 'Mạch điện của em', M, y + 26); y += 42;
+    const room = BOT - y; if (ih > room) { ih = room; iw = ih * ar; }
+    const ix = M + (CW - iw) / 2; ctx.fillStyle = '#fff'; ctx.fillRect(ix, y, iw, ih); ctx.drawImage(img, ix, y, iw, ih); ctx.strokeStyle = '#94A3B8'; ctx.lineWidth = 2; ctx.strokeRect(ix, y, iw, ih); y += ih + 10;
+  }
+  pages.forEach((cv, i) => { const c2 = cv.getContext('2d'); c2.font = `400 17px ${FF}`; c2.fillStyle = '#64748B'; c2.fillText(spec.footer || '', M, PH - 50); c2.textAlign = 'right'; c2.fillText(`Trang ${i + 1}/${pages.length}`, PW - M, PH - 50); c2.textAlign = 'left'; });
+  return pages;
+}
+function jpegOf(cv) { const bin = atob(cv.toDataURL('image/jpeg', 0.9).split(',')[1]), u = new Uint8Array(bin.length); for (let i = 0; i < bin.length; i++) u[i] = bin.charCodeAt(i); return { data: u, w: cv.width, h: cv.height }; }
+function pdfOf(imgs) {   // PDF tối giản: mỗi trang là 1 ảnh JPEG phủ kín khổ A4
+  const enc = new TextEncoder(), parts = [], offs = []; let len = 0;
+  const put = x => { const b = typeof x === 'string' ? enc.encode(x) : x; parts.push(b); len += b.length; };
+  const obj = (id, fn) => { offs[id] = len; put(`${id} 0 obj\n`); fn(); put('\nendobj\n'); };
+  const PW = 595.28, PH = 841.89, n = imgs.length, total = 3 + 3 * n;
+  put('%PDF-1.4\n%âãÏÓ\n');
+  obj(1, () => put('<< /Type /Catalog /Pages 2 0 R >>'));
+  obj(2, () => put(`<< /Type /Pages /Kids [${imgs.map((_, i) => `${3 + 3 * i} 0 R`).join(' ')}] /Count ${n} >>`));
+  imgs.forEach((im, i) => {
+    const pid = 3 + 3 * i, cs = `q ${PW} 0 0 ${PH} 0 0 cm /Im${i} Do Q`;
+    obj(pid, () => put(`<< /Type /Page /Parent 2 0 R /MediaBox [0 0 ${PW} ${PH}] /Resources << /XObject << /Im${i} ${pid + 2} 0 R >> >> /Contents ${pid + 1} 0 R >>`));
+    obj(pid + 1, () => { put(`<< /Length ${cs.length} >>\nstream\n`); put(cs); put('\nendstream'); });
+    obj(pid + 2, () => { put(`<< /Type /XObject /Subtype /Image /Width ${im.w} /Height ${im.h} /ColorSpace /DeviceRGB /BitsPerComponent 8 /Filter /DCTDecode /Length ${im.data.length} >>\nstream\n`); put(im.data); put('\nendstream'); });
+  });
+  const xref = len;
+  put(`xref\n0 ${total}\n0000000000 65535 f \n` + Array.from({ length: total - 1 }, (_, k) => String(offs[k + 1]).padStart(10, '0') + ' 00000 n \n').join(''));
+  put(`trailer\n<< /Size ${total} /Root 1 0 R >>\nstartxref\n${xref}\n%%EOF`);
+  return new Blob(parts, { type: 'application/pdf' });
+}
+function askName(then) {   // file PDF cần họ tên, lớp
+  showModal('✍ Nhập họ tên để lưu file kết quả', `<p style="margin-top:0">File PDF kết quả nộp giáo viên cần có họ tên và lớp của em.</p><div style="display:grid;grid-template-columns:1fr 120px;gap:10px"><label>Họ và tên<br><input class="field" id="pdfName" style="width:100%" value="${esc($('#stName').value)}"></label><label>Lớp<br><input class="field" id="pdfClass" style="width:100%" value="${esc($('#stClass').value)}"></label></div>`,
+    [{ t: 'Huỷ' }, { t: '📄 Tải file PDF', c: 'pri', fn: () => { const n = $('#pdfName').value.trim(); if (!n) { $('#pdfName').focus(); return false; } $('#stName').value = n; $('#stClass').value = $('#pdfClass').value.trim(); $('#stName').dispatchEvent(new Event('input')); setTimeout(then || saveResult, 30); } }]);
+  setTimeout(() => { const i = $('#pdfName'); if (i) i.focus(); }, 60);
+}
+async function makePdf(fileName, spec, withImg) {
+  const keep = { sel: state.sel, active: state.active }; state.sel = null; state.active = null; renderSvg();
+  const img = withImg ? await circuitSnapshot() : null; state.sel = keep.sel; state.active = keep.active; renderSvg();
+  let imgs; try { imgs = drawReport(spec, img).map(jpegOf); } catch (_) { imgs = drawReport(spec, null).map(jpegOf); }   // máy chặn chụp hình mạch → vẫn lưu phiếu điểm
+  const url = URL.createObjectURL(pdfOf(imgs)); const a = document.createElement('a'); a.href = url; a.download = fileName; document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(url), 10000);
+}
+function reportSpec() {   // nội dung phiếu kết quả PDF – Bài 8 (trang 1, 2, 4)
+  const fb = state.lesson === 'b8' ? state.flags : ((() => { try { return JSON.parse(localStorage.getItem('cn12lab8_b8')).flags || {}; } catch (_) { return {}; } })());
+  const g = state.grade, nm = $('#stName').value.trim(), cl = $('#stClass').value.trim();
+  const info = [['Họ và tên', nm || '…'], ['Lớp', cl || '…'], ['Ngày lưu', new Date().toLocaleString('vi-VN')]];
+  if (g && g.ms) info.push(['Thời gian lắp mạch', fmtTime(g.ms, true)]);
+  const S = [], N1 = SYMS.length, N2 = Object.keys(BLK_S).length, ok2 = blkNOk();
+  S.push({ h: '1. Kí hiệu', items: [fb.symLocked ? { mk: (fb.symOK || 0) === N1 ? 'ok' : 'warn', t: `Ghi tên ${N1} kí hiệu thông dụng: đúng ${fb.symOK || 0}/${N1} · thời gian ${mmss(fb.symUsed || 0)}${fb.symTimeUp ? ' (hết giờ, tự nộp)' : ''}`, pt: `${vn(fb.symScore || 0, 2)} đ` } : { mk: 'info', t: `Chưa nộp bài (đã chọn ${SYMS.filter(x => (fb.symAns || {})[x.id]).length}/${N1})` }] });
+  S.push({ h: '2. Cấu trúc hệ thống – sơ đồ khối', items: [Object.keys(BK.fill).length ? { mk: ok2 === N2 ? 'ok' : 'warn', t: `Đúng ${ok2}/${N2} ô${ok2 === N2 ? ' · hoàn thành' : ''}`, pt: `${vn(Math.round(ok2 / N2 * 1000) / 100, 2)} đ` } : { mk: 'info', t: 'Chưa làm' }] });
+  const lab = { h: '4. Thực hành lắp mạch điện gia đình', items: [] };
+  if (!g) lab.items.push({ mk: 'info', t: 'Chưa chấm điểm' });
+  else {
+    g.core.forEach(x => lab.items.push({ mk: x.ok ? 'ok' : 'err', t: `${x.t} – ${x.m}`, pt: `${x.ok ? x.pts : 0}/${x.pts}` }));
+    if (g.timeOut) lab.items.push({ mk: 'err', t: 'Hết 45 phút – bài được chấm tự động.' });
+    if (g.errs && g.errs.length) { lab.items.push({ b: true, t: `Lỗi bị trừ điểm: ${g.errs.length} × 0,25 = −${vn(g.ded, 2)}` }); g.errs.forEach(x => lab.items.push({ mk: 'warn', t: x.m + (x.fixed ? ' (đã sửa)' : ' (chưa sửa)'), pt: '−0,25' })); }
+    if (g.spare && g.spare.length) lab.items.push({ mk: 'warn', t: `Thiết bị thừa: ${g.spare.join(', ')}`, pt: `−${vn(g.spareDed, 2)}` });
+    lab.items.push({ t: `Số lần đo kiểm tra: ${state.flags.measured || 0} · Số lần đóng điện: ${state.flags.powerRuns || 0}` });
+  }
+  S.push(lab);
+  return { title: 'KẾT QUẢ HỌC TẬP', sub: 'Bài 8. Hệ thống điện gia đình', sub2: 'Công nghệ 12 – Kết nối tri thức', info, score: g ? g.score : null, scoreLabel: 'ĐIỂM LẮP MẠCH', sections: S, imgTitle: 'Mạch điện em đã lắp (trang 4)', footer: 'Phòng lắp mạch điện – Công nghệ 12 · Bài 8' };
+}
+async function saveResult() {
+  const say = (m, c) => ($('#learn').hidden ? toast : ltoast)(m, c);
+  const nm = $('#stName').value.trim();
+  if (!nm) { if (!$('#learn').hidden) { say('✍ Em nhập Họ và tên (và Lớp) ở thanh trên trước khi lưu kết quả.', 'warn'); $('#lName').focus(); } else askName(); return; }
+  if (pdfBusy) return; pdfBusy = true; say('⏳ Đang tạo file PDF kết quả…');
+  const cl = $('#stClass').value.trim(), name = `KetQua_Bai8_${fileSlug(nm)}${cl ? '_' + fileSlug(cl) : ''}.pdf`;
+  const withImg = state.devices.some(d => !d.fixed && d.type !== 'nguon' && d.type !== 'jn');
+  try { await makePdf(name, reportSpec(), withImg); resDirty = false; say(`📄 Đã lưu file “${name}” (thường ở thư mục Tải xuống/Downloads). Nộp file này cho giáo viên.`, 'ok'); }
+  catch (_) { showModal('Lưu kết quả', `<p>Không tạo được file PDF trên máy này. Em sao chép nội dung dưới đây gửi giáo viên:</p><textarea style="width:100%;height:240px">${esc(resultText())}</textarea>`); }
+  pdfBusy = false;
+}
+window.addEventListener('beforeunload', e => { if (resDirty) { e.preventDefault(); e.returnValue = ''; } });   // nhắc trước khi đóng/tải lại trang làm mất kết quả chưa lưu
 
 /* =====================================================================
    10. TƯƠNG TÁC
@@ -2421,9 +2739,10 @@ function toWorld(e) { const r = svg.getBoundingClientRect(); return { x: (e.clie
 const snap = v => Math.round(v / 10) * 10;
 function snapOrtho(last, p) { const q = { x: snap(p.x), y: snap(p.y) }; if (Math.abs(q.x - last.x) > Math.abs(q.y - last.y)) q.y = last.y; else q.x = last.x; return q; }
 function pushUndo() { state.undo.push(JSON.stringify({ devices: state.devices, wires: state.wires })); if (state.undo.length > 60) state.undo.shift(); }
-function undo() { if (state.power) return toast('Ngắt điện trước khi sửa mạch!', 'warn'); const s = state.undo.pop(); if (!s) return toast('Không còn gì để hoàn tác.'); const o = JSON.parse(s); state.devices = o.devices; state.wires = o.wires; state.sel = null; state.active = null; changed(); }
-function changed() { if (!state.compare && !state.noSave && state.flags.tDone && state.flags.tAcc && !state.flags.tOver) { state.flags.tDone = false; state.flags.tRun = Date.now(); } state.grade = null; if (state.diag && state.diag.auto && !findShort()) state.diag = null; save(); renderAll(); renderDiag(); }
-function locked() { if (!state.compare && isCountdown() && state.flags.tOver) { toast('⏰ Đã hết 45 phút – không sửa mạch được nữa. Xem điểm ở thẻ Điểm.', 'err'); return true; } if (state.compare) { toast('Đang xem mạch mẫu – bấm “Quay lại bài làm” để sửa mạch của em.', 'warn'); return true; } if (state.power) { toast('⚠️ Mạch đang có điện! Bấm NGẮT ĐIỆN trước khi sửa mạch.', 'err'); sfx('err'); return true; } return false; }
+function undo() { if (state.flags.gLock && !state.teacher) return void locked(); if (state.power) return toast('Ngắt điện trước khi sửa mạch!', 'warn'); const s = state.undo.pop(); if (!s) return toast('Không còn gì để hoàn tác.'); const o = JSON.parse(s); state.devices = o.devices; state.wires = o.wires; state.sel = null; state.active = null; changed(); }
+function changed() { const keepG = state.flags.gLock && !state.teacher;   // đã chấm điểm: giữ nguyên kết quả cho tới khi bấm Xoá mạch
+  if (!keepG && !state.compare && !state.noSave && state.flags.tDone && state.flags.tAcc && !state.flags.tOver) { state.flags.tDone = false; state.flags.tRun = Date.now(); } if (!keepG) { state.grade = null; state.flags.gLock = false; } if (state.diag && state.diag.auto && !findShort()) state.diag = null; save(); renderAll(); renderDiag(); }
+function locked() { if (!state.compare && state.flags.gLock && !state.teacher) { toast('🏁 Bài đã chấm điểm – mạch được giữ nguyên để lưu file PDF nộp giáo viên. Muốn làm mạch mới, bấm 🧹 Xoá.', 'warn'); return true; } if (!state.compare && isCountdown() && state.flags.tOver) { toast('⏰ Đã hết 45 phút – không sửa mạch được nữa. Bấm ô 🏁 điểm ở thanh dưới để xem.', 'err'); return true; } if (state.compare) { toast('Đang xem mạch mẫu – bấm “Quay lại bài làm” để sửa mạch của em.', 'warn'); return true; } if (state.power) { toast('⚠️ Mạch đang có điện! Bấm NGẮT ĐIỆN trước khi sửa mạch.', 'err'); sfx('err'); return true; } return false; }
 let drag = null, pan = null, downInfo = null;
 
 svg.addEventListener('pointerdown', e => {
@@ -2455,7 +2774,7 @@ svg.addEventListener('pointerdown', e => {
     pan = { x: e.clientX, y: e.clientY, sl: wrap.scrollLeft, st: wrap.scrollTop }; return;
   }
   // LẮP ĐẶT
-  if (!state.compare && isCountdown() && state.flags.tOver && (term || dEl || wEl)) { locked(); return; }
+  if (!state.compare && ((isCountdown() && state.flags.tOver) || (state.flags.gLock && !state.teacher)) && (term || dEl || wEl)) { locked(); return; }
   if (state.compare) { if (dEl || wEl || term) toast('Đang xem mạch mẫu – chỉ xem, không sửa được.', 'warn'); pan = { x: e.clientX, y: e.clientY, sl: wrap.scrollLeft, st: wrap.scrollTop }; return; }
   const rz = e.target.closest('[data-rsz]'); if (rz && !state.active) { const d = dev(rz.dataset.rsz); if (d) { hideQuick(); drag = { rsz: d, d0: Math.max(10, Math.hypot(p.x - d.x, p.y - d.y)), s0: d.scale || 1, moved: false }; } return; }
   const we = e.target.closest('[data-wend]'); if (we && !state.active) { const [wid, end] = we.dataset.wend.split(':'); hideQuick(); drag = { wend: { wid, end }, moved: false }; state.sel = { w: wid }; return; }
@@ -2603,7 +2922,9 @@ function openQuick(sel, e) {
     h += `<h5>Dây dẫn</h5><div class="muted">${esc(nodeName(tkey(w.a)))} → ${esc(nodeName(tkey(w.b)))}</div>
       <div class="q"><label for="qSize">Tiết diện dây</label><select id="qSize" data-qw="size">${WIRE_S.map(v => `<option value="${v}" ${w.size === v ? 'selected' : ''}>${vn(v, 2)} mm²</option>`).join('')}</select></div>
       <div class="q"><label>Màu dây</label><div class="cl">${Object.keys(WCOL).map(k => `<button data-qc="${k}" class="${w.color === k ? 'on' : ''}" style="background:${WCOL[k]}" title="${WCOLN[k]}" aria-label="${WCOLN[k]}"></button>`).join('')}</div></div>
+      ${w.burnt ? `<div class="box" style="border-color:#EBC2C3;background:var(--bad-soft);color:#9B1C20;margin:6px 0;font-size:12.5px">🔥 Dây này đã <b>cháy đứt</b> do quá tải. Ngắt điện rồi chọn <b>tiết diện lớn hơn</b> ở trên để thay dây mới.</div><div class="btnrow"><button class="sbtn pri" data-qa="rewire">🔧 Thay dây mới</button></div>` : ''}
       <div class="btnrow"><button class="sbtn dan" data-qa="del">Xoá dây</button></div>`;
+    { const sc = state.lesson !== 'b8' && sgkCalc(sel); if (sc) h += `<details class="qinfo"><summary>📐 Tính chọn theo SGK</summary>${sc}<div class="muted" style="margin-top:3px">J = ${J} A/mm²</div></details>`; }
   } else {
     const d = dev(sel.d); if (!d) return hideQuick(); const def = DEF[d.type]; const lock = d.fixed || d.type === 'nguon';
     h += `<h5>${esc(d.label)} · ${esc(def.name)}</h5>${lock ? '<div class="muted">Thiết bị cố định của bài – không đổi thông số.</div>' : ''}`;
@@ -2611,17 +2932,20 @@ function openQuick(sel, e) {
     (def.num || []).forEach(p => { h += `<div class="q"><label for="qn_${p.k}">${p.label}</label><input id="qn_${p.k}" type="number" step="100" min="0" data-qn="${p.k}" value="${d.p[p.k]}" ${lock ? 'disabled' : ''}></div>`; });
     if (d.type !== 'nguon') h += `<div class="q"><label>Kích thước thiết bị</label><div class="szrow"><button class="sbtn" data-qa="sm" title="Thu nhỏ (phím [)">−</button><input type="range" min="${SC_MIN}" max="${SC_MAX}" step="0.05" value="${d.scale || 1}" data-qs><button class="sbtn" data-qa="lg" title="Phóng to (phím ])">+</button><button class="sbtn" data-qa="fit" title="Đưa về kích thước vừa phải">Vừa</button><b>${Math.round((d.scale || 1) * 100)}%</b></div></div>`;
     if (d.type !== 'nguon') h += `<div class="btnrow"><button class="sbtn pri" data-qa="dup" ${d.fixed ? 'disabled' : ''} title="Copy thêm thiết bị này (Ctrl+D)">⧉ Copy thêm</button><button class="sbtn" data-qa="rot">⟳ Xoay</button>${d.fixed ? '' : '<button class="sbtn dan" data-qa="del">Xoá</button>'}</div>`;
+    if (KIND(d.type) === 'fuse' && d.st.blown) h += `<div class="btnrow"><button class="sbtn pri" data-qa="fuse">🔧 Thay dây chảy mới</button></div>`;
+    if (def.info) h += `<details class="qinfo"><summary>ⓘ Công dụng</summary>${esc(def.info)}</details>`;
+    { const sc = state.lesson !== 'b8' && sgkCalc(sel); if (sc) h += `<details class="qinfo"><summary>📐 Tính chọn theo SGK</summary>${sc}<div class="muted" style="margin-top:3px">J = ${J} A/mm² · U = 220 V</div></details>`; }
   }
   q.innerHTML = h; q.hidden = false; q.dataset.sel = JSON.stringify(sel);
   const r = q.getBoundingClientRect(); q.style.left = Math.max(8, Math.min(window.innerWidth - r.width - 8, quickAt.x + 14)) + 'px'; q.style.top = Math.max(8, Math.min(window.innerHeight - r.height - 8, quickAt.y + 10)) + 'px';
 }
 function hideQuick() { const q = $('#quick'); q.hidden = true; q.dataset.sel = ''; }
 function quickSel() { try { return JSON.parse($('#quick').dataset.sel || 'null'); } catch (_) { return null; } }
-$('#quick').addEventListener('input', e => { if (e.target.dataset.qs === undefined) return; const sel = quickSel(); const d = sel && sel.d && dev(sel.d); if (!d || state.power) return;
+$('#quick').addEventListener('input', e => { if (e.target.dataset.qs === undefined) return; const sel = quickSel(); const d = sel && sel.d && dev(sel.d); if (!d || state.power || (state.flags.gLock && !state.teacher)) return;
   d.scale = +e.target.value; e.target.parentNode.querySelector('b').textContent = Math.round(d.scale * 100) + '%'; state.wires.forEach(w => { if (w.a.d === d.id || w.b.d === d.id) { w.auto = true; w.pts = []; } }); renderSvg(); save(); });
 $('#quick').addEventListener('change', e => { if (e.target.dataset.qs !== undefined) return;
-  const t = e.target, sel = quickSel(); if (!sel || state.power) return; pushUndo();
-  if (t.dataset.qw && sel.w) { const w = state.wires.find(x => x.id === sel.w); w.size = +t.value; logE('🔧', `Đổi dây thành ${vn(w.size, 2)} mm²`); }
+  const t = e.target, sel = quickSel(); if (!sel || state.power || locked()) return; pushUndo();
+  if (t.dataset.qw && sel.w) { const w = state.wires.find(x => x.id === sel.w); w.size = +t.value; if (w.burnt) { w.burnt = false; w.heat = 0; logE('🔧', `Thay dây cháy bằng dây mới ${vn(w.size, 2)} mm²`); } else logE('🔧', `Đổi dây thành ${vn(w.size, 2)} mm²`); }
   if (t.dataset.qp && sel.d) { const d = dev(sel.d); d.p[t.dataset.qp] = isNaN(+t.value) ? t.value : +t.value; logE('🔧', `${d.label}: đổi thông số → ${paramShort(d)}`); }
   if (t.dataset.qn && sel.d) { const d = dev(sel.d); d.p[t.dataset.qn] = Math.max(0, +t.value || 0); }
   changed(); toast('Đã đổi thông số – nhớ Kiểm tra an toàn lại', 'ok'); openQuick(sel);
@@ -2635,14 +2959,17 @@ $('#quick').addEventListener('click', e => {
   if (a.dataset.qa === 'dup') { const n = dupDev(dev(sel.d)); if (n) openQuick({ d: n.id }); }
   if (a.dataset.qa === 'fit') { state.sel = sel; const d = dev(sel.d); if (d && !locked()) { scaleSel(DSC() - (d.scale || 1)); openQuick(sel); } }
   if (a.dataset.qa === 'sm' || a.dataset.qa === 'lg') { state.sel = sel; scaleSel(a.dataset.qa === 'lg' ? 0.1 : -0.1); openQuick(sel); }
+  if (a.dataset.qa === 'rewire') { const w = state.wires.find(x => x.id === sel.w); if (w && !locked()) { if (state.power) { toast('⛔ Phải NGẮT ĐIỆN rồi mới được thay dây!', 'err'); return; } pushUndo(); w.burnt = false; w.heat = 0; logE('🔧', `Thay dây cháy bằng dây mới ${vn(w.size, 2)} mm²`); changed(); openQuick(sel); } return; }
+  if (a.dataset.qa === 'fuse') { const d = dev(sel.d); if (d && !locked()) { d.st.blown = false; d.st.heat = 0; logE('🔧', `Thay dây chảy cho ${d.label}.`); save(); renderAll(); openQuick(sel); } }
 });
 document.addEventListener('pointerdown', e => { if (!e.target.closest('#quick') && !e.target.closest('#svg')) hideQuick(); }, true);
 const learnFlags = () => Object.fromEntries(Object.entries(state.flags).filter(([k]) => /^(sym|dev|learnSeen)/.test(k)));
 function clearCircuit() {
   if (state.compare) { toast('Đang xem mạch mẫu – bấm “Quay lại bài làm” trước.', 'warn'); return; }
   if (state.power) { toast('Ngắt điện trước khi xoá mạch.', 'warn'); return; }
-  showModal('Xoá toàn mạch, lắp lại từ đầu?', '<p>Mọi thiết bị và dây em đã lắp ở bài này sẽ bị xoá (thiết bị cố định của bài được giữ lại). Kết quả chấm điểm cũ cũng được xoá.</p>',
-    [{ t: 'Huỷ' }, { t: 'Xoá toàn mạch', c: 'dan', fn: () => { const rd = state.flags.read, vw = state.flags.view, lf = learnFlags(); hideQuick(); hideDiag(); initLesson(state.lesson, true); state.flags.read = rd; if (vw) state.flags.view = vw; Object.assign(state.flags, lf); save(); renderAll(); toast('Đã xoá toàn mạch – em bắt đầu lắp lại nhé!', 'ok'); } }]);
+  const unsaved = !!(state.grade && resDirty);
+  showModal('Xoá toàn mạch, làm mạch mới?', '<p>Mọi thiết bị và dây em đã lắp ở bài này sẽ bị xoá (thiết bị cố định của bài được giữ lại). Kết quả chấm điểm cũ cũng được xoá.</p>' + (unsaved ? '<div class="box" style="background:var(--bad-soft);border-color:#EBC2C3;color:#9B1C20">⚠ Em <b>chưa lưu file PDF</b> kết quả. Bấm <b>📄 Tải file PDF trước</b> để có file nộp giáo viên – xoá mạch là kết quả mất.</div>' : ''),
+    [{ t: 'Huỷ' }].concat(unsaved ? [{ t: '📄 Tải file PDF trước', c: 'pri', fn: () => { saveResult(); return false; } }] : []).concat([{ t: 'Xoá toàn mạch', c: 'dan', fn: () => { resDirty = false; const rd = state.flags.read, vw = state.flags.view, lf = learnFlags(); hideQuick(); hideDiag(); initLesson(state.lesson, true); state.flags.read = rd; if (vw) state.flags.view = vw; Object.assign(state.flags, lf); save(); renderAll(); toast('Đã xoá toàn mạch – em bắt đầu lắp lại nhé!', 'ok'); } }]));
 }
 function showMeter(e, a, b, r) {
   const da = dev(a.split(':')[0]), db = dev(b.split(':')[0]);
@@ -2662,7 +2989,7 @@ function hintOff() { $('#hint').style.display = 'none'; }
 function fx(x, y, t) { state.fx.push({ x, y, t, until: Date.now() + 2600 }); }
 function logE(ic, m, lvl) { state.log.push({ ic, m, lvl, tm: new Date().toLocaleTimeString('vi-VN') }); if (state.log.length > 200) state.log.shift(); if (state.tab === 'log') renderRight(); }
 function showModal(title, body, actions = [{ t: 'Đóng' }], size) {
-  $('#mbox').classList.toggle('wide', size === 'wide');
+  $('#mbox').className = 'mbox' + (size ? ' ' + size : '');
   $('#mbox').innerHTML = `<h2>${title}</h2>${body}<div class="mact">${actions.map((a, i) => `<button class="sbtn ${a.c || ''}" data-mi="${i}">${a.t}</button>`).join('')}</div>`;
   $('#modal').classList.remove('hidden');
   $('#mbox').querySelectorAll('[data-mi]').forEach(b => b.onclick = () => { const a = actions[+b.dataset.mi]; if (a.fn && a.fn() === false) return; hideModal(); });
@@ -2699,8 +3026,8 @@ function timeUp() {
   const f = state.flags; if (f.tOver) return; f.tOver = true; f.tAcc = LIMIT_MS; f.tRun = null;
   cancelWire(); hideQuick(); if (state.power) powerOff('Hết giờ – ngắt điện.');
   logE('⏰', 'Hết 45 phút – bài được chấm tự động.', 'warn'); sfx('trip');
-  grade(); state.grade.timeOut = true; save(); renderAll();
-  showModal('⏰ Hết giờ làm bài!', `<p>Đã hết <b>45 phút</b>. Bài của em đã được <b>chấm điểm tự động</b>: <b>${vn(state.grade.score, 2)}/10</b>.</p><p>Xem chi tiết ở thẻ <b>Điểm</b> và bấm “Sao chép kết quả” để gửi giáo viên.</p>`, [{ t: 'Xem điểm', c: 'pri' }]);
+  grade(true); state.grade.timeOut = true; save(); renderAll();
+  showModal('⏰ Hết giờ làm bài!', `<p>Đã hết <b>45 phút</b>. Bài của em đã được <b>chấm điểm tự động</b>: <b>${vn(state.grade.score, 2)}/10</b>.</p><p>Bấm <b>Xem điểm</b> để xem chi tiết và “Sao chép kết quả” gửi giáo viên.</p>`, [{ t: 'Xem điểm', c: 'pri', fn: () => { setTimeout(showScore, 30); } }]);
 }
 function renderTimer() {
   const el = $('#timer'); if (!el) return; const f = tFlags(); const ms = timerMs();
@@ -2727,15 +3054,15 @@ function save() { if (state.noSave || state.compare) return; try { localStorage.
 function initLesson(key, fresh) {
   if (state.compare && !state.noSave) exitCompare();
   if (state.power) powerOff();
-  state.lesson = key; state.sel = null; state.active = null; state.undo = []; state.grade = null; state.safety = { hash: null, passed: false, results: null }; state.meter = { a: null }; state.log = [];
+  state.lesson = key; state.sel = null; state.active = null; state.undo = []; state.grade = null; state.safety = { hash: null, passed: false, results: null }; state.meter = { a: null }; state.log = []; state.errOpen = false; state.diag = null;
   let data = null; if (!fresh) try { data = JSON.parse(localStorage.getItem('cn12lab8_' + key)); } catch (_) { }
   if (noScale) { W = W0; H = 1100; SX = 1; } else if (data && data.devices && data.devices.length && data.W) { W = data.W; H = data.H || 1100; SX = key === 'b8' ? 1 : W / W0; } else boardFor(key);
   applyZones(key);
   if (data && data.devices && data.devices.length) { state.devices = data.devices; state.wires = data.wires; state.flags = data.flags || {}; state.sheet = data.sheet || {}; if (state.flags.tRun) state.flags.tRun = Date.now(); }
   else {
     state.devices = []; state.wires = []; state.flags = {}; state.sheet = {};
-    addDevice('nguon', Math.round((key === 'b8' ? 100 : 110) * SX), key === 'b8' ? 170 : 185);
-    const fx = [SRC()]; (LESSONS[key].fixed || []).forEach(f => { const d = addDevice(f.type, Math.round(f.x * SX), f.y, f.p); d.fixed = true; fx.push(d); });
+    const sp = LESSONS[key].src; const s0 = addDevice('nguon', Math.round((sp ? sp.x : 110) * SX), sp ? sp.y : 185); if (sp && sp.scale) s0.scale = sp.scale;
+    const fx = [SRC()]; (LESSONS[key].fixed || []).forEach(f => { const d = addDevice(f.type, Math.round(f.x * SX), f.y, f.p); d.fixed = true; if (LESSONS[key].fixedScale) d.scale = LESSONS[key].fixedScale; fx.push(d); });
     (LESSONS[key].fixedW || []).forEach(([a, at, b, bt, c, sz, pts]) => { const w = addWire({ d: fx[a].id, t: at }, { d: fx[b].id, t: bt }, c, sz, pts.map(([x, y]) => ({ x: Math.round(x * SX), y }))); w.fixed = true; });
   }
   state.view = state.flags.view || (key === 'b10' || key === 'free' ? 'real' : 'schema');
@@ -2747,7 +3074,7 @@ function initLesson(key, fresh) {
    ===================================================================== */
 const SAMPLES = {
   b8: { lesson: 'b8', name: 'Bài 8 · Hệ thống điện một phòng (theo sơ đồ SGK)', desc: 'Lưới → tủ ngoài trời (công tơ + aptomat) → tủ tổng → tủ nhánh → 2 đèn, 4 ổ cắm, điều hoà.',
-    checks: ['Dây nóng L của lưới → cực NÓNG vào, dây nguội N → cực NGUỘI vào của công tơ.', 'Tủ điện ngoài trời: công tơ → aptomat 2 cực.', 'Tủ điện tổng: aptomat tổng 2 cực, từ đây chia ra các tủ nhánh bằng mối nối rẽ nhánh (chấm đen).', 'Tủ điện nhánh: 3 aptomat 2 cực – chiếu sáng 6 A, ổ cắm 10 A, điều hoà 6 A (điều hoà có aptomat riêng).', 'Chiếu sáng: dây nóng → công tắc → đèn → dây nguội (công tắc nối tiếp với đèn).', '4 ổ cắm mắc song song: cực L nối dây nóng, cực N nối dây nguội.'] },
+    checks: ['Dây nóng L của lưới → cực NÓNG vào, dây nguội N → cực NGUỘI vào của công tơ.', 'Tủ điện ngoài trời: công tơ → aptomat 2 cực.', 'Tủ điện tổng: aptomat tổng 2 cực, từ đây chia ra các tủ nhánh bằng mối nối rẽ nhánh (chấm đen).', 'Tủ điện nhánh: 3 aptomat 2 cực – chiếu sáng 6 A, ổ cắm 16 A, điều hoà 16 A (điều hoà có động cơ, có aptomat riêng: I = 1100/(220·0,85) = 5,88 A; I_đm ≥ 2 × 5,88 = 11,76 A).', 'Chiếu sáng: dây nóng → công tắc → đèn → dây nguội (công tắc nối tiếp với đèn).', '4 ổ cắm mắc song song: cực L nối dây nóng, cực N nối dây nguội.'] },
   m1: { lesson: 'free', name: 'Mạch 1 công tắc điều khiển 1 đèn', desc: 'Mạch cơ bản: công tơ → aptomat tổng → aptomat nhánh → công tắc → đèn.',
     checks: ['Lưới điện → công tơ → aptomat tổng → aptomat nhánh (luôn có trước mọi mạch).', 'Aptomat và công tắc nằm trên dây nóng (đỏ).', 'Công tắc mắc NỐI TIẾP với đèn.', 'Cực còn lại của đèn nối về dây nguội (xanh).'] },
   m2: { lesson: 'free', name: 'Đèn có công tắc + ổ cắm luôn có điện', desc: 'Rẽ nhánh dây nóng: 1 nhánh qua công tắc tới đèn, 1 nhánh tới ổ cắm.',
@@ -2769,16 +3096,15 @@ function buildSample(key) {
   const V = (a, at, b, bt, col, size, pts) => addWire(t(a, at), t(b, bt), col, size, pts || []);
   const src = SRC();
   if (key === 'b8') {
-    src.x = 100; src.y = 170;
-    const ct = state.devices.find(d => d.type === 'congto') || D('congto', 270, 170, { r: 40 }); ct.x = 270; ct.y = 170; const fa = state.devices.find(d => d.type === 'apt2' && d.fixed); const a0 = fa || D('apt2', 420, 180, { r: 20 }); const am = D('apt2', 600, 260, { r: 20 });
+    const ct = state.devices.find(d => d.type === 'congto') || D('congto', 270, 170, { r: 40 }); const fa = state.devices.find(d => d.type === 'apt2' && d.fixed); const a0 = fa || D('apt2', 420, 180, { r: 20 }); const am = D('apt2', 600, 260, { r: 25 });
     if (!fa) {
       V(src, 'L', ct, 't1', 'L', 6, [{ x: 215, y: 145 }, { x: 215, y: 205 }, { x: 263, y: 205 }]);
       V(src, 'N', ct, 't3', 'N', 6, [{ x: 200, y: 175 }, { x: 200, y: 222 }, { x: 299, y: 222 }]);
       V(ct, 't2', a0, 'li', 'L', 6, [{ x: 281, y: 250 }, { x: 388, y: 250 }]); V(ct, 't4', a0, 'ni', 'N', 6, [{ x: 317, y: 238 }, { x: 412, y: 238 }]);
     }
-    V(a0, 'lo', am, 'li', 'L', 6, [{ x: 408, y: 300 }, { x: 510, y: 300 }, { x: 510, y: 190 }, { x: 588, y: 190 }]);
-    V(a0, 'no', am, 'ni', 'N', 6, [{ x: 432, y: 290 }, { x: 525, y: 290 }, { x: 525, y: 205 }, { x: 612, y: 205 }]);
-    const xs = [880, 1040, 1200], br = [D('apt2', 880, 300, { r: 6 }), D('apt2', 1040, 300, { r: 10 }), D('apt2', 1200, 300, { r: 6 })];
+    V(a0, 'lo', am, 'li', 'L', 6, [{ x: 308, y: 210 }, { x: 588, y: 210 }]);
+    V(a0, 'no', am, 'ni', 'N', 6, [{ x: 332, y: 200 }, { x: 612, y: 200 }]);
+    const xs = [880, 1040, 1200], br = [D('apt2', 880, 300, { r: 6 }), D('apt2', 1040, 300, { r: 16 }), D('apt2', 1200, 300, { r: 16 })];
     const JL = xs.map(x => Jn(x - 12, 200)), JN = xs.map(x => Jn(x + 12, 220));
     V(am, 'lo', JL[0], 'j', 'L', 6, [{ x: 588, y: 350 }, { x: 760, y: 350 }, { x: 760, y: 200 }]);
     V(am, 'no', JN[0], 'j', 'N', 6, [{ x: 612, y: 365 }, { x: 775, y: 365 }, { x: 775, y: 220 }]);
@@ -2797,7 +3123,7 @@ function buildSample(key) {
     for (let i = 0; i < 4; i++) { if (i) { V(jol[i - 1], 'j', jol[i], 'j', 'L', 2.5); V(jon[i - 1], 'j', jon[i], 'j', 'N', 2.5); } V(jol[i], 'j', oc[i], 'l', 'L', 2.5); V(jon[i], 'j', oc[i], 'n', 'N', 2.5); }
     // điều hoà
     const dh = D('dieuhoa', 1320, 650, { P: 1100 });
-    V(br[2], 'lo', dh, 'a', 'L', 1.5, [{ x: 1188, y: 650 }]); V(br[2], 'no', dh, 'b', 'N', 1.5, [{ x: 1212, y: 560 }, { x: 1400, y: 560 }, { x: 1400, y: 650 }]);
+    V(br[2], 'lo', dh, 'a', 'L', 2.5, [{ x: 1188, y: 650 }]); V(br[2], 'no', dh, 'b', 'N', 2.5, [{ x: 1212, y: 560 }, { x: 1400, y: 560 }, { x: 1400, y: 650 }]);
   }
   if (S.lesson === 'free') {
     src.x = 105; src.y = 160;
@@ -2856,7 +3182,7 @@ function showSample() {
   const cur = state.compare ? state.compare.lesson : state.lesson;
   const order = Object.keys(SAMPLES).filter(k => [cur, 'free'].includes(SAMPLES[k].lesson)).sort((a, b) => (SAMPLES[b].lesson === cur) - (SAMPLES[a].lesson === cur));
   showModal('📐 Thư viện mạch mẫu – xem để đối chiếu', `<p style="margin-top:0">Chọn một mạch để xem trên bảng lắp (phóng to, đóng điện thử). <b>Bài làm của em vẫn được giữ nguyên</b> – bấm <b>“Thoát, làm tiếp bài của em”</b> để quay lại.</p>
-    <div class="sgrid">${order.map(k => { const S = SAMPLES[k]; return `<button class="scard ${S.lesson === cur ? 'cur' : ''}" data-smp="${k}"><span class="stag">${S.lesson === 'free' ? 'Mạch tham khảo' : LESSONS[S.lesson].tab}</span><b>${S.name}</b><span>${S.desc}</span></button>`; }).join('')}</div>`, [{ t: 'Đóng' }], 'wide');
+    <div class="sgrid">${order.map(k => { const S = SAMPLES[k]; return `<button class="scard ${S.lesson === cur ? 'cur' : ''}" data-smp="${k}"><span class="stag">${S.lesson === 'free' ? 'Mạch tham khảo' : LESSONS[S.lesson].tab}</span><b>${S.name}</b></button>`; }).join('')}</div>`, [{ t: 'Đóng' }], 'wide');
   document.querySelectorAll('[data-smp]').forEach(b => b.onclick = () => { hideModal(); enterCompare(b.dataset.smp); });
 }
 function enterCompare(key) {
@@ -2961,7 +3287,8 @@ function symOk(sym, ans) {
 }
 const allNames = () => [...new Set(SYMS.map(x => x.n))].sort((a, b) => a.localeCompare(b, 'vi'));
 function openLearn(tab) { LS.tab = tab || LS.tab; if (state.flags.symVer !== 7) { state.flags.symVer = 7; state.flags.symAns = {}; state.flags.symChk = {}; delete state.flags.symOK; delete state.flags.symDone; } state.flags.learnSeen = true; save(); $('#lName').value = $('#stName').value; $('#lClass').value = $('#stClass').value; $('#learn').hidden = false; renderLearn(); renderAll(); }
-function closeLearn() { $('#learn').hidden = true; if (narrow()) requestAnimationFrame(() => fitZoom(true)); }   // điện thoại: phòng lắp mạch được ẩn khi mở trang 1–3
+function closeLearn() { $('#learn').hidden = true; if (narrow()) requestAnimationFrame(() => fitZoom(true));   // điện thoại: phòng lắp mạch được ẩn khi mở trang 1–3
+  if (!taskAuto && !state.flags.read && !state.compare) { taskAuto = true; setTimeout(openTask, 200); } }   // lần đầu vào trang 4: hiện nhiệm vụ (Bước 1)
 /* Chuyển trang: 1 Kí hiệu · 2 Cấu trúc hệ thống · 3 Sơ đồ hệ thống điện · 4 Thực hành lắp mạch điện gia đình */
 function goPage(n) {
   if (n >= 4) { closeLearn(); return; }
@@ -2992,7 +3319,7 @@ function renderLearn() {
     for (let r = 0; r < rows; r++) { h += '<tr>'; for (let c = 0; c < NC; c++) { const k = c * rows + r; h += k < SYMS.length ? symCell(SYMS[k], k) : '<td class="sy empty"></td><td class="nm empty"></td>'; } h += '</tr>'; }
     h += `</tbody></table>`;
     h += f8.symLocked
-      ? `<div class="btnrow"><button class="sbtn" data-sreset>↻ Làm lại từ đầu</button><button class="sbtn pri" data-ltab="blk">Trang 2 · Cấu trúc hệ thống →</button>${symResMsg()}</div>`
+      ? `<div class="btnrow"><button class="sbtn" data-sreset>↻ Làm lại từ đầu</button><button class="sbtn" data-ssave title="Tải file PDF kết quả về máy để nộp giáo viên">📄 Lưu kết quả (PDF)</button><button class="sbtn pri" data-ltab="blk">Trang 2 · Cấu trúc hệ thống →</button>${symResMsg()}</div>`
       : `<div class="btnrow"><button class="sbtn pri" data-scheck>✔ Kiểm tra – nộp bài</button><button class="sbtn" data-sreset>Xoá hết các ô đã chọn</button><button class="sbtn" data-ltab="blk">Trang 2 · Cấu trúc hệ thống →</button>${LS.msg ? `<div class="smsg ${LS.msg.ok ? 'ok' : 'no'}">${LS.msg.html.replace(/<br>/g, ' ')}</div>` : ''}</div>`;
   }
   if (LS.tab === 'blk') h += blkHtml();
@@ -3029,7 +3356,7 @@ function blkHtml() {
   const slot = id => { const k = BK.fill[id], st = k ? (blkOk(id) ? 'ok' : 'no') : ''; return `<div class="bslot ${k ? 'fill ' + st : ''} ${BK.pop === id ? 'pop' : ''}" data-slot="${id}" role="button" tabindex="0" aria-label="${k ? esc(BLK_N[k]) : 'Ô trống'}">${k ? `${st === 'ok' ? `<i class="bic">${BLK_I[k]}</i>` : ''}<span>${esc(BLK_N[k])}</span><em>${st === 'ok' ? '✓' : '✕'}</em>` : '<small>Chọn thẻ rồi chạm vào đây</small>'}</div>`; };
   const ar1 = '<div class="conn"><i class="ln vt ah"></i></div>';
   const ar3 = cls => `<div class="conn ${cls}">${cls === 'split' ? '<i class="ln st"></i><i class="ln hb"></i>' : ''}<i class="ln a a1 ah"></i><i class="ln a a2 ah"></i><i class="ln a a3 ah"></i></div>`;
-  const btns = `<div class="btnrow"><button class="sbtn bk-clr" data-bkreset title="Xoá hết các thẻ đã đặt để học sinh khác lên làm">🧹 Xoá – HS khác làm</button><button class="sbtn pri ${done ? 'attn' : ''}" data-ltab="dia">Trang 3 · Sơ đồ hệ thống điện →</button></div>`;
+  const btns = `<div class="btnrow">${done ? '<button class="sbtn" data-ssave title="Tải file PDF kết quả về máy để nộp giáo viên">📄 Lưu kết quả (PDF)</button>' : ''}<button class="sbtn bk-clr" data-bkreset title="Xoá hết các thẻ đã đặt để học sinh khác lên làm">🧹 Xoá – HS khác làm</button><button class="sbtn pri ${done ? 'attn' : ''}" data-ltab="dia">Trang 3 · Sơ đồ hệ thống điện →</button></div>`;
   const win = done ? '<div class="bk-win">🏆 <b>QUÁ XUẤT SẮC!</b><br>Em đã hoàn thành sơ đồ cấu trúc chung của hệ thống điện trong gia đình.</div>' : '';
   BK.pop = null; const wow = BK.wow; BK.wow = false;
   return `<aside class="bk-bank"><div class="bk-top"><h3>Thẻ tên gọi</h3><span class="bk-score ${bump ? 'bump' : ''}"><b>${vn(sc, 2)}</b> điểm · ✓ ${nOk}/${N}</span></div>
@@ -3049,7 +3376,7 @@ function blkHtml() {
 function blkPlace(k, id) {
   if (!BLK_S[id] || BK.fill[id] === k) return;
   if (blkLeft(k) <= 0) { ltoast('Thẻ “' + BLK_N[k] + '” đã dùng hết.', 'warn'); return; }
-  BK.fill[id] = k; BK.pop = id; sfx(blkOk(id) ? 'ok' : 'err');
+  BK.fill[id] = k; BK.pop = id; resDirty = true; sfx(blkOk(id) ? 'ok' : 'err');
   if (blkLeft(k) <= 0 && BK.sel === k) BK.sel = null;
   if (blkNOk() === Object.keys(BLK_S).length && !BK.won) { BK.won = true; BK.wow = true; setTimeout(() => sfx('ok'), 250); ltoast('🏆 Quá xuất sắc! Sơ đồ khối đã hoàn thành.', 'ok'); }
   renderLearn();
@@ -3150,7 +3477,7 @@ function fig83() {
   // ổ cắm
   h += `<g data-k="oc">${dhit(940, 108, 46, 44)}<g class="sym"><circle cx="962" cy="130" r="18" fill="#fff" stroke="#374151" stroke-width="2.4"/><circle cx="962" cy="122" r="4" fill="#111827"/><circle cx="962" cy="139" r="4" fill="#111827"/></g></g>`;
   // điều hoà nhiệt độ
-  h += `<g data-k="dh">${dhit(905, 372, 66, 96)}<g class="sym"><rect x="913" y="380" width="26" height="80" rx="2" fill="#fff" stroke="#374151" stroke-width="2.4"/><rect x="928" y="392" width="7" height="56" fill="#374151"/></g><circle class="pled" cx="920" cy="450" r="4.5"/><path class="dhair" d="M948 396q8 9 0 18M960 396q8 9 0 18M948 426q8 9 0 18M960 426q8 9 0 18" stroke="#38BDF8" stroke-width="2.4" fill="none"/></g>`;
+  h += `<g data-k="dh">${dhit(905, 372, 66, 96)}<g class="sym"><rect x="913" y="380" width="26" height="80" rx="2" fill="#fff" stroke="#374151" stroke-width="2.4"/><rect x="928" y="392" width="7" height="56" fill="#374151"/></g><circle class="pled" cx="920" cy="448" r="7"/><path class="dhair" d="M948 396q8 9 0 18M960 396q8 9 0 18M948 426q8 9 0 18M960 426q8 9 0 18" stroke="#38BDF8" stroke-width="2.4" fill="none"/></g>`;
   return dsvg(h, 'Sơ đồ nguyên lí hệ thống điện trong gia đình có một phòng');
 }
 
@@ -3188,7 +3515,7 @@ function fig84() {
   h += dAT('atng', 236, 600, .62, true) + dAT('att', 236, 462, .62, true) + dAT('at2', 312, 462, .62, true) + dAT('at1', 366, 462, .62, true) + dAT('atdh', 575, 462, .62, true) + dAT('atds', 640, 462, .62, true);
   h += `<g data-k="at2">${dhit(238, 298, 148, 52)}${dhit(294, 350, 36, 88)}<path class="n2ar" d="M305 436V376h-9l16-22 16 22h-9v60z"/>${dtx(312, 318, 'Aptomat cho', 'middle', 20)}${dtx(312, 342, 'tủ điện nhánh 2', 'middle', 20)}</g>`;
   // điều hoà trên tường trái
-  h += `<g data-k="dh">${dhit(48, 102, 44, 146)}<g class="sym"><rect x="56" y="110" width="26" height="130" fill="#fff" stroke="#374151" stroke-width="2.4"/><path d="M70 116V212" stroke="#374151" stroke-width="1.8"/><rect x="70" y="212" width="12" height="28" fill="#374151"/></g><circle class="pled" cx="63" cy="230" r="4.5"/><path class="dhair" d="M94 136q10 8 0 16M106 136q10 8 0 16M94 172q10 8 0 16M106 172q10 8 0 16" stroke="#38BDF8" stroke-width="2.4" fill="none"/></g>`;
+  h += `<g data-k="dh">${dhit(48, 102, 44, 146)}<g class="sym"><rect x="56" y="110" width="26" height="130" fill="#fff" stroke="#374151" stroke-width="2.4"/><path d="M70 116V212" stroke="#374151" stroke-width="1.8"/><rect x="70" y="212" width="12" height="28" fill="#374151"/></g><circle class="pled" cx="63" cy="228" r="7"/><path class="dhair" d="M94 136q10 8 0 16M106 136q10 8 0 16M94 172q10 8 0 16M106 172q10 8 0 16" stroke="#38BDF8" stroke-width="2.4" fill="none"/></g>`;
   // ổ cắm, công tắc trên tường; đèn huỳnh quang trên tường phải
   h += `<g data-k="oc">${dhit(620, 26, 40, 38)}<g class="sym"><circle cx="640" cy="44" r="13" fill="#fff" stroke="#111827" stroke-width="2.2"/><circle cx="635" cy="44" r="3" fill="#111827"/><circle cx="645" cy="44" r="3" fill="#111827"/></g></g>`;
   h += `<g data-k="ct">${dhit(786, 26, 40, 38)}<g class="sym"><circle class="ctfill" cx="806" cy="44" r="13" fill="#fff" stroke="${DCOL.L}" stroke-width="2.2"/><circle cx="801" cy="44" r="3" fill="${DCOL.L}"/><circle cx="811" cy="44" r="3" fill="${DCOL.L}"/><path class="bl-on" d="M801 44H811" stroke="${DCOL.L}" stroke-width="2.4"/></g></g>`;
@@ -3215,7 +3542,7 @@ const sSwH = (k, x, y) => `<g data-k="${k}">${dhit(x - 20, y - 18, 40, 38)}<g cl
 const sOcV = (k, x, cy, r = 18) => `<g data-k="${k}">${dhit(x - r - 4, cy - r - 4, 2 * r + 8, 2 * r + 8)}<g class="sym"><circle cx="${x}" cy="${cy}" r="${r}" fill="#fff" stroke="#374151" stroke-width="2.4"/><circle cx="${x}" cy="${cy - r * .45}" r="${r * .22}" fill="#111827"/><circle cx="${x}" cy="${cy + r * .5}" r="${r * .22}" fill="#111827"/></g></g>`;
 const sOcH = (k, x, y) => `<g data-k="${k}">${dhit(x - 20, y - 18, 40, 38)}<g class="sym"><circle cx="${x}" cy="${y}" r="13" fill="#fff" stroke="#111827" stroke-width="2.2"/><circle cx="${x - 5}" cy="${y}" r="3" fill="#111827"/><circle cx="${x + 5}" cy="${y}" r="3" fill="#111827"/></g></g>`;
 const sFan = (x, cy, r = 26) => `<g data-k="quat">${dhit(x - r - 6, cy - r - 6, 2 * r + 12, 2 * r + 12)}<g class="sym"><circle cx="${x}" cy="${cy}" r="${r}" fill="#fff" stroke="#374151" stroke-width="2.4"/><g class="fanrot"><path d="M${x} ${cy}C${x - r * .5} ${cy - r * .9} ${x + r * .35} ${cy - r * .95} ${x} ${cy}C${x + r * .85} ${cy - r * .2} ${x + r * .65} ${cy + r * .65} ${x} ${cy}C${x - r * .35} ${cy + r * .9} ${x - r * .95} ${cy + r * .3} ${x} ${cy}Z" fill="#7DD3FC" stroke="#0369A1" stroke-width="1.6"/><circle cx="${x}" cy="${cy}" r="${r * .16}" fill="#0369A1"/></g></g></g>`;
-const sBnl = (x, y, w, h) => `<g data-k="bnl">${dhit(x - 6, y - 6, w + 12, h + 12)}<g class="sym"><rect x="${x}" y="${y}" width="${w}" height="${h}" rx="${Math.min(w, h) * .38}" fill="#fff" stroke="#374151" stroke-width="2.4"/>${dtx(x + w / 2, y + h * .3, 'BNL', 'middle', Math.max(12, w * .3), '#1F2937', 700)}</g><circle class="pled" cx="${x + w / 2}" cy="${y + h * .45}" r="${Math.max(4.5, w * .09)}"/><path class="dhair" d="M${x + w * .3} ${y + h * .82}q${w * .12} -${h * .08} 0 -${h * .16}q-${w * .12} -${h * .08} 0 -${h * .16}M${x + w * .7} ${y + h * .82}q${w * .12} -${h * .08} 0 -${h * .16}q-${w * .12} -${h * .08} 0 -${h * .16}" stroke="#EF4444" stroke-width="2.6" fill="none"/></g>`;
+const sBnl = (x, y, w, h) => `<g data-k="bnl">${dhit(x - 6, y - 6, w + 12, h + 12)}<g class="sym"><rect x="${x}" y="${y}" width="${w}" height="${h}" rx="${Math.min(w, h) * .38}" fill="#fff" stroke="#374151" stroke-width="2.4"/>${dtx(x + w / 2, y + h * .3, 'BNL', 'middle', Math.max(12, w * .3), '#1F2937', 700)}</g><circle class="pled" cx="${x + w / 2}" cy="${y + h * .45}" r="${Math.max(7, w * .13)}"/><path class="dhair" d="M${x + w * .3} ${y + h * .82}q${w * .12} -${h * .08} 0 -${h * .16}q-${w * .12} -${h * .08} 0 -${h * .16}M${x + w * .7} ${y + h * .82}q${w * .12} -${h * .08} 0 -${h * .16}q-${w * .12} -${h * .08} 0 -${h * .16}" stroke="#EF4444" stroke-width="2.6" fill="none"/></g>`;
 
 /* Sơ đồ nguyên lí: nguồn → tủ ngoài trời (công tơ + aptomat) → tủ tổng (aptomat tổng) → tủ nhánh (2 aptomat) → tải */
 function nlFig(c) {
@@ -3329,7 +3656,6 @@ function fitSym() {
   const rh = Math.max(40, Math.min(96, Math.floor((free - used) / rows)));
   b.style.setProperty('--rh', rh + 'px');
 }
-$('#rpToggle').addEventListener('click', () => { const m = document.body.classList.toggle('rp-min'); $('#rpToggle').textContent = m ? '«' : '»'; $('#rpToggle').title = m ? 'Mở khung Nhiệm vụ' : 'Thu gọn khung Nhiệm vụ'; setTimeout(() => { window.dispatchEvent(new Event('resize')); fitZoom(true); }, 280); });
 /* Bài 8 / Thực hành: bảng tự rộng – hẹp theo khung (không làm lệch thiết bị đã lắp) */
 function refitBoard() {
   if (state.compare || !['b8', 'free'].includes(state.lesson)) return;
@@ -3362,7 +3688,7 @@ function checkSymbols(auto) {
   const f = state.flags; const ans = f.symAns || {}; const chk = {}; let ok = 0;
   SYMS.forEach(s => { chk[s.id] = symOk(s, ans[s.id]); if (chk[s.id]) ok++; });
   f.symChk = chk; f.symOK = ok; f.symScore = Math.round(ok / SYMS.length * 1000) / 100;
-  f.symUsed = Math.min(SYM_LIM, Date.now() - (f.symT0 || Date.now())); f.symLocked = true; f.symTimeUp = !!auto; f.symAt = Date.now();
+  f.symUsed = Math.min(SYM_LIM, Date.now() - (f.symT0 || Date.now())); f.symLocked = true; f.symTimeUp = !!auto; resDirty = true; f.symAt = Date.now();
   if (ok === SYMS.length) f.symDone = true; save();
   LS.symView = 'res'; LS.msg = null; sfx(ok === SYMS.length ? 'ok' : auto ? 'trip' : 'click'); renderLearn(); renderRight();
 }
@@ -3379,6 +3705,7 @@ document.addEventListener('click', e => {
   const t = e.target.closest('[data-ltab]'); if (t) { LS.tab = t.dataset.ltab; LS.msg = null; renderLearn(); $('#learnBody').scrollTop = 0; return; }
   if (e.target.closest('[data-lclose]')) { closeLearn(); return; }
   if (e.target.closest('[data-scheck]')) { checkSymbols(); return; }
+  if (e.target.closest('[data-ssave]')) { saveResult(); return; }
   const sv = e.target.closest('[data-sview]'); if (sv) { LS.symView = sv.dataset.sview; renderLearn(); return; }
   if (e.target.closest('[data-sreset]')) { const f = state.flags; if (f.symLocked) { ['symLocked', 'symScore', 'symUsed', 'symTimeUp', 'symAt', 'symOK', 'symDone'].forEach(k => delete f[k]); delete f.symT0; LS.symView = null; } state.flags.symAns = {}; state.flags.symChk = {}; LS.msg = null; save(); renderLearn(); $('#learnBody').scrollTop = 0; }
 });
@@ -3399,7 +3726,7 @@ document.addEventListener('keydown', e => { const i = e.target.closest && e.targ
 
 
 /* 100% = cả bảng mạch vừa khít vùng giữa màn hình (chừa chỗ thanh công cụ) */
-function fitValue() { return Math.max(.08, Math.min((wrap.clientWidth - 78 - 18) / W, (wrap.clientHeight - 50 - 46) / H)); }
+function fitValue() { return Math.max(.08, Math.min((wrap.clientWidth - 78 - 18) / W, (wrap.clientHeight - 50 - 12) / H)); }   // tờ bản vẽ kéo xuống sát đáy màn hình
 let ZMIN = .3, ZMAX = 2.5;
 function zLimits() { const f = fitValue(); ZMIN = f * .5; ZMAX = f * 4; }
 function applyZoomSize() { svg.setAttribute('width', W * state.zoom); svg.setAttribute('height', H * state.zoom); }
@@ -3415,7 +3742,7 @@ function setZoom(z, cx, cy) {
 function centerOn(wx, wy) { const r = svg.getBoundingClientRect(), wr = wrap.getBoundingClientRect(); wrap.scrollLeft += (r.left + wx * state.zoom) - (wr.left + wrap.clientWidth / 2); wrap.scrollTop += (r.top + wy * state.zoom) - (wr.top + wrap.clientHeight / 2); renderMinimap(); }
 function fitZoom(all) {
   zLimits(); state.zoom = fitValue(); applyZoomSize(); zoomUi();
-  requestAnimationFrame(() => { centerOn(W / 2, H / 2); wrap.scrollLeft -= 30; wrap.scrollTop -= 2; renderMinimap(); });
+  requestAnimationFrame(() => { centerOn(W / 2, H / 2); wrap.scrollLeft -= 30; wrap.scrollTop -= 19; renderMinimap(); });
 }
 function zoomUi() { zLimits(); const pc = Math.round(state.zoom / fitValue() * 100); $('#zLbl').textContent = pc + '%'; $('#zSlider').value = pc; $('#zIn').disabled = state.zoom >= ZMAX - 1e-6; $('#zOut').disabled = state.zoom <= ZMIN + 1e-6; }
 function viewRect() { const r = svg.getBoundingClientRect(), wr = wrap.getBoundingClientRect(); return { x: (wr.left - r.left) / state.zoom, y: (wr.top - r.top) / state.zoom, w: wrap.clientWidth / state.zoom, h: wrap.clientHeight / state.zoom }; }
@@ -3427,7 +3754,7 @@ function renderMinimap() { /* bản đồ thu nhỏ đã bỏ để màn hình l
 function renderAll() { document.body.dataset.lesson = state.compare ? 'cmp' : state.lesson; const bl = $('#btnLearn'); if (bl) bl.style.display = state.lesson === 'b8' ? '' : 'none'; renderTimer(); renderSvg(); renderPowerbar(); renderRight(); renderSteps(); renderDiag(); zoomUi(); $('#devCount').textContent = `${state.devices.filter(d => !['nguon', 'jn'].includes(d.type) && !d.fixed).length} đã lắp`; document.querySelectorAll('[data-tool]').forEach(b => b.classList.toggle('on', b.dataset.tool === state.tool)); document.querySelectorAll('[data-color]').forEach(b => b.classList.toggle('on', b.dataset.color === state.color)); document.querySelectorAll('[data-view]').forEach(b => b.classList.toggle('on', b.dataset.view === state.view)); }
 $('#wireSize').innerHTML = WIRE_S.map(s => `<option value="${s}" ${s === 1.5 ? 'selected' : ''}>${vn(s, 2)} mm²</option>`).join('');
 $('#wireSize').onchange = e => { state.size = +e.target.value; };
-$('#lessonNav').onclick = e => { const b = e.target.closest('[data-l]'); if (!b) return; const cur = state.compare ? state.compare.lesson : state.lesson; if (state.compare && b.dataset.l === cur) { exitCompare(); return; } if (b.dataset.l !== cur) initLesson(b.dataset.l); };
+$('#lessonNav').onclick = e => { const b = e.target.closest('[data-l]'); if (!b) return; const cur = state.compare ? state.compare.lesson : state.lesson; if (state.compare && b.dataset.l === cur) { exitCompare(); return; } if (b.dataset.l !== cur) { if (state.flags.gLock && !state.compare && !state.teacher) { toast('🏁 Bài đã chấm điểm. Em tải file PDF nộp giáo viên, rồi bấm 🧹 Xoá để làm mạch mới.', 'warn'); return; } initLesson(b.dataset.l); if (!state.flags.read) setTimeout(openTask, 150); } };
 $('#search').oninput = renderCatalog;
 $('#catalog').onclick = e => { const b = e.target.closest('[data-add]'); if (b) addFromCatalog(b.dataset.add); };
 $('#catalog').addEventListener('dragstart', e => { const s = e.target.closest('[data-drag]'); if (s) e.dataTransfer.setData('text/plain', s.dataset.drag); });
@@ -3452,17 +3779,29 @@ document.addEventListener('keyup', e => { if (e.code === 'Space') { spaceDown = 
   wrap.addEventListener('touchend', e => { if (e.touches.length < 2) d0 = 0; }); })();
 $('#chkVals').onchange = renderSvg;
 $('#viewSeg').onclick = e => { const b = e.target.closest('[data-view]'); if (!b) return; state.view = b.dataset.view; state.flags.view = state.view; save(); renderCatalog(); renderAll(); toast(state.view === 'real' ? 'Chế độ thiết bị thật dạng 3D' : 'Chế độ kí hiệu sơ đồ'); };
-$('#stepFloat').onclick = () => $('#stepFloat').classList.toggle('mini');
+$('#stepFloat').onclick = () => { if (!state.power && !state.compare && !state.flags.read) { openTask(); return; } $('#stepFloat').classList.toggle('mini'); };
 wrap.addEventListener('wheel', e => { e.preventDefault(); if (e.shiftKey) { wrap.scrollLeft += e.deltaY + e.deltaX; renderMinimap(); return; } const k = Math.exp(-Math.max(-60, Math.min(60, e.deltaY * (e.deltaMode ? 16 : 1))) * .0045); setZoom(state.zoom * k, e.clientX, e.clientY); }, { passive: false });
 document.addEventListener('pointerdown', e => { if (!e.target.closest('#meterBox') && !e.target.closest('#svg')) hideMeter(); });
-$('#tabs').onclick = e => { const b = e.target.closest('[data-tab]'); if (b) { state.tab = b.dataset.tab; renderRight(); } };
+$('#btnTask').onclick = openTask; $('#btnCmpChk').onclick = openTask; $('#scorePill').onclick = showScore;
+$('#btnErr').onclick = () => { if (state.errOpen) closeErr(); else openErr(); };
+$('#errPane').addEventListener('click', e => {
+  if (e.target.closest('#errX')) { closeErr(); return; }
+  const f = e.target.closest('[data-flash]'); if (f && f.dataset.flash) { state.flash = { ids: f.dataset.flash.split(','), until: Date.now() + 3000 }; renderSvg(); setTimeout(renderSvg, 3100); }
+  const sd = e.target.closest('[data-sdiag]'); if (sd && state.safety.results) { const r = state.safety.results[+sd.dataset.sdiag]; if (r && r.diag) showDiag(r.diag); }
+});
+/* nút trong hộp thoại Nhiệm vụ */
+$('#mbox').addEventListener('click', e => {
+  const a = e.target.closest('[data-act]'); if (!a) return;
+  if (a.dataset.act === 'hint') { state.flags.hintN = (state.flags.hintN || 0) + 1; save(); const st = $('#mbox').scrollTop; openTask(); $('#mbox').scrollTop = st; }
+  if (a.dataset.act === 'learn') { hideModal(); goPage(1); }
+});
 $('#btnSafety').onclick = () => {
   if (state.power) return; cancelWire(); hideQuick(); if (state.compare) { const S = runSafety(); state.tab = 'safe'; renderAll(); if (S.passed) { powerOn(); toast('⚡ Mạch mẫu đã có điện – bấm vào công tắc để bật/tắt.', 'ok'); } return; } const S = runSafety(); const nE = S.results.filter(r => r.lvl === 'err').length, nW = S.results.filter(r => r.lvl === 'warn').length;
   logE('🛡️', `Kiểm tra an toàn: ${nE} lỗi, ${nW} cảnh báo.`, nE ? 'err' : 'ok'); const nNew = recordErrors(S.results);
   if (nNew) setTimeout(() => toast(`⚠ Lần kiểm tra này phát hiện ${nNew} lỗi mới → trừ ${vn(nNew * ERR_PT, 2)} điểm (0,25 điểm/lỗi). Tổng đã trừ: ${vn(Object.keys(state.flags.errLog).length * ERR_PT, 2)} điểm.`, 'warn'), 400);
   state.tab = 'safe'; save(); renderAll();
-  if (nE) { sfx('err'); toast(`❌ Còn ${nE} lỗi nguy hiểm – CHƯA được đóng điện`, 'err'); }
-  else { sfx('ok'); powerOn(); toast(`✅ Mạch an toàn – đã ĐÓNG ĐIỆN. Em bấm trực tiếp vào công tắc, aptomat để bật/tắt; bấm ổ cắm để cắm thiết bị.${nW ? ` (Còn ${nW} cảnh báo nên sửa.)` : ''}`, 'ok'); }
+  if (nE) { sfx('err'); toast(`❌ Còn ${nE} lỗi nguy hiểm – CHƯA được đóng điện. Bấm 🔍 Xem lỗi để xem và sửa.`, 'err'); }
+  else { sfx('ok'); powerOn(); toast(`✅ Mạch an toàn – đã ĐÓNG ĐIỆN. Em bấm trực tiếp vào công tắc, aptomat để bật/tắt; bấm ổ cắm để cắm thiết bị.${nW ? ` (Còn ${nW} cảnh báo – bấm 🔍 Xem lỗi để xem.)` : ''}`, 'ok'); }
 };
 $('#btnPower').onclick = () => {
   if (state.power) { powerOff(); return; }
@@ -3478,20 +3817,20 @@ $('#btnPower').onclick = () => {
 };
 $('#btnGrade').onclick = () => { if (state.compare) { toast('Đang xem mạch mẫu – quay lại bài làm để chấm điểm.', 'warn'); return; } grade(); };
 $('#btnHelp').onclick = () => showModal('📘 Hướng dẫn sử dụng', `<ol>
-  <li><b>4 trang của bài</b> (nút tròn 1 – 4 ở thanh trên): <b>1</b> Kí hiệu · <b>2</b> Cấu trúc hệ thống · <b>3</b> Sơ đồ hệ thống điện · <b>4</b> Thực hành lắp mạch điện gia đình. Ở trang 4 chọn <b>Bài 8</b> hoặc <b>Thực hành lắp mạch điện gia đình</b> (tự luyện tập). Đọc nhiệm vụ ở tab 📋.</li>
+  <li><b>4 trang của bài</b> (các nút ở thanh trên): <b>Kí hiệu</b> · <b>Cấu trúc hệ thống</b> · <b>Sơ đồ hệ thống điện</b> · <b>Thực hành lắp mạch điện gia đình</b>. Ở trang lắp mạch chọn <b>Bài 8</b> hoặc <b>Thực hành lắp mạch điện gia đình</b> (tự luyện tập) ở đầu kho thiết bị bên trái. Đọc nhiệm vụ ở nút <b>📋 Nhiệm vụ</b> trên thanh trên.</li>
   <li><b>Chọn thiết bị</b> ở kho bên trái: chọn thông số (dòng định mức, công suất) trong ô chọn rồi bấm <b>+</b> hoặc kéo hình thiết bị thả vào bảng. Thiết bị dùng nhiều nhất được xếp đầu (★).</li>
-  <li><b>Bố trí</b>: kéo thả thiết bị vào đúng khu vực (tủ điện, phòng, cổng, hiên…). Phím <b>R</b> xoay. Thanh trượt <b>Kích thước</b> ở thẻ Thuộc tính phóng to, thu nhỏ từng thiết bị.</li>
+  <li><b>Bố trí</b>: kéo thả thiết bị vào đúng khu vực (tủ điện, phòng, cổng, hiên…). Phím <b>R</b> xoay. Bấm vào thiết bị: bảng nhỏ hiện ra để đổi thông số, phóng to, thu nhỏ, copy, xoá.</li>
   <li><b>Phóng to, thu nhỏ bảng</b>: lăn chuột (phóng tại vị trí con trỏ), cụm nút góc phải dưới, phím + − ; phím 0 xem vừa khung, phím 1 về 100%. Kéo chỗ trống hoặc giữ phím cách rồi kéo để di chuyển. Bản đồ góc trái dưới giúp đến nhanh từng khu vực. Máy tính bảng: chụm hoặc mở hai ngón tay.</li>
   <li><b>Nối dây</b>: chọn màu dây (đỏ – pha, xanh – trung tính, vàng – dây sau công tắc) và tiết diện. <b>Kéo từ chấm tròn ở cực này thả vào chấm tròn ở cực kia</b> (hoặc bấm cực này rồi bấm cực kia) – dây <b>tự đi vuông góc</b>. Muốn chỉnh đường dây: <b>kéo từng đoạn dây</b> sang vị trí mới. Thả đầu dây lên một dây khác → tạo mối rẽ nhánh. Bấm đúp lên dây để kéo nhánh mới. Esc hoặc chuột phải để huỷ.</li>
-  <li><b>Nối sai?</b> Hệ thống báo ngay khi dây vừa nối gây ngắn mạch, và ở thẻ An toàn mỗi lỗi có nút <b>🔍 Chỉ rõ sai từ đâu tới đâu</b>: các đoạn dây sai được đánh số đỏ trên bảng kèm cách sửa.</li>
+  <li><b>Nối sai?</b> Lỗi không hiện sẵn trên màn hình. Sau khi bấm <b>1 · Kiểm tra an toàn</b>, bấm nút <b>🔍 Xem lỗi</b> ở thanh dưới: mỗi lỗi có nút <b>🔍 Chỉ rõ sai từ đâu tới đâu</b>: các đoạn dây sai được đánh số đỏ trên bảng kèm cách sửa.</li>
   <li><b>Đo kiểm tra</b> bằng 📟 đồng hồ vạn năng (khi chưa có điện): thông mạch, hở mạch, có tải.</li>
   <li><b>🛡️ Kiểm tra an toàn</b>: hệ thống phát hiện ngắn mạch ở mọi vị trí công tắc, công tắc/aptomat lắp nhầm dây trung tính, tải không được bảo vệ, aptomat/dây/ổ cắm không đủ dòng định mức, sai màu dây… Chỉ khi hết lỗi ❌ mới được đóng điện.</li>
   <li><b>⚡ Đóng điện</b>: bấm vào công tắc, aptomat để gạt; bấm ổ cắm để cắm thiết bị; dùng 🖊️ bút thử điện dò dây pha. Quá tải → aptomat nhảy sau vài giây, ngắn mạch → nhảy ngay, dây nhỏ → nóng đỏ rồi cháy.</li>
-  <li><b>Chấm điểm</b>: chọn đúng thiết bị (3đ) + lắp đúng mạch an toàn (3đ) + đèn sáng / thiết bị hoạt động (4đ) = <b>10 điểm</b>. Sao chép kết quả gửi giáo viên. Lưu ý: tải lại hoặc mở lại trang thì bài làm được xoá, làm lại từ đầu.</li></ol>`, [{ t: 'Đã hiểu', c: 'pri' }]);
-$('#btnTeacher').onclick = () => {
+  <li><b>Chấm điểm</b>: chọn đúng thiết bị (3đ) + lắp đúng mạch an toàn (3đ) + đèn sáng / thiết bị hoạt động (4đ) = <b>10 điểm</b>. Kết quả hiện trong hộp thoại; bấm ô <b>🏁 điểm</b> ở thanh dưới để xem lại và sao chép kết quả gửi giáo viên. Chấm điểm xong, máy tự lưu <b>file PDF kết quả</b> (gồm điểm trang 1, 2, 4 và hình mạch) để nộp giáo viên; mạch được <b>giữ nguyên</b>, muốn làm mạch mới bấm <b>🧹 Xoá</b>. Lưu ý: tải lại hoặc mở lại trang thì bài làm được xoá, làm lại từ đầu – máy sẽ nhắc nếu kết quả chưa lưu.</li></ol>`, [{ t: 'Đã hiểu', c: 'pri' }]);
+function openTeacher() {   // công cụ giáo viên: mở bằng phím Ctrl + Shift + G (không còn nút trên thanh)
   if (!state.teacher) {
     showModal('👩‍🏫 Chế độ giáo viên', '<p>Nhập mã giáo viên:</p><input id="pin" type="password" style="width:100%;background:#0f172a;border:1px solid #334155;color:#fff;border-radius:8px;padding:8px">',
-      [{ t: 'Huỷ' }, { t: 'Mở', c: 'pri', fn: () => { if ($('#pin').value.trim() === '2026') { state.teacher = true; setTimeout(() => $('#btnTeacher').click(), 50); } else { toast('Sai mã.', 'err'); return false; } } }]);
+      [{ t: 'Huỷ' }, { t: 'Mở', c: 'pri', fn: () => { if ($('#pin').value.trim() === '2026') { state.teacher = true; setTimeout(openTeacher, 50); } else { toast('Sai mã.', 'err'); return false; } } }]);
     setTimeout(() => $('#pin') && $('#pin').focus(), 50); return;
   }
   showModal('👩‍🏫 Công cụ giáo viên', `<p>Bài hiện tại: <b>${LESSON().title}</b></p>
@@ -3500,41 +3839,11 @@ $('#btnTeacher').onclick = () => {
     [{ t: '📐 Dựng mạch mẫu', c: 'pri', fn: () => { state.allowUnsafe = $('#chkUnsafe').checked; state.allowWrong = $('#chkWrong').checked; if (state.lesson === 'free') { toast('Phần Thực hành lắp mạch điện gia đình không có mạch mẫu.'); return; } { const lf = learnFlags(); buildSample(state.lesson); Object.assign(state.flags, lf); save(); renderAll(); } toast('Đã dựng mạch mẫu – hãy bấm Kiểm tra an toàn rồi Đóng điện.', 'ok'); } },
      { t: '🧹 Làm lại từ đầu', c: 'dan', fn: () => { state.allowUnsafe = $('#chkUnsafe').checked; state.allowWrong = $('#chkWrong').checked; initLesson(state.lesson, true); if (!$('#learn').hidden) renderLearn(); } },
      { t: 'Lưu & đóng', fn: () => { state.allowUnsafe = $('#chkUnsafe').checked; state.allowWrong = $('#chkWrong').checked; renderPowerbar(); } }]);
-};
-$('#rp').addEventListener('click', e => {
-  const a = e.target.closest('[data-act]'), f = e.target.closest('[data-flash]'), pl = e.target.closest('[data-plug]');
-  const sd = e.target.closest('[data-sdiag]'); if (sd && state.safety.results) { const r = state.safety.results[+sd.dataset.sdiag]; if (r && r.diag) showDiag(r.diag); }
-  const idg = e.target.closest('[data-idiag]'); if (idg && state.grade) { const x = state.grade.issues[+idg.dataset.idiag]; if (x && x.diag) showDiag(x.diag); }
-  const gd = e.target.closest('[data-gdiag]'); if (gd && state.grade) { const r = state.grade.diags[+gd.dataset.gdiag]; if (r) showDiag(r); }
-  if (f && f.dataset.flash) { state.flash = { ids: f.dataset.flash.split(','), until: Date.now() + 3000 }; renderSvg(); setTimeout(renderSvg, 3100); }
-  if (pl) { const d = dev(state.sel.d); d.st.plug = pl.dataset.plug; logE('🔌', `${d.label}: cắm ${APPL.find(x => x.id === d.st.plug).n}`); simTick(); renderRight(); }
-  if (!a) return; const act = a.dataset.act; const d = state.sel && state.sel.d && dev(state.sel.d);
-  if (act === 'read') { state.flags.read = true; save(); renderAll(); }
-  if (act === 'hint') { state.flags.hintN = (state.flags.hintN || 0) + 1; save(); renderRight(); }
-  if (act === 'del') deleteSel();
-  if (act === 'rotL') rotateSel(-1); if (act === 'rotR') rotateSel(1);
-  if (act === 'dup' && d) dupDev(d);
-  if (act === 'toggleBrk' && d) { pushUndo(); if (d.st.tripped) { d.st.tripped = false; d.st.closed = true; } else d.st.closed = !d.st.closed; renderAll(); save(); }
-  if (act === 'fixFuse' && d && !locked()) { d.st.blown = false; d.st.heat = 0; logE('🔧', `Thay dây chảy cho ${d.label}.`); renderAll(); save(); }
-  if (act === 'clearBends' && !locked()) { pushUndo(); const w = state.wires.find(w => w.id === state.sel.w); w.pts = []; w.auto = true; changed(); }
-  if (act === 'copyRes') copyResult();
-  if (act === 'clearAll') clearCircuit();
-  if (act === 'learn') goPage(1);
-  if (act === 'sample') showSample();
-  if (act === 'exitCmp') exitCompare();
-});
-$('#rp').addEventListener('change', e => {
-  const t = e.target; const d = state.sel && state.sel.d && dev(state.sel.d); const w = state.sel && state.sel.w && state.wires.find(x => x.id === state.sel.w);
-  if (state.power) return;
-  if (t.dataset.dp && d) { pushUndo(); if (t.dataset.dp === 'label') d.label = t.value.slice(0, 8); else d.p[t.dataset.dp] = isNaN(+t.value) ? t.value : +t.value; logE('🔧', `${d.label}: đổi ${t.dataset.dp === 'label' ? 'kí hiệu' : 'thông số'} → ${t.dataset.dp === 'label' ? d.label : paramShort(d)}`); changed(); }
-  if (t.dataset.dpn && d) { pushUndo(); d.p[t.dataset.dpn] = Math.max(0, +t.value || 0); changed(); }
-  if (t.dataset.wp && w) { pushUndo(); w[t.dataset.wp] = t.dataset.wp === 'size' ? +t.value : t.value; changed(); }
-});
-$('#rp').addEventListener('input', e => { if (e.target.dataset.scale !== undefined && state.sel && state.sel.d) { const d = dev(state.sel.d); d.scale = +e.target.value; state.wires.forEach(w => { if (w.a.d === d.id || w.b.d === d.id) { w.auto = true; w.pts = []; } }); e.target.nextElementSibling.textContent = Math.round(d.scale * 100) + '%'; renderSvg(); save(); } });
+}
+document.addEventListener('keydown', e => { if (e.ctrlKey && e.shiftKey && (e.key === 'G' || e.key === 'g')) { e.preventDefault(); openTeacher(); } });
 function copyResult() {
-  const g = state.grade, L = LESSON(); if (!g) return;
-  const txt = `KẾT QUẢ THỰC HÀNH – ${L.title}\nHọ tên: ${$('#stName').value || '…'}   Lớp: ${$('#stClass').value || '…'}\nThời gian: ${g.time.toLocaleString('vi-VN')}\nĐIỂM: ${vn(g.score, 2)}/10\nThời gian thiết kế: ${g.ms ? fmtTime(g.ms, true) : '—'}\n${state.lesson === 'b8' && state.flags.symOK != null ? `Ghi tên kí hiệu: ${state.flags.symOK}/${SYMS.length}\n` : ''}` + g.core.map(x => `${x.ok ? '[Đạt]' : '[Chưa]'} ${x.t} (${x.ok ? x.pts : 0}/${x.pts}) – ${x.m}`).join('\n') + (g.errs && g.errs.length ? `\nLỗi bị trừ (${g.errs.length} × 0,25 = −${vn(g.ded, 2)}):\n` + g.errs.map(x => `[−0,25] ${x.m}${x.fixed ? ' (đã sửa)' : ' (chưa sửa)'}`).join('\n') : '') + (g.spare && g.spare.length ? `\nThiết bị thừa (${g.spare.length} × 0,25 = −${vn(g.spareDed, 2)}): ${g.spare.join(', ')}` : '') + (g.timeOut ? '\nHết 45 phút – chấm tự động' : '') + `\nSố lần đo kiểm tra: ${state.flags.measured || 0} · Số lần đóng điện: ${state.flags.powerRuns || 0}`;
-  navigator.clipboard.writeText(txt).then(() => toast('📋 Đã sao chép – dán vào Zalo/Classroom gửi GV.', 'ok')).catch(() => showModal('Sao chép kết quả', `<textarea style="width:100%;height:240px;background:#0f172a;color:#fff;border-radius:8px">${esc(txt)}</textarea>`));
+  const txt = resultText();
+  navigator.clipboard.writeText(txt).then(() => { resDirty = false; toast('📋 Đã sao chép – dán vào Zalo/Classroom gửi GV.', 'ok'); }).catch(() => showModal('Sao chép kết quả', `<textarea style="width:100%;height:240px;background:#0f172a;color:#fff;border-radius:8px">${esc(txt)}</textarea>`));
 }
 document.addEventListener('keydown', e => {
   if (e.target.matches('input,textarea,select')) return;
