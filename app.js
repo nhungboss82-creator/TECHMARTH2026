@@ -327,7 +327,13 @@ async function flush() {
         if (last && last.attemptId === item.attemptId) { last.rank = r; last.synced = true; if (r && r.tl && Object.keys(r.tl).length) applyTL(last, r.tl); saveLast(last); }
         document.dispatchEvent(new CustomEvent('synced', { detail: { attemptId: item.attemptId, rank: r } }));
       } catch (e) {
-        if (e.network) break;
+        if (e.network) {
+          const last = store.get('last', null);
+          if (last && last.attemptId === item.attemptId) { last.sendNote = e.message; saveLast(last); }
+          document.dispatchEvent(new CustomEvent('synced', { detail: { attemptId: item.attemptId, pending: e.message } }));
+          clearTimeout(flush._t); flush._t = setTimeout(flush, 40000);
+          break;
+        }
         if (e.auth) { // hết phiên: giữ bài trong hàng chờ, KHÔNG rời trang kết quả; đăng nhập lại sẽ tự gửi
           const last = store.get('last', null);
           if (last && last.attemptId === item.attemptId) { last.syncError = 'Phiên đăng nhập đã hết hạn nên điểm chưa được lưu lên máy chủ. Em cứ xem lại bài bình thường, sau đó đăng nhập lại – bài sẽ tự gửi.'; saveLast(last); }
@@ -346,10 +352,12 @@ async function flush() {
 function netBadge() {
   const el = $('#net'); const q = store.get('queue', []).length;
   if (!navigator.onLine) { el.textContent = 'Ngoại tuyến' + (q ? ' · ' + q + ' bài chờ' : ''); el.className = 'net off'; }
-  else if (q) { el.textContent = q + ' bài chờ gửi'; el.className = 'net off'; }
+  else if (q) { el.textContent = q + ' bài chờ gửi – bấm để gửi'; el.className = 'net off'; el.style.cursor = 'pointer'; el.onclick = () => { toast('Đang gửi lại bài…'); flush(); }; }
   else { el.textContent = DEMO ? 'Dùng thử' : 'Trực tuyến'; el.className = 'net'; }
 }
 window.addEventListener('online', () => { netBadge(); flush(); syncBank(); });
+/* 04/12: nút "Gửi lại ngay" ở trang kết quả (bài còn kẹt trong hàng chờ) */
+document.addEventListener('click', async e => { const b = e.target.closest && e.target.closest('#resend'); if (!b || b.disabled) return; b.disabled = true; b.textContent = 'Đang gửi…'; await flush(); b.disabled = false; b.textContent = '📤 Gửi lại ngay'; });
 window.addEventListener('offline', netBadge);
 
 /* ================= Phiên đăng nhập & menu ================= */
@@ -1881,24 +1889,30 @@ route(/^\/ketquabai$/, params => {
     if (!ranked) return NO_RANK() ? '' : L.loai === 'chude' || L.loai === 'causai' || L.loai === 'matran' ? '<p class="hint">Bảng xếp hạng chỉ có ở bài theo đề thi thử và bài thầy cô giao.</p>' : '';
     if (L.rank) return lbHtml(L.rank);
     if (L.syncError) return `<div class="err">${esc(L.syncError)}</div>`;
+    if (unsent() && navigator.onLine) return sendBox();
     return `<div class="card empty">${navigator.onLine ? 'Đang gửi bài và xếp hạng…' : '📴 Em đang ngoại tuyến. Bài đã được lưu và sẽ tự gửi khi có mạng.'}</div>`;
   };
+  const unsent = () => !L.synced && !L.syncError && store.get('queue', []).some(x => x.attemptId === L.attemptId);
+  const sendBox = () => unsent() && navigator.onLine ? `<div class="err">⚠️ <b>Bài chưa gửi lên máy chủ</b>${L.sendNote ? ` (${esc(L.sendNote)})` : ''}. Bài vẫn lưu trên máy em, máy tự gửi lại sau ít giây – em <b>đừng xoá trình duyệt, đừng đăng xuất</b>. <button class="btn sm" id="resend" style="margin-left:6px">📤 Gửi lại ngay</button></div>` : '';
+  const bindResend = () => {};
   const tlBanner = () => {
     if (!L.pendingTL) return '';
     const n = L.pendingTL.length;
     const failed = L.pendingTL.some(id => L.tl && L.tl[id] && L.tl[id].cho_cham);
     if (L.selfTL) return `<div class="card note">✍️ Bài có <b>${n} câu tự luận</b>. Chế độ này chưa có AI chấm: em hãy đối chiếu <b>đáp án mẫu</b> ở phần xem lại và bấm tự chấm để có điểm đầy đủ.</div>`;
-    if (failed) return `<div class="card note">⚠️ AI chưa chấm được ${n} câu tự luận (có thể máy chủ chưa cài khóa Gemini hoặc hết lượt). Điểm trên chưa gồm các câu này${L.loai === 'baigiao' ? '; thầy cô sẽ xem lại bài' : ' – em có thể tự chấm theo đáp án mẫu bên dưới'}.</div>`;
+    const why = (L.pendingTL.map(id => L.tl && L.tl[id] && L.tl[id].loi).find(Boolean)) || '';
+    if (failed && /nộp cùng lúc/.test(why)) return `<div class="card note">⏳ ${esc(why)} Điểm trên chưa gồm câu vẽ; điểm sẽ cập nhật khi thầy cô cho AI chấm.</div>`;
+    if (failed) return `<div class="card note">⚠️ AI chưa chấm được ${n} câu tự luận${why ? ' (' + esc(why) + ')' : ' (có thể máy chủ chưa cài khóa Gemini hoặc hết lượt)'}. Điểm trên chưa gồm các câu này${L.loai === 'baigiao' ? '; thầy cô sẽ xem lại bài' : ' – em có thể tự chấm theo đáp án mẫu bên dưới'}.</div>`;
     return `<div class="card note">${navigator.onLine ? `🤖 AI đang chấm <b>${n} câu tự luận</b> (khoảng 10–40 giây)…` : `📴 Đang ngoại tuyến – ${n} câu tự luận sẽ được AI chấm khi có mạng.`} Điểm hiện tại mới tính phần trắc nghiệm.</div>`;
   };
   const draw = () => {
     if (locked()) {
       setView(`<div class="hero"><div class="score"><div class="ring" style="--p:100"><div><b>✓</b><span>đã nộp</span></div></div>
         <div><h1>Em đã nộp bài! ✅</h1><p class="sub">${esc(L.title)}<br>Đã làm ${L.ids.filter(id => L.resp[id] != null && L.resp[id] !== '').length}/${L.ids.length} câu · ${mmss(L.seconds)}</p></div></div></div>
-        ${L.syncError ? `<div class="err">${esc(L.syncError)}</div>` : !L.synced && !navigator.onLine ? '<div class="card note">📴 Em đang ngoại tuyến. Bài đã được lưu và sẽ tự gửi khi có mạng.</div>' : ''}
+        ${sendBox()}${L.syncError ? `<div class="err">${esc(L.syncError)}</div>` : !L.synced && !navigator.onLine ? '<div class="card note">📴 Em đang ngoại tuyến. Bài đã được lưu và sẽ tự gửi khi có mạng.</div>' : ''}
         <div class="card note">⏳ Thầy/cô cho bài này <b>chờ cả lớp nộp xong mới có điểm</b>${L.cho ? ` (lớp đã nộp <b>${L.cho.nop}/${L.cho.si}</b> bạn)` : ''}. Điểm và đáp án sẽ hiện khi cả lớp đã nộp, đến hạn nộp hoặc khi thầy cô công bố điểm.</div>
         <div class="row" style="margin:14px 0"><button class="btn" id="chk">🔄 Xem đã có điểm chưa</button><span class="spacer"></span><a class="btn ghost" href="#/baigiao">Bài được giao</a><a class="btn ghost" href="#/">Trang chủ</a></div>`);
-      $('#chk').onclick = e => checkRelease(e.currentTarget);
+      $('#chk').onclick = e => checkRelease(e.currentTarget); bindResend();
       return;
     }
     const myRank = ranked && L.rank && L.rank.me;
@@ -1956,7 +1970,7 @@ route(/^\/ketquabai$/, params => {
     if (!isLast || e.detail.attemptId !== L.attemptId) return;
     const fresh = store.get('last', null);
     if (fresh && fresh.attemptId === L.attemptId) Object.assign(L, fresh);
-    if (e.detail.rank) L.rank = e.detail.rank; if (e.detail.error) L.syncError = e.detail.error;
+    if (e.detail.rank) L.rank = e.detail.rank; if (e.detail.error) L.syncError = e.detail.error; if (e.detail.pending) L.sendNote = e.detail.pending;
     if (locked() && e.detail.rank && !e.detail.rank.choDiem) { checkRelease(); return; }
     draw();
   };
@@ -3414,7 +3428,7 @@ route(/^\/gv\/bai\/(\w+)$/, async (params, maBai) => {
     const davDraw = () => { const box = $('#davbox'); if (!box) return;
       box.innerHTML = `<h3 style="margin:10px 0 4px">📐 Đáp án hình vẽ <span class="hint">– giúp AI chấm chính xác: AI so bài HS với đáp án đúng hướng em chọn</span></h3>
         ${veQs.map(q => { const l = (dav && dav[q.id]) || []; const n = a.DanhSachCau.indexOf(q.id) + 1;
-          return `<div class="dav-q"><b>Câu ${n}</b><div class="dav-slots">${['bl', 'br'].map(h => { const x = l.find(y => y.huong === h);
+          return `<div class="dav-q"><b>Câu ${n}</b>${l.length ? '' : '<div class="err" style="margin:4px 0">⚠️ Câu này <b>chưa có đáp án mẫu</b>: AI phải tự suy ra hình chiếu đúng nên dễ chấm sai (bài sai vẫn được điểm cao). Thầy/cô tải ảnh bản vẽ đúng vào ô bên dưới rồi bấm <b>🤖 AI chấm lại câu vẽ</b>.</div>'}<div class="dav-slots">${['bl', 'br'].map(h => { const x = l.find(y => y.huong === h);
             return `<div class="dav-s${x ? ' has' : ''}"><div class="dav-h">${{ bl: '➜', br: '⬅' }[h]} ${HG_TXT[h]}</div>${x ? `<img data-davimg="${esc(x.anh)}" alt="Đáp án"><button type="button" class="dav-x" data-davx="${esc(q.id)}|${esc(x.anh)}" title="Bỏ đáp án">✕</button>` : `<label class="btn ghost sm">⬆ Tải ảnh đáp án<input type="file" accept="${FILE_ACCEPT}" hidden data-davup="${esc(q.id)}|${h}"></label>`}</div>`; }).join('')}</div></div>`; }).join('')}
         <p class="hint">Mẹo: mở bài một em vẽ đúng → bấm <b>⭐ Dùng bài này làm đáp án</b>. Đặt đáp án xong bấm <b>🤖 AI chấm lại câu vẽ</b>.</p>`;
       $$('[data-davimg]', box).forEach(async im => { try { const r = await api('gv_dapan_anh', { maBai, anh: im.dataset.davimg }); im.src = r.image; } catch (e) {} });
