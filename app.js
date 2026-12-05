@@ -5099,6 +5099,27 @@ async function qrSvg(text, cell = 3) {
   try { if (!window.qrcode) await loadScript('https://cdn.jsdelivr.net/npm/qrcode-generator@1.4.4/qrcode.min.js'); const q = window.qrcode(0, 'M'); q.addData(text); q.make(); return q.createSvgTag({ cellSize: cell, margin: 1 }); }
   catch (e) { return ''; }
 }
+/* 05/12/2026: mã QR đáp án cho TNMaker – {"<mã đề>":"<đáp án trắc nghiệm>#<đúng sai câu 1>_<câu 2>…", "success":true, "type":5} */
+async function qrSvgUtf8(text, cell = 3) {
+  try { if (!window.qrcode) await loadScript('https://cdn.jsdelivr.net/npm/qrcode-generator@1.4.4/qrcode.min.js');
+    const old = window.qrcode.stringToBytes; window.qrcode.stringToBytes = window.qrcode.stringToBytesFuncs['UTF-8'];
+    try { const q = window.qrcode(0, 'L'); q.addData(text, 'Byte'); q.make(); return q.createSvgTag({ cellSize: cell, margin: 2 }); } finally { window.qrcode.stringToBytes = old; } }
+  catch (e) { return ''; }
+}
+function tnmakerText(d) {
+  const o = {};
+  d.versions.forEach(v => { const { mc, tf } = examParts(d, v); o[v.ma] = mc.map(id => printedKey(bank.byId[id], v)).join('') + '#' + tf.map(id => printedKey(bank.byId[id], v)).join('_'); });
+  o.success = true; o.type = 5;
+  return JSON.stringify(o);
+}
+/* bảng đáp án Excel: hàng = câu, cột = mã đề (trắc nghiệm 1 chữ cái; đúng sai đánh số tiếp, 4 chữ Đ/S) */
+function examKeyRows(d) {
+  const p0 = examParts(d, d.versions[0]), P = d.versions.map(v => examParts(d, v));
+  const rows = [['câu', ...d.versions.map(v => v.ma)]];
+  p0.mc.forEach((_, i) => rows.push([i + 1, ...d.versions.map((v, k) => printedKey(bank.byId[P[k].mc[i]], v))]));
+  p0.tf.forEach((_, i) => rows.push([p0.mc.length + i + 1, ...d.versions.map((v, k) => printedKey(bank.byId[P[k].tf[i]], v))]));
+  return rows;
+}
 const chamLink = (maDT, ma) => location.origin + location.pathname + '#/cham/' + maDT + '/' + ma;
 /** câu của một dòng ma trận (giống máy chủ): đúng bài trước, thiếu thì bù từ chủ đề cấp chương (fb) */
 function rowPool(k, row) {
@@ -5148,7 +5169,7 @@ route(/^\/gv\/matran$/, async params => {
   first();
   const readCells = () => $$('[data-c]').forEach(i => { const c = cells[i.dataset.c] = cells[i.dataset.c] || { b: 0, h: 0, v: 0, ds: 0, tl: 0 }; c[i.dataset.f] = Math.max(0, +i.value || 0); });
   const keep = { td: '', sm: 4, mb: 6010, cd: 'khac_cau' };
-  const remember = () => { if (!$('#td')) return; keep.td = $('#td').value; keep.sm = +$('#sm').value || 4; keep.mb = +$('#mb').value || 6010; keep.cd = ($('input[name=cd]:checked') || {}).value || 'khac_cau'; };
+  const remember = () => { if (!$('#td')) return; keep.td = $('#td').value; };
   const draw = () => {
     const t = tplOf(), tpls = (window.STC_MATRAN || []).filter(x => x.khoi === k), rows = mtLessons(k);
     const title = keep.td || (t ? `KIỂM TRA ${t.loai.toUpperCase()} – NĂM HỌC 2026–2027` : 'KIỂM TRA – NĂM HỌC 2026–2027');
@@ -5164,10 +5185,10 @@ route(/^\/gv\/matran$/, async params => {
           return `<tr data-row="${esc(r.key)}" class="${sm ? 'on' : ''}"><td>${esc(r.value)}</td>${LV.map(([f]) => `<td class="n"><input type="number" min="0" inputmode="numeric" data-c="${esc(r.key)}" data-f="${f}" value="${+c[f] || ''}" placeholder="0" class="${(+c[f] || 0) > av[f] ? 'over' : ''}"><small>/${av[f]}</small></td>`).join('')}<td class="n"><b data-s="${esc(r.key)}">${sm || ''}</b></td></tr>`; }).join('')}
         </tbody><tfoot><tr><th>Tổng số câu</th>${LV.map(([f]) => `<th class="n" data-t="${f}"></th>`).join('')}<th class="n" data-t="all"></th></tr></tfoot></table></div>
         <div class="hint" id="mtw" style="margin-top:6px"></div>
-        <div class="gbm-step">4. Sinh đề</div>
+        <div class="gbm-step">4. Sinh đề theo ma trận</div>
         <label for="td">Tiêu đề in trên đề</label><input id="td" type="text" value="${esc(title)}">
-        <div class="row"><div class="grow"><label for="sm">Số mã đề</label><input id="sm" type="number" min="1" max="12" value="${keep.sm}"></div><div class="grow"><label for="mb">Mã đề đầu tiên (4 số, bắt đầu bằng 6)</label><input id="mb" type="number" min="6000" max="6999" value="${keep.mb}"></div><div class="grow"><label for="tg">Thời gian (phút)</label><input id="tg" type="number" min="10" max="120" value="${t ? t.thoiGian : 45}"></div></div>
-        <label>Cách tạo các mã đề</label><div class="checks"><label class="chk"><input type="radio" name="cd" value="khac_cau" ${keep.cd === 'khac_cau' ? 'checked' : ''}>Mỗi mã đề một bộ câu khác nhau</label><label class="chk"><input type="radio" name="cd" value="dao_cau" ${keep.cd === 'dao_cau' ? 'checked' : ''}>Cùng bộ câu, chỉ đảo câu và phương án</label></div>
+        <div class="row"><div class="grow"><label for="tg">Thời gian (phút)</label><input id="tg" type="number" min="10" max="120" value="${t ? t.thoiGian : 45}"></div></div>
+        <div class="hint" style="margin-top:6px">Bấm Sinh đề: app bốc câu theo ma trận ra ngay <b>1 đề</b> để thầy/cô xem, sửa câu, đổi câu, đổi đáp án, chèn hình (bấm <b>🎲 Đề mới</b> để lấy đề khác). Xong bấm <b>✅ Duyệt đề</b> → xem đề đúng định dạng → chọn số mã đề, mã đề → <b>📤 Xuất đề</b> (Word, PDF đề và đáp án, mã QR TNMaker).</div>
         <div id="msg"></div><button class="btn block" id="go" style="margin-top:12px">🧾 Sinh đề</button></div>
       <h2>Đề đã sinh</h2><div id="dt">${ds === null ? '<div class="card empty">Đang tải…</div>' : examList()}</div>`);
     const totals = () => {
@@ -5185,8 +5206,7 @@ route(/^\/gv\/matran$/, async params => {
     $$('[data-src]').forEach(b => b.onclick = () => { remember(); keep.td = ''; setTpl(b.dataset.src); draw(); });
     $('#go').onclick = () => busy($('#go'), async () => {
       readCells(); remember();
-      const n = keep.sm, mb = keep.mb, t0 = tplOf();
-      if (!/^6\d{3}$/.test(String(mb)) || mb + n - 1 > 6999) { errBox($('#msg'), 'Mã đề gồm 4 chữ số, bắt đầu bằng số 6 (ví dụ 6010).'); return; }
+      const t0 = tplOf();
       const mrows = mtLessons(k).map(r => { const c = cells[r.key] || {}, tl = +c.tl || 0, same = c.tb + c.th + c.tv === tl;
         return { type: r.type, value: r.value, fb: r.fb, b: +c.b || 0, h: +c.h || 0, v: +c.v || 0, ds: +c.ds || 0, tb: same ? +c.tb || 0 : 0, th: same ? +c.th || 0 : tl, tv: same ? +c.tv || 0 : 0 }; })
         .filter(r => r.b + r.h + r.v + r.ds + r.tb + r.th + r.tv > 0);
@@ -5198,11 +5218,11 @@ route(/^\/gv\/matran$/, async params => {
         const sig = rs => JSON.stringify((rs || []).filter(r => ['b', 'h', 'v', 'ds', 'tb', 'th', 'tv'].some(f => +r[f])).map(r => [r.value, +r.b || 0, +r.h || 0, +r.v || 0, +r.ds || 0, +r.tb || 0, +r.th || 0, +r.tv || 0]));
         let m = ms.find(x => nm(x.TenMT) === nm(ten) && String(x.Khoi) === k && sig(x.rows) === sig(mrows) && +x.ThoiGian === body.thoiGian);
         if (!m) m = await api('save_matrix', { matrix: body });
-        const p = { maMT: m.MaMT, tieuDe: keep.td, soMaDe: n, maBatDau: mb, cheDo: keep.cd };
+        const p = { maMT: m.MaMT, tieuDe: keep.td, soMaDe: 1, maBatDau: 6010, cheDo: 'dao_cau' };
         const d = await api('generate_exam', p); d.TrangThai = d.TrangThai || 'cho';
         store.set('exam_' + d.MaDT, d); store.set('exgen_' + d.MaDT, p);
-        if (d.thieu && d.thieu.length) alert('Ngân hàng chưa đủ câu cho:\n' + d.thieu.join('\n') + '\nApp đã lấy lặp câu ở các mã đề để đủ số lượng.');
-        location.hash = '#/gv/dethi/' + d.MaDT;
+        if (d.thieu && d.thieu.length) alert('Ngân hàng chưa đủ câu cho:\n' + d.thieu.join('\n') + '\nApp đã lấy bù câu cùng chương nếu có.');
+        store.set('mtk_' + d.MaDT, k); location.hash = '#/gv/dethi/' + d.MaDT;
       } catch (e) { errBox($('#msg'), e); }
     });
   };
@@ -5467,8 +5487,8 @@ async function printExam(d, which, withKey, o = {}) {
   for (const v of (o.keyOnly ? [] : vs)) {
     const mc = v.ids.filter(id => bank.byId[id] && bank.byId[id].t === 'M'), tf = v.ids.filter(id => bank.byId[id] && bank.byId[id].t === 'T'), tl = v.ids.filter(id => bank.byId[id] && bank.byId[id].t === 'L');
     const qr = o.noQr ? '' : await qrSvg(o.link || (d.MaDT ? chamAllLink(d) : chamLink(d.MaDT, v.ma)), 2);
-    parts.push(`<section class="page"><table class="hd"><tr><td><b>SỞ GD&amp;ĐT THÀNH PHỐ HUẾ</b><br><b>${esc((d.Truong || '').toUpperCase())}</b><br><i>(Đề có ${v.ids.length} câu)</i></td>
-      <td style="text-align:center"><b>${esc(d.TieuDe)}</b><br><b>MÔN: CÔNG NGHỆ ${esc(d.Khoi)}</b><br><i>Thời gian: ${d.ThoiGian} phút</i></td>
+    parts.push(`<section class="page"><table class="hd"><tr><td><b>SỞ GD&amp;ĐT ……………………</b><br><b>TRƯỜNG ……………………</b><br><i>(Đề có ${v.ids.length} câu)</i></td>
+      <td style="text-align:center"><b>${esc(d.TieuDe)}</b><br><b>MÔN: CÔNG NGHỆ ${esc(d.Khoi)}</b><br><i>Thời gian làm bài: ${d.ThoiGian} phút, không kể thời gian phát đề</i></td>
       <td style="text-align:right">${qr}${v.ma ? `<br><b>Mã đề: ${v.ma}</b>` : ''}</td></tr></table>
       <p>Họ và tên: ……………………………………… Lớp: ………… Số báo danh: …………</p>
       ${mc.length ? `<p class="sec"><b>PHẦN I. Câu trắc nghiệm nhiều phương án lựa chọn.</b> Thí sinh trả lời từ câu 1 đến câu ${mc.length}. Mỗi câu chỉ chọn một phương án.</p>${mc.map((id, i) => examQ(bank.byId[id], v, i + 1)).join('')}` : ''}
@@ -5510,8 +5530,8 @@ function examBlocks(d, qr, kind) {
   d.versions.forEach((v, vi) => {
     const { mc, tf, tl } = examParts(d, v);
     if (vi) B.push('<!--PB-->');
-    B.push(`<table class="dl-ehd"><tr><td><b>SỞ GD&amp;ĐT THÀNH PHỐ HUẾ</b><br><b>${esc((d.Truong || '').toUpperCase())}</b><br><i>(Đề có ${v.ids.length} câu)</i></td>
-      <td style="text-align:center"><b>${esc(d.TieuDe)}</b><br><b>MÔN: CÔNG NGHỆ ${esc(d.Khoi)}</b><br><i>Thời gian: ${d.ThoiGian} phút</i></td>
+    B.push(`<table class="dl-ehd"><tr><td><b>SỞ GD&amp;ĐT ……………………</b><br><b>TRƯỜNG ……………………</b><br><i>(Đề có ${v.ids.length} câu)</i></td>
+      <td style="text-align:center"><b>${esc(d.TieuDe)}</b><br><b>MÔN: CÔNG NGHỆ ${esc(d.Khoi)}</b><br><i>Thời gian làm bài: ${d.ThoiGian} phút, không kể thời gian phát đề</i></td>
       <td style="text-align:right;width:120px">${qr}<br><b>Mã đề: ${v.ma}</b></td></tr></table><p>Họ và tên: ……………………………………… Lớp: ………… Số báo danh: …………</p>`);
     if (mc.length) { B.push(`<p class="dl-sec">PHẦN I. Câu trắc nghiệm nhiều phương án lựa chọn. Mỗi câu chỉ chọn một phương án.</p>`); mc.forEach((id, i) => B.push(examQ(bank.byId[id], v, i + 1))); }
     if (tf.length) { B.push(`<p class="dl-sec">PHẦN II. Câu trắc nghiệm đúng sai. Trong mỗi ý a), b), c), d) ở mỗi câu, chọn đúng hoặc sai.</p>`); tf.forEach((id, i) => B.push(examQ(bank.byId[id], v, i + 1))); }
@@ -5522,15 +5542,14 @@ function examBlocks(d, qr, kind) {
 }
 function examKeyBlocks(d, qr) {
   const B = [];
-  B.push(`<div class="dl-t">ĐÁP ÁN – ${esc(d.TieuDe)}</div><div style="text-align:center">${qr}<div class="dl-s">Mã QR chấm bài dùng chung các mã đề ${d.versions.map(v => v.ma).join(', ')}</div></div>`);
+  B.push(`<div class="dl-t">ĐÁP ÁN – ${esc(d.TieuDe)}</div><div style="text-align:center">${qr}<div class="dl-s">Mã QR đáp án (quét bằng TNMaker) – các mã đề ${d.versions.map(v => v.ma).join(', ')}</div></div>`);
   B.push(examKeyTable(d));
   d.versions.forEach(v => { const { tl } = examParts(d, v); if (tl.length) B.push(`<p class="dl-sec">Mã đề ${v.ma} – Tự luận (đáp án mẫu)</p>` + tl.map((id, i) => `<div class="dl-e"><b>Câu ${i + 1}.</b> ${sanitize(bank.byId[id].a || '')}${bank.byId[id].e ? `<br><i>Hướng dẫn chấm: ${sanitize(bank.byId[id].e)}</i>` : ''}</div>`).join('')); });
   return B;
 }
-function examKeyTable(d) {
-  const v0 = examParts(d, d.versions[0]);
-  return `<table class="dl-key dl-keyall"><tr><th>Mã đề</th>${v0.mc.map((_, i) => `<th>${i + 1}</th>`).join('')}${v0.tf.map((_, i) => `<th>II.${i + 1}</th>`).join('')}</tr>
-    ${d.versions.map(v => { const { mc, tf } = examParts(d, v); return `<tr><td><b>${v.ma}</b></td>${mc.map(id => `<td>${printedKey(bank.byId[id], v)}</td>`).join('')}${tf.map(id => `<td>${printedKey(bank.byId[id], v)}</td>`).join('')}</tr>`; }).join('')}</table>`;
+function examKeyTable(d) {   /* 05/12/2026: hàng = câu, cột = mã đề (giống bảng đáp án Excel) */
+  const R = examKeyRows(d);
+  return `<table class="dl-key dl-keyall">${R.map((r, i) => `<tr>${r.map(c => i ? `<td>${esc(String(c))}</td>` : `<th>${esc(String(c))}</th>`).join('')}</tr>`).join('')}</table>`;
 }
 async function svgToPng(svg) {
   const im = new Image(); im.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svg); await im.decode();
@@ -5554,8 +5573,8 @@ async function examDocx(d, qr, onProg, kind) {
     const cell = (ch, w, al) => new D.TableCell({ borders: nb, width: { size: w, type: D.WidthType.PERCENTAGE }, children: ch.map(r => new D.Paragraph({ alignment: al, children: r })) });
     if (vi) out.push(P([], { pageBreakBefore: true }));
     out.push(new D.Table({ width: { size: 100, type: D.WidthType.PERCENTAGE }, rows: [new D.TableRow({ children: [
-      cell([[B('SỞ GD&ĐT THÀNH PHỐ HUẾ', { size: 22 })], [B((d.Truong || '').toUpperCase(), { size: 22 })], [new D.TextRun({ text: `(Đề có ${v.ids.length} câu)`, italics: true, size: 22 })]], 34, D.AlignmentType.LEFT),
-      cell([[B(d.TieuDe, { size: 24 })], [B('MÔN: CÔNG NGHỆ ' + d.Khoi, { size: 24 })], [new D.TextRun({ text: `Thời gian: ${d.ThoiGian} phút`, italics: true })]], 44, C),
+      cell([[B('SỞ GD&ĐT ……………………', { size: 22 })], [B('TRƯỜNG ……………………', { size: 22 })], [new D.TextRun({ text: `(Đề có ${v.ids.length} câu)`, italics: true, size: 22 })]], 34, D.AlignmentType.LEFT),
+      cell([[B(d.TieuDe, { size: 24 })], [B('MÔN: CÔNG NGHỆ ' + d.Khoi, { size: 24 })], [new D.TextRun({ text: `Thời gian làm bài: ${d.ThoiGian} phút, không kể thời gian phát đề`, italics: true })]], 44, C),
       cell([[qrRun(80)], [B('Mã đề: ' + v.ma)]], 22, D.AlignmentType.RIGHT)] })] }));
     out.push(P([new D.TextRun('Họ và tên: ……………………………………… Lớp: ………… Số báo danh: …………')], { spacing: { before: 120, after: 80 } }));
     if (mc.length) { out.push(P([B('PHẦN I. Câu trắc nghiệm nhiều phương án lựa chọn. Mỗi câu chỉ chọn một phương án.')], { spacing: { before: 120, after: 60 } }));
@@ -5567,10 +5586,9 @@ async function examDocx(d, qr, onProg, kind) {
     out.push(P([new D.TextRun('----- HẾT -----')], { alignment: C }));
   }
   if (kind !== 'exam') { out.push(P([B('ĐÁP ÁN – ' + d.TieuDe, { size: 26 })], { alignment: C }), P([qrRun(110)], { alignment: C }),
-    P([new D.TextRun({ text: 'Mã QR chấm bài dùng chung các mã đề ' + d.versions.map(v => v.ma).join(', '), italics: true })], { alignment: C }));
+    P([new D.TextRun({ text: 'Mã QR đáp án (quét bằng TNMaker) – các mã đề ' + d.versions.map(v => v.ma).join(', '), italics: true })], { alignment: C }));
   const v0 = examParts(d, d.versions[0]), cl = t => new D.TableCell({ children: [new D.Paragraph({ alignment: C, children: [new D.TextRun({ text: String(t), size: 20 })] })] });
-  out.push(new D.Table({ rows: [new D.TableRow({ children: [cl('Mã đề'), ...v0.mc.map((_, i) => cl(i + 1)), ...v0.tf.map((_, i) => cl('II.' + (i + 1)))] }),
-    ...d.versions.map(v => { const { mc, tf } = examParts(d, v); return new D.TableRow({ children: [cl(v.ma), ...mc.map(id => cl(printedKey(bank.byId[id], v))), ...tf.map(id => cl(printedKey(bank.byId[id], v)))] }); })] }));
+  out.push(new D.Table({ rows: examKeyRows(d).map(r => new D.TableRow({ children: r.map(cl) })) }));   /* 05/12/2026: hàng = câu, cột = mã đề */
   for (const v of d.versions) { const { tl } = examParts(d, v); if (!tl.length) continue; out.push(P([B(`Mã đề ${v.ma} – Tự luận (đáp án mẫu)`)], { spacing: { before: 160 } }));
     for (const [i, id] of tl.entries()) { const q = bank.byId[id]; await add(sanitize(q.a || ''), [B(`Câu ${i + 1}. `)]); if (q.e) await add('<i>Hướng dẫn chấm: ' + sanitize(q.e) + '</i>', null, true); } } }
   const doc = new D.Document({ styles: { default: { document: { run: { font: 'Times New Roman', size: 26 } } } },
@@ -5701,7 +5719,8 @@ route(/^\/gv\/dethi\/(D\w+)$/, async (params, maDT) => {
   const draw = () => {
     const pend = d.TrangThai === 'cho';
     /* 05/12/2026: chỉnh sửa xong đề gốc rồi mới xáo ra các mã đề */
-    const onlyBase = pend && !store.get('xao_' + maDT, false);
+    const onlyBase = pend;   /* 05/12/2026: soạn trên 1 đề gốc; xáo ra các mã đề khi Xuất đề */
+    const rvMode = pend && !!store.get('duyet_' + maDT, false);
     if (onlyBase) tab = 0;
     const v = d.versions[tab], { mc, tf, tl } = examParts(d, v);
     const mtx = (() => { const R = {}, ord = [];
@@ -5716,24 +5735,29 @@ route(/^\/gv\/dethi\/(D\w+)$/, async (params, maDT) => {
       <div class="row" style="align-items:center"><h1 class="grow" style="margin:6px 0">${esc(d.TieuDe)}</h1>${pend ? '<span class="pill warn">✏️ Đang soạn đề</span>' : '<span class="pill ok">✅ Đã duyệt</span>'}</div>
       <p class="sub">Lớp ${esc(d.Khoi)} · ${d.ThoiGian} phút · ${onlyBase ? 'đề gốc' : codes.length + ' mã đề: ' + codes.join(', ')} · ${v.ids.length} câu/đề</p>
       ${d.thieu && d.thieu.length ? `<div class="err">Ngân hàng chưa đủ câu: ${esc(d.thieu.join('; '))}</div>` : ''}
-      ${pend ? `<div class="card dt-rv"><div class="grow"><b>Chỉnh sửa đề</b><div class="hint">Đáp án đúng tô xanh. Bấm <b>✏️ Sửa câu</b> để đổi số liệu, nội dung, phương án, đáp án (chỉ cho đề này – ngân hàng giữ nguyên; giữ đúng bài học và mức độ của ma trận) hoặc <b>🔁 Đổi câu</b>. Sửa xong, kéo xuống cuối trang để <b>xáo đề</b> và <b>duyệt đề</b>.</div></div>
-          <button class="btn ghost" id="regen">🔄 Sinh bộ đề khác</button></div>${mtx}`
+      ${pend ? (rvMode ? `<div class="card dt-rv"><div class="grow"><b>Bước 2 – Xem đề trước khi xuất</b><div class="hint">Đề đã duyệt nội dung, trình bày đúng định dạng đề kiểm tra (tên Sở, trường để trống cho thầy/cô điền). Kéo xuống cuối để chọn số mã đề, mã đề rồi bấm <b>📤 Xuất đề</b>.</div></div>
+          <button class="btn ghost" id="back">← Quay lại sửa</button></div>`
+        : `<div class="card dt-rv"><div class="grow"><b>Bước 1 – Xem & chỉnh sửa đề</b><div class="hint">Đáp án đúng tô xanh. <b>✏️ Sửa câu</b>: đổi số liệu, nội dung, phương án, đáp án, chèn hình (chỉ cho đề này – ngân hàng giữ nguyên) · <b>🔁 Đổi câu</b>: câu khác cùng bài, cùng mức độ · <b>🎲 Đề mới</b>: bốc lại cả đề theo ma trận. Thấy ổn thì bấm <b>✅ Duyệt đề</b> ở cuối trang.</div></div>
+          <button class="btn" id="regen">🎲 Đề mới</button><a class="btn ghost" href="#/gv/matran?k=${esc(d.Khoi)}">← Ma trận</a></div>${mtx}`)
         : `<div class="card dt-file"><div class="dt-fi">📄</div><div class="grow"><h3>File đề</h3><div class="hint">${codes.length} mã đề trong 1 file: ${codes.join(', ')}</div></div>
             <button class="btn" id="dl">⬇ Tải file đề</button><button class="btn ghost" id="pa">🖨️ In đề</button></div>
           <div class="card dt-ok"><div class="dt-qr">${qr}</div>
           <div class="grow"><h3 style="margin:0 0 8px">🔑 Đáp án & mã QR chấm bài</h3><div class="dt-codes">${codes.map(c => `<span>${c}</span>`).join('')}</div><div class="hint" style="margin-top:6px">Một mã QR dùng chung cho cả ${codes.length} mã đề</div>
           <div class="row" style="gap:8px;flex-wrap:wrap;margin-top:10px"><button class="btn accent" id="dlk">⬇ Tải file đáp án</button><button class="btn ghost" id="pk">🖨️ In đáp án</button><button class="btn ghost" id="ex">⬇ Excel đáp án (TNMaker)</button><button class="btn ghost" id="cp">🔗 Link chấm</button></div></div></div>`}
+      ${rvMode ? `<div class="card" style="background:#f3f4f6"><div class="dl-box" style="position:static;left:auto;width:auto;max-width:800px;margin:0 auto;padding:28px 32px;box-shadow:0 2px 10px rgba(0,0,0,.12)">${examBlocks(Object.assign({}, d, { versions: [Object.assign({}, d.versions[0], { ma: '……' })] }), '', 'exam').map(b => b === '<!--PB-->' ? '' : `<div class="dl-b">${b}</div>`).join('')}</div></div>` : `
+      ${pend ? '' : `<div class="card dt-ok"><div class="dt-qr" id="tnqr"><span class="hint">Đang tạo mã QR…</span></div><div class="grow"><h3 style="margin:0 0 8px">📱 Mã QR đáp án cho TNMaker</h3><div class="hint">Mở TNMaker → nhập đáp án bằng quét mã QR → quét mã này: nhận đủ đáp án ${codes.length} mã đề (${codes.join(', ')}).</div>
+          <div class="row" style="gap:8px;flex-wrap:wrap;margin-top:10px"><button class="btn ghost" id="tnpng">⬇ Tải mã QR (ảnh PNG)</button><button class="btn ghost" id="ex2">⬇ Excel đáp án</button></div></div></div>`}
       <div class="tabs dt-tabs">${onlyBase ? `<button class="on">Đề gốc · mã ${esc(codes[0])}</button>` : d.versions.map((x, i) => `<button data-tab="${i}" class="${i === tab ? 'on' : ''}">Mã đề ${x.ma}</button>`).join('')}</div>
-      <div class="card" id="pv">${mc.length ? '<h3>Phần I</h3>' + mc.map((id, i) => qView(v, id, i + 1, pend)).join('') : ''}${tf.length ? '<h3>Phần II</h3>' + tf.map((id, i) => qView(v, id, i + 1, pend)).join('') : ''}${tl.length ? '<h3>Phần III</h3>' + tl.map((id, i) => qView(v, id, i + 1, pend)).join('') : ''}</div>
-      ${pend ? (() => { const n0 = store.get('xn_' + maDT, onlyBase ? 4 : codes.length), m0 = onlyBase ? (store.get('xm_' + maDT, null) || 6011) : codes[0];
-        return `<div class="card dt-xao" style="border:2px solid var(--pri,#2563eb)"><h3 style="margin:0 0 6px">🔀 Xáo đề & duyệt</h3>
+      <div class="card" id="pv">${mc.length ? '<h3>Phần I</h3>' + mc.map((id, i) => qView(v, id, i + 1, pend)).join('') : ''}${tf.length ? '<h3>Phần II</h3>' + tf.map((id, i) => qView(v, id, i + 1, pend)).join('') : ''}${tl.length ? '<h3>Phần III</h3>' + tl.map((id, i) => qView(v, id, i + 1, pend)).join('') : ''}</div>`}
+      ${pend ? (rvMode ? (() => { const n0 = store.get('xn_' + maDT, 4), m0 = store.get('xm_' + maDT, null) || 6011;
+        return `<div class="card dt-xao" style="border:2px solid var(--pri,#2563eb)"><h3 style="margin:0 0 6px">📤 Bước 3 – Xuất đề</h3>
           <div class="row" style="gap:10px;flex-wrap:wrap;align-items:flex-end">
             <div><label for="xn">Số mã đề cần xáo</label><input id="xn" type="number" min="1" max="24" value="${n0}" style="width:110px"></div>
             <div><label for="xm">Mã đề đầu tiên</label><input id="xm" type="text" inputmode="numeric" maxlength="4" value="${esc(m0)}" style="width:120px"></div>
-            <button class="btn ${onlyBase ? 'accent' : 'ghost'}" id="xao">🔀 ${onlyBase ? 'Xáo đề' : 'Xáo lại'}</button>
-            <button class="btn ${onlyBase ? 'ghost' : 'accent'}" id="ok" ${onlyBase ? 'disabled title="Bấm Xáo đề trước"' : ''}>✅ Duyệt đề</button></div>
+            <button class="btn accent" id="xuat">📤 Xuất đề</button></div>
           <div class="hint" id="xcodes" style="margin-top:6px"></div>
-          <div class="hint">Xáo đề: mọi mã đề dùng đúng các câu của đề gốc (kể cả câu đã sửa), đảo thứ tự câu trong từng phần và đảo phương án. Duyệt xong mới tải được file đề, đáp án, Excel đáp án và mã QR.</div></div>`; })() : ''}
+          <div class="hint">Xuất đề: tạo các mã đề từ đề đã duyệt (đảo thứ tự câu trong từng phần, đảo phương án), rồi có ngay file Word và PDF của đề và đáp án, Excel đáp án, mã QR nhập đáp án vào TNMaker.</div></div>`; })()
+        : `<div class="card" style="text-align:center;border:2px solid var(--ok,#16a34a)"><button class="btn accent" id="duyet" style="font-size:17px;padding:12px 28px">✅ Duyệt đề</button><div class="hint" style="margin-top:6px">Duyệt nội dung đề → xem đề đúng định dạng đề kiểm tra → chọn số mã đề, mã đề → xuất file</div></div>`) : ''}
       <div id="msg"></div>`);
     $$('[data-tab]').forEach(b => b.onclick = () => { tab = +b.dataset.tab; draw(); });
     if (pend) {
@@ -5750,11 +5774,26 @@ route(/^\/gv\/dethi\/(D\w+)$/, async (params, maDT) => {
         if (Array.isArray(r.versions) && r.versions.length === d.versions.length) d.versions = r.versions.map((v, i) => Object.assign({}, d.versions[i], { ids: v.ids, perm: v.perm || {} }));
         store.set('exam_' + maDT, d); toast('Đã lưu câu sửa cho đề này – câu gốc trong ngân hàng giữ nguyên'); const y = scrollY; draw(); scrollTo(0, y); };
       $$('[data-ex]').forEach(b => b.onclick = () => examEditModal(d, b.dataset.ex, afterVar));
+      if ($('#duyet')) $('#duyet').onclick = () => { store.set('duyet_' + maDT, true); draw(); scrollTo(0, 0); };
+      if ($('#back')) $('#back').onclick = () => { store.set('duyet_' + maDT, false); draw(); scrollTo(0, 0); };
       /* 05/12/2026: xáo đề – chọn số mã đề, mã đề đầu tiên */
       const xcodes = () => { const n = Math.max(1, Math.min(24, Math.round(+$('#xn').value || 1))), m = String($('#xm').value || '').trim();
         if (!/^\d{3,4}$/.test(m) || +m + n - 1 > (m.length === 4 ? 9999 : 999)) return null; return Array.from({ length: n }, (_, i) => String(+m + i).padStart(m.length, '0')); };
       const showCodes = () => { const c = xcodes(); $('#xcodes').innerHTML = c ? 'Các mã đề sẽ tạo: <b>' + c.join(', ') + '</b>' : '<span style="color:var(--bad,#c00)">Mã đề gồm 3–4 chữ số (ví dụ 6011)</span>'; };
       if ($('#xn')) { $('#xn').oninput = showCodes; $('#xm').oninput = showCodes; showCodes(); }
+      /* 05/12/2026: Xuất đề = xáo ra các mã đề + chốt đề → file Word/PDF đề và đáp án, Excel, mã QR TNMaker */
+      if ($('#xuat')) $('#xuat').onclick = () => busy($('#xuat'), async () => {
+        const c = xcodes(); if (!c) { toast('Mã đề gồm 3–4 chữ số (ví dụ 6011)'); return; }
+        if (!confirm(`Xuất ${c.length} mã đề (${c.join(', ')})? Sau khi xuất, đề được chốt, không sửa câu nữa.`)) return;
+        const base = d.versions[0], tmp = { versions: c.map(ma => ({ ma, ids: base.ids.slice(), perm: Object.assign({}, base.perm || {}) })) }; examRemix(tmp);
+        try {
+          const r = await api('exam_set_versions', { maDT, versions: tmp.versions });
+          d.versions = r.versions; codes.length = 0; d.versions.forEach(x => codes.push(x.ma));
+          try { await api('approve_exam', { maDT }); } catch (e) { if (!/không hợp lệ/.test(e.message)) throw e; }
+          d.TrangThai = 'mo'; store.set('exam_' + maDT, d); store.set('xn_' + maDT, c.length); store.set('xm_' + maDT, c[0]); store.del('duyet_' + maDT);
+          try { qr = await qrSvg(chamAllLink(d), 4); } catch (e) {}
+          toast('Đã xuất ' + c.length + ' mã đề'); tab = 0; draw(); scrollTo(0, 0);
+        } catch (e) { toast(/không hợp lệ/.test(e.message) && /Thao tác|action/i.test(e.message) ? 'Máy chủ chưa cập nhật chức năng xuất đề' : e.message); } });
       if ($('#xao')) $('#xao').onclick = () => busy($('#xao'), async () => {
         const c = xcodes(); if (!c) { toast('Mã đề gồm 3–4 chữ số (ví dụ 6011)'); return; }
         if (!confirm(`Đã chỉnh sửa xong? App sẽ tạo ${c.length} mã đề (${c.join(', ')}) từ đề gốc – đảo thứ tự câu và phương án.`)) return;
@@ -5782,15 +5821,14 @@ route(/^\/gv\/dethi\/(D\w+)$/, async (params, maDT) => {
       });
     } else {
       $('#dl').onclick = () => examFileModal(d, qr, 'exam');
-      $('#dlk').onclick = () => examFileModal(d, qr, 'key');
+      $('#dlk').onclick = async () => examFileModal(d, (await qrSvgUtf8(tnmakerText(d), 3)) || qr, 'key');   /* file đáp án in mã QR TNMaker */
       $('#pa').onclick = () => printExam(d, 'all', false);
       $('#pk').onclick = () => printExam(d, 'all', true, { keyOnly: true });
       $('#cp').onclick = async () => { const l = chamAllLink(d); try { await navigator.clipboard.writeText(l); toast('Đã sao chép link chấm'); } catch (e) { prompt('Link chấm nhanh:', l); } };
-      $('#ex').onclick = () => {
-        const rows = d.versions.map(v => { const { mc, tf } = examParts(d, v); return ['Mã đề ' + v.ma, ...mc.map(id => printedKey(bank.byId[id], v)), ...tf.flatMap(id => printedKey(bank.byId[id], v).split(''))]; });
-        const { mc, tf } = examParts(d, d.versions[0]);
-        csv('DapAn_' + codes.join('-') + '.csv', [['Mã đề', ...mc.map((_, i) => 'Câu ' + (i + 1)), ...tf.map((_, i) => 'abcd'.split('').map(x => 'II.' + (i + 1) + x)).flat()], ...rows]);
-      };
+      const exKey = () => xlsx('DapAn_' + codes.join('-') + '.xlsx', examKeyRows(d));
+      $('#ex').onclick = exKey; if ($('#ex2')) $('#ex2').onclick = exKey;
+      qrSvgUtf8(tnmakerText(d), 3).then(s => { const el = $('#tnqr'); if (el) el.innerHTML = s || '<span class="hint">Không tạo được mã QR</span>'; });
+      if ($('#tnpng')) $('#tnpng').onclick = async () => { const s = await qrSvgUtf8(tnmakerText(d), 6); if (!s) return; const r = await svgToPng(s); const u = URL.createObjectURL(new Blob([r.data], { type: 'image/png' })); const l = document.createElement('a'); l.href = u; l.download = 'TNMaker_' + codes.join('-') + '.png'; l.click(); };
     }
   };
   draw();
