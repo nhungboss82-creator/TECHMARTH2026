@@ -547,6 +547,23 @@ function cn2311Exam_() {
     const cq = toClientQ_(nr); cq.bt = d.MaDT; if (String(nr.TruongRieng || '').trim()) cq.rieng = 1;
     return { id: nid, q: cq, versions: ver };
   });
+  /* 05/12/2026: XÁO ĐỀ – GV chọn số mã đề và mã đề; mọi mã đề cùng bộ câu với đề gốc (mã đề đầu), đảo thứ tự câu / phương án */
+  API.exam_set_versions = req => withLock_(() => {
+    const t = auth_(req, 'gv'), d = findDT_(t, req.maDT);
+    if (d.TrangThai !== 'cho') throw new Error('Đề đã duyệt, không xáo lại được');
+    const old = JSON.parse(d.NoiDung || '[]'); if (!old.length) throw new Error('Đề chưa có câu');
+    const key = (old[0].ids || []).map(String).slice().sort().join(',');
+    const nv = req.versions || []; if (!Array.isArray(nv) || !nv.length || nv.length > 24) throw new Error('Số mã đề từ 1 đến 24');
+    const seen = {};
+    const clean = nv.map(v => {
+      const ma = String(v.ma || '').trim(); if (!/^\d{3,4}$/.test(ma) || seen[ma]) throw new Error('Mã đề không hợp lệ hoặc bị trùng: ' + ma); seen[ma] = 1;
+      const ids = (v.ids || []).map(String); if (ids.slice().sort().join(',') !== key) throw new Error('Các mã đề phải cùng bộ câu với đề gốc');
+      const perm = {}; Object.keys(v.perm || {}).forEach(k => { if (ids.indexOf(k) >= 0) perm[k] = (v.perm[k] || []).slice(0, 4).map(Number); });
+      return { ma: ma, ids: ids, perm: perm };
+    });
+    update_('DeThi', d._r, { NoiDung: JSON.stringify(clean) });
+    return { versions: clean };
+  });
   /* bốc câu cho đề mới: bỏ các bản sửa riêng của đề khác */
   const ge2 = API.generate_exam;
   if (ge2) API.generate_exam = req => { const br = bankRows_; bankRows_ = () => br().filter(r => String(r.PhanLoai || '').indexOf('BT ') !== 0); try { return ge2(req); } finally { bankRows_ = br; } };
