@@ -5538,7 +5538,7 @@ function exHead(d, ma) {
   return `<table class="dl-ehd" style="width:100%;border-collapse:collapse"><tr>
     <td style="width:42%;text-align:center;vertical-align:top">SỞ GD&amp;ĐT THÀNH PHỐ HUẾ<br><b>TRƯỜNG THPT ..................</b><div style="width:38%;margin:4px auto 4px;border-top:1px solid #000"></div><i>(Đề thi có ... trang)</i></td>
     <td style="text-align:center;vertical-align:top"><b>${esc(exTitle(d))}</b><br><b>Môn: ${esc(exMon(d.Khoi))}</b><br><i>Thời gian làm bài: ${esc(d.ThoiGian)} phút, không kể thời gian phát đề</i><div style="width:32%;margin:4px auto 0;border-top:1px solid #000"></div></td></tr></table>
-    <table style="width:100%;border-collapse:collapse;margin-top:6px"><tr><td>Họ và tên thí sinh: …………………………………… Số báo danh: ………</td><td style="text-align:right;white-space:nowrap"><span style="border:1px solid #000;padding:2px 8px;font-weight:700">Mã đề: ${esc(ma)}</span></td></tr></table>`;
+    <table style="width:100%;border-collapse:collapse;margin-top:6px"><tr><td>Họ và tên thí sinh: …………………………………… Số báo danh: ………</td><td style="text-align:right;white-space:nowrap"><span style="border:1px solid #000;padding:2px 8px;font-weight:700">Mã đề: <span class="ex-ma">${esc(ma)}</span></span></td></tr></table>`;
 }
 const exSec1 = (n, pt) => `<b>PHẦN I. Câu trắc nghiệm nhiều phương án lựa chọn (${exPt(pt)} điểm).</b> <i>Thí sinh trả lời từ câu 1 đến câu ${n}. Mỗi câu hỏi thí sinh chỉ chọn một phương án.</i>`;
 const exSec2 = (n, pt) => `<b>PHẦN II. Câu trắc nghiệm đúng sai (${exPt(pt)} điểm).</b> <i>Thí sinh trả lời từ câu 1 đến câu ${n}. Trong mỗi ý a), b), c), d) ở mỗi câu, thí sinh chọn đúng hoặc sai.</i>`;
@@ -5767,7 +5767,7 @@ async function examEditor(maDT, H) {
           <div class="card dt-ok"><div class="dt-qr">${qr}</div>
           <div class="grow"><h3 style="margin:0 0 8px">🔑 Đáp án & mã QR chấm bài</h3><div class="dt-codes">${codes.map(c => `<span>${c}</span>`).join('')}</div><div class="hint" style="margin-top:6px">Một mã QR dùng chung cho cả ${codes.length} mã đề</div>
           <div class="row" style="gap:8px;flex-wrap:wrap;margin-top:10px"><button class="btn accent" id="dlk">⬇ Tải file đáp án</button><button class="btn ghost" id="pk">🖨️ In đáp án</button><button class="btn ghost" id="ex">⬇ Excel đáp án (TNMaker)</button><button class="btn ghost" id="cp">🔗 Link chấm</button></div></div></div>`}
-      ${rvMode ? `<div class="card" style="background:#f3f4f6"><div class="dl-box" style="position:static;left:auto;width:auto;max-width:800px;margin:0 auto;padding:28px 32px;box-shadow:0 2px 10px rgba(0,0,0,.12)">${examBlocks(Object.assign({}, d, { versions: [Object.assign({}, d.versions[0], { ma: '……' })] }), '', 'exam').map(b => b === '<!--PB-->' ? '' : `<div class="dl-b">${b}</div>`).join('')}</div></div>` : `
+      ${rvMode ? `<div class="card" style="background:#f3f4f6"><div class="dl-box" style="position:static;left:auto;width:auto;max-width:800px;margin:0 auto;padding:28px 32px;box-shadow:0 2px 10px rgba(0,0,0,.12)">${examBlocks(Object.assign({}, d, { versions: [Object.assign({}, d.versions[0], { ma: String(store.get('xm_' + maDT, null) || 6011) })] }), '', 'exam').map(b => b === '<!--PB-->' ? '' : `<div class="dl-b">${b}</div>`).join('')}</div></div>` : `
       ${pend ? '' : `<div class="card dt-ok"><div class="dt-qr" id="tnqr"><span class="hint">Đang tạo mã QR…</span></div><div class="grow"><h3 style="margin:0 0 8px">📱 Mã QR đáp án cho TNMaker</h3><div class="hint">Mở TNMaker → nhập đáp án bằng quét mã QR → quét mã này: nhận đủ đáp án ${codes.length} mã đề (${codes.join(', ')}).</div>
           <div class="row" style="gap:8px;flex-wrap:wrap;margin-top:10px"><button class="btn ghost" id="tnpng">⬇ Tải mã QR (ảnh PNG)</button><button class="btn ghost" id="ex2">⬇ Excel đáp án</button></div></div></div>`}
       <div class="tabs dt-tabs">${onlyBase ? `<button class="on">Đề gốc · mã ${esc(codes[0])}</button>` : d.versions.map((x, i) => `<button data-tab="${i}" class="${i === tab ? 'on' : ''}">Mã đề ${x.ma}</button>`).join('')}</div>
@@ -5802,7 +5802,7 @@ async function examEditor(maDT, H) {
       /* 05/12/2026: xáo đề – chọn số mã đề, mã đề đầu tiên */
       const xcodes = () => { const n = Math.max(1, Math.min(24, Math.round(+$('#xn').value || 1))), m = String($('#xm').value || '').trim();
         if (!/^\d{3,4}$/.test(m) || +m + n - 1 > (m.length === 4 ? 9999 : 999)) return null; return Array.from({ length: n }, (_, i) => String(+m + i).padStart(m.length, '0')); };
-      const showCodes = () => { const c = xcodes(); $('#xcodes').innerHTML = c ? 'Các mã đề sẽ tạo: <b>' + c.join(', ') + '</b>' : '<span style="color:var(--bad,#c00)">Mã đề gồm 3–4 chữ số (ví dụ 6011)</span>'; };
+      const showCodes = () => { const c = xcodes(); if (c) { store.set('xm_' + maDT, c[0]); $$('.ex-ma').forEach(s => s.textContent = c[0]); } $('#xcodes').innerHTML = c ? 'Các mã đề sẽ tạo: <b>' + c.join(', ') + '</b>' : '<span style="color:var(--bad,#c00)">Mã đề gồm 3–4 chữ số (ví dụ 6011)</span>'; };
       if ($('#xn')) { $('#xn').oninput = showCodes; $('#xm').oninput = showCodes; showCodes(); }
       /* 05/12/2026: Xuất đề = xáo ra các mã đề + chốt đề → file Word/PDF đề và đáp án, Excel, mã QR TNMaker */
       if ($('#xuat')) $('#xuat').onclick = () => busy($('#xuat'), async () => {
