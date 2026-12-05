@@ -2019,7 +2019,7 @@ function cn0312ChamVe_() {
   const chamCauVe_ = (q, raw, khoi, max, tok, dav) => {
     tok = tok || {}; dav = dav || [];
     /* 05/12/2026: đáp án theo phương pháp lưu kèm câu hỏi: [Ảnh đáp án – goc1: …/file/d/ID/view] – dùng khi bài giao chưa có đáp án riêng */
-    const qda = []; String(q.DapAnDung || '').replace(/\[Ảnh đáp án – (\w+): [^\]]*?drive\.google\.com\/file\/d\/([\w-]{20,})[^\]]*\]/g, (m, p1, id) => { if (GV_PP_[p1]) qda.push({ huong: '', anh: id, pp: p1 }); return m; });
+    const qda = []; String(q.DapAnDung || '').replace(/\[Ảnh đáp án – ([a-z0-9]+?)(?:_(bl|br|tl|tr))?: [^\]]*?drive\.google\.com\/file\/d\/([\w-]{20,})[^\]]*\]/g, (m, p1, h, id) => { if (GV_PP_[p1]) qda.push({ huong: h || '', anh: id, pp: p1 }); return m; });   /* goc1_bl: phương pháp + hướng chiếu đứng */
     if (!dav.length && qda.length) { const keepPP = dav.pp; dav = qda; dav.pp = keepPP; }
     const anh = imgs_(raw).slice(0, 3), bai = String(raw || '').replace(RE, ' ').replace(TOK, ' ').trim().slice(0, 1500);
     /* 05/12/2026: mỗi phương pháp một bộ đáp án – HS chọn phương pháp nào thì so với đáp án của phương pháp đó */
@@ -2028,6 +2028,8 @@ function cn0312ChamVe_() {
     if (!hsPP && dav.some(x => x.pp === 'goc1' || x.pp === 'goc3')) hsPP = /góc\s*(chiếu\s*)?thứ\s*(ba|3)/i.test(de) ? 'goc3' : 'goc1';
     const gvpp = hsPP || (GV_PP_[dav.pp] ? dav.pp : '');
     if (hsPP && dav.some(x => x.pp)) { const mm = dav.filter(x => x.pp === hsPP); dav = mm.length ? mm : dav.filter(x => !x.pp); }
+    /* 05/12/2026: HS đã chọn hướng chiếu đứng và có ảnh đáp án đúng hướng đó → chỉ gửi ảnh đó cho AI (chính xác hơn, tốn ít hơn) */
+    if (tok.huong && dav.some(x => x.huong === tok.huong)) dav = dav.filter(x => x.huong === tok.huong);
     dav = dav.slice(0, 4);
     const loai = gvpp ? GV_PP_[gvpp][0] : loaiOf_(de + ' ' + plainText_(q.DapAnDung));
     const goc3 = gvpp === 'goc3' || gvpp === 'goc1' ? gvpp === 'goc3' : tok.pp ? tok.pp === 'goc3' : /góc\s*(chiếu\s*)?thứ\s*(ba|3)/i.test(de);

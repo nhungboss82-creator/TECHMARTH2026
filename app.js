@@ -3743,6 +3743,10 @@ function qComposer(root, opts = {}) {
   let daImg = null;   /* 05/12/2026: ảnh đáp án cho câu tự luận vẽ – HS không thấy, AI đối chiếu bài vẽ với ảnh này */
   /* khối 10: câu vẽ có đáp án cho TỪNG phương pháp (góc chiếu 1/3, trục đo, các loại hình cắt…) – HS chọn phương pháp, AI chấm theo đáp án của phương pháp đó */
   const daMap = {}; let daLoai = '';
+  /* 05/12/2026: hình chiếu vuông góc – mỗi phương pháp (góc 1 / góc 3) có 2 hướng chiếu đứng (trái→phải, phải→trái) = 4 ô đáp án */
+  const daSlots = lo => !VE_PP[lo] ? [] : lo === 'hinhchieu'
+    ? VE_PP[lo].flatMap(([k, v]) => [['bl', '➜ nhìn từ trái sang phải'], ['br', '⬅ nhìn từ phải sang trái']].map(([h, t]) => [k + '_' + h, v.replace('Phương pháp chiếu góc', 'Góc') + ' · ' + t]))
+    : VE_PP[lo].map(([k, v]) => [k, v]);
   const QC_LOAI = { hinhchieu: 'Hình chiếu vuông góc', trucdo: 'Hình chiếu trục đo', hinhcat: 'Hình cắt – mặt cắt', phoicanh: 'Hình chiếu phối cảnh' };
   const qcGuess = s => /trục\s*đo/i.test(s) ? 'trucdo' : /hình\s*cắt|mặt\s*cắt/i.test(s) ? 'hinhcat' : /phối\s*cảnh/i.test(s) ? 'phoicanh' : /hình\s*chiếu|vẽ/i.test(s) ? 'hinhchieu' : '';
   const daHtml = () => { if (type !== 'L') return '';
@@ -3750,8 +3754,8 @@ function qComposer(root, opts = {}) {
     const lo = daLoai === undefined ? '' : daLoai;
     return `<div class="qc-da"><label>📐 Đáp án câu vẽ <span class="hint">(HS <b>không thấy</b> · ô <b>Hình</b> ở trên HS thấy – chỉ để hình vật thể của đề)</span></label>
       <select id="qcdal"><option value="">— Không phải câu vẽ —</option>${Object.entries(QC_LOAI).map(([k, v]) => `<option value="${k}" ${k === lo ? 'selected' : ''}>${v}</option>`).join('')}</select>
-      ${lo && VE_PP[lo] ? `<div class="hint" style="margin:4px 0">Đưa ảnh đáp án cho các phương pháp HS có thể chọn (để trống phương pháp không dùng). HS chọn phương pháp nào, AI chấm theo đáp án phương pháp đó.</div>
-        <div class="qc-da-g" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:8px">${VE_PP[lo].map(([k, v]) => imgDrop('qcda_' + k, v, 'Bấm để tải tệp · kéo thả · Ctrl+V', daMap[k] || null)).join('')}</div>` : ''}</div>`; };
+      ${lo && VE_PP[lo] ? `<div class="hint" style="margin:4px 0">Đưa ảnh đáp án cho các phương pháp${lo === 'hinhchieu' ? ' và hướng chiếu đứng' : ''} HS có thể chọn (để trống ô không dùng). HS chọn phương pháp${lo === 'hinhchieu' ? ', hướng' : ''} nào, AI chấm theo đáp án ô đó.</div>
+        <div class="qc-da-g" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:8px">${daSlots(lo).map(([k, v]) => imgDrop('qcda_' + k, v, 'Bấm để tải tệp · kéo thả · Ctrl+V', daMap[k] || null)).join('')}</div>` : ''}</div>`; };
   const save = () => { if (!Q('#qcf')) return; kSel = Q('#qck').value; rieng = Q('#qcr').checked; if (Q('#qcdal')) daLoai = Q('#qcdal').value;
     ['cd', 'bai', 'md', 's', 'ans', 'pt', 'e', 'h', 'o0', 'o1', 'o2', 'o3'].forEach(k => { const el = Q('#qc' + k); if (el) keep[k] = el.value; }); };
   const val = k => esc(keep[k] || '');
@@ -3797,7 +3801,7 @@ function qComposer(root, opts = {}) {
     if (Q('#qcda')) bindImgDrop('qcda', v => { save(); daImg = v; draw(); });
     if (Q('#qcdal')) Q('#qcdal').onchange = () => { save(); draw(); };
     if (Q('#qcs') && Q('#qcdal') && !daLoai && !Q('#qcs').dataset.dg) { Q('#qcs').dataset.dg = 1; Q('#qcs').addEventListener('change', () => { if (!daLoai && Q('#qcdal')) { const g = qcGuess(Q('#qcs').value); if (g) { save(); daLoai = g; draw(); } } }); }
-    Object.keys(VE_PP).forEach(lo => VE_PP[lo].forEach(([k]) => { if (Q('#qcda_' + k)) bindImgDrop('qcda_' + k, v => { save(); daMap[k] = v; draw(); }); }));
+    Object.keys(VE_PP).forEach(lo => daSlots(lo).forEach(([k]) => { if (Q('#qcda_' + k)) bindImgDrop('qcda_' + k, v => { save(); daMap[k] = v; draw(); }); }));
     if (Q('#qccam')) Q('#qccam').onchange = e => { const f = e.target.files[0]; if (f) Q('#qcimg')._take(f); };
     if (Q('#qcpaste')) Q('#qcpaste').onclick = () => pasteFromClipboard('qcimg');
     if (Q('#qcx')) Q('#qcx').onclick = () => { unpaste(); opts.onCancel(); };
@@ -3818,7 +3822,7 @@ function qComposer(root, opts = {}) {
       await busy(Q('#qcgo'), async () => {
         try {
           const c = collect(); if (img) c.image = img;
-          const daKeys = type === 'L' && String(kSel) === '10' && daLoai && VE_PP[daLoai] ? VE_PP[daLoai].map(x => x[0]).filter(k => daMap[k]) : [];
+          const daKeys = type === 'L' && String(kSel) === '10' && daLoai && VE_PP[daLoai] ? daSlots(daLoai).map(x => x[0]).filter(k => daMap[k]) : [];
           if (daKeys.length) { const lines = [];
             for (const k of daKeys) { const u = await api('gv_upload_dapan_image', { image: daMap[k] }); lines.push('[Ảnh đáp án – ' + k + ': https://drive.google.com/file/d/' + u.id + '/view]'); }
             const base = c.answer && c.answer !== AI_TU_CHAM ? c.answer : 'Đối chiếu bài vẽ của học sinh với ảnh đáp án của giáo viên đúng phương pháp học sinh đã chọn.';
