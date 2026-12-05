@@ -1768,9 +1768,9 @@ const to3=(x,y)=>[(x-360)*S3,(y-165)*S3];
 function loadThree(cb){
   if(window.THREE)return cb(true);
   T3.cbs.push(cb);if(T3.loading)return;T3.loading=true;
-  const s=document.createElement('script');s.src='https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js';
+  const s=document.createElement('script');s.src='vendor/three-r128/three.min.js';
   s.onload=()=>{T3.loading=false;T3.cbs.splice(0).forEach(f=>f(true));};
-  s.onerror=()=>{T3.loading=false;s.remove();T3.cbs.splice(0).forEach(f=>f(false));};
+  s.onerror=()=>{s.remove();if(!T3.cdn){T3.cdn=1;const s2=document.createElement('script');s2.src='https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js';s2.onload=s.onload;s2.onerror=()=>{T3.loading=false;s2.remove();T3.cbs.splice(0).forEach(f=>f(false));};document.head.appendChild(s2);return;}T3.loading=false;T3.cbs.splice(0).forEach(f=>f(false));};
   document.head.appendChild(s);
 }
 function enter4(){

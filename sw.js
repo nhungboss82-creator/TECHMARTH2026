@@ -1,5 +1,5 @@
 /* SmarttechCN 2026 – Service Worker: chạy offline, tải nhanh */
-const VER = 'stc-2026.12.05-35';
+const VER = 'stc-2026.12.05-36';
 // bộ nhớ riêng, KHÔNG xoá khi app cập nhật: ảnh, thư viện CDN, trang bài học (đỡ tải lại hàng trăm ảnh mỗi lần cập nhật)
 const IMG = 'stcimg-v1', LES = 'stcles-v1';
 const SHELL = ['./', 'index.html', 'app.js', 'style.css', 'config.js', 'matran.js', 'thuchanh.js', 'manifest.webmanifest', 'bank.json', 'icons/icon-192.png', 'icons/icon-512.png'];
@@ -65,7 +65,7 @@ self.addEventListener('fetch', e => {
   const isCdn = /fonts\.(googleapis|gstatic)\.com|cdn\.jsdelivr\.net|cdnjs\.cloudflare\.com|unpkg\.com|cdn\.tailwindcss\.com|lh3\.googleusercontent\.com/.test(url.hostname);
   if (!sameOrigin && !isCdn) return;
   // ảnh và thư viện: lấy từ bộ nhớ trước (nhanh nhất)
-  if (sameOrigin && url.pathname.includes('/img/') || isCdn) {
+  if (sameOrigin && (url.pathname.includes('/img/') || url.pathname.includes('/vendor/')) || isCdn) {   // vendor/: thư viện đặt trong app (đường dẫn có số phiên bản, không đổi)
     e.respondWith(caches.open(IMG).then(async c => {
       const hit = await c.match(req) || await caches.match(req);
       if (hit) return hit;
