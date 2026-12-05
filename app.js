@@ -5588,17 +5588,19 @@ async function examDocx(d, qr, onProg, kind) {
   const qrRun = s => png ? new D.ImageRun({ data: png.data, transformation: { width: s, height: s } }) : new D.TextRun('');
   const total = d.versions.reduce((s, v) => s + v.ids.length, 0); let done = 0;
   if (kind !== 'key') for (const [vi, v] of d.versions.entries()) {
-    const { mc, tf, tl } = examParts(d, v), nb = { top: { style: D.BorderStyle.NONE }, bottom: { style: D.BorderStyle.NONE }, left: { style: D.BorderStyle.NONE }, right: { style: D.BorderStyle.NONE } };
-    const cell = (ch, w, al) => new D.TableCell({ borders: nb, width: { size: w, type: D.WidthType.PERCENTAGE }, children: ch.map(r => new D.Paragraph({ alignment: al, children: r })) });
+    const N0 = { style: D.BorderStyle.NONE, size: 0, color: 'FFFFFF' };
+    const { mc, tf, tl } = examParts(d, v), nb = { top: N0, bottom: N0, left: N0, right: N0 };
+    const tb = { top: N0, bottom: N0, left: N0, right: N0, insideHorizontal: N0, insideVertical: N0 }, PW = 10000, dx = n => Math.round(PW * n / 100);
+    const cell = (ch, w, al) => new D.TableCell({ borders: nb, width: { size: dx(w), type: D.WidthType.DXA }, children: ch.map(r => new D.Paragraph({ alignment: al, children: r })) });
     if (vi) out.push(P([], { pageBreakBefore: true }));
     const pt = exPts(mc.length, tf.length), I = (t, o = {}) => new D.TextRun(Object.assign({ text: t, italics: true }, o)), R = (t, o = {}) => new D.TextRun(Object.assign({ text: t }, o));
-    out.push(new D.Table({ width: { size: 100, type: D.WidthType.PERCENTAGE }, rows: [new D.TableRow({ children: [
+    out.push(new D.Table({ width: { size: PW, type: D.WidthType.DXA }, columnWidths: [dx(42), dx(58)], layout: D.TableLayoutType.FIXED, borders: tb, rows: [new D.TableRow({ children: [
       cell([[R('SỞ GD&ĐT THÀNH PHỐ HUẾ', { size: 24 })], [B('TRƯỜNG THPT ..................', { size: 24 })], [R('—————', { size: 20 })], [I('(Đề thi có ... trang)', { size: 24 })]], 42, C),
       cell([[B(exTitle(d), { size: 24 })], [B('Môn: ' + exMon(d.Khoi), { size: 24 })], [I(`Thời gian làm bài: ${d.ThoiGian} phút, không kể thời gian phát đề`, { size: 24 })], [R('—————', { size: 20 })]], 58, C)] })] }));
     const bx = { style: D.BorderStyle.SINGLE, size: 6, color: '000000' };
-    out.push(new D.Table({ width: { size: 100, type: D.WidthType.PERCENTAGE }, rows: [new D.TableRow({ children: [
-      new D.TableCell({ borders: nb, width: { size: 76, type: D.WidthType.PERCENTAGE }, children: [new D.Paragraph({ children: [R('Họ và tên thí sinh: …………………………………… Số báo danh: ………')] })] }),
-      new D.TableCell({ borders: { top: bx, bottom: bx, left: bx, right: bx }, width: { size: 24, type: D.WidthType.PERCENTAGE }, children: [new D.Paragraph({ alignment: C, children: [B('Mã đề: ' + v.ma)] })] })] })] }));
+    out.push(new D.Table({ width: { size: PW, type: D.WidthType.DXA }, columnWidths: [dx(78), dx(22)], layout: D.TableLayoutType.FIXED, borders: tb, rows: [new D.TableRow({ children: [
+      new D.TableCell({ borders: nb, width: { size: dx(78), type: D.WidthType.DXA }, children: [new D.Paragraph({ children: [R('Họ và tên thí sinh: …………………………… Số báo danh: ………')] })] }),
+      new D.TableCell({ borders: { top: bx, bottom: bx, left: bx, right: bx }, width: { size: dx(22), type: D.WidthType.DXA }, verticalAlign: D.VerticalAlign.CENTER, children: [new D.Paragraph({ alignment: C, children: [B('Mã đề: ' + v.ma)] })] })] })] }));
     void qrRun;
     if (mc.length) { out.push(P([B(`PHẦN I. Câu trắc nghiệm nhiều phương án lựa chọn (${exPt(pt.p1)} điểm). `), I(`Thí sinh trả lời từ câu 1 đến câu ${mc.length}. Mỗi câu hỏi thí sinh chỉ chọn một phương án.`)], { spacing: { before: 160, after: 60 } }));
       for (const [i, id] of mc.entries()) { const q = bank.byId[id], p = v.perm[id] || [0, 1, 2, 3]; await add(sanitize(q.s), [B(`Câu ${i + 1}. `)]); for (let j = 0; j < 4; j++) await add(sanitize(q.o[p[j]] || ''), [B(LETTERS[j] + '. ')], true); if (onProg) onProg(++done, total); } }
