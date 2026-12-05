@@ -1833,12 +1833,12 @@ function cn0312ChamVe_() {
     return o; };
   const parse_ = s => { try { const o = JSON.parse(String(s || '')); return o && typeof o === 'object' ? o : null; } catch (e) { return null; } };
   const r4_ = x => Math.round((Number(x) || 0) * 4) / 4;
-  const VER_ = 'v16';
+  const VER_ = 'v17';
 
   /* ---------- 1. Luật chấm chung cho mọi bài vẽ ---------- */
   const LUAT = [
     'QUY TẮC BẮT BUỘC KHI CHẤM BÀI VẼ (ưu tiên cao hơn mọi hướng dẫn khác):',
-    '1) HƯỚNG CHIẾU ĐỨNG: nếu hình đề có MŨI TÊN chỉ hướng chiếu hoặc đề ghi rõ hướng chiếu thì hướng chiếu đứng PHẢI theo đề – bài vẽ theo hướng khác là sai. Chỉ khi đề KHÔNG chỉ hướng chiếu thì học sinh mới được tự chọn mặt trước; khi đó nhận ra hướng HS chọn TỪ CHÍNH BÀI VẼ rồi đánh giá theo hướng đó.',
+    '1) HƯỚNG CHIẾU ĐỨNG – thứ tự ưu tiên: (a) nếu phần chữ có dòng "HƯỚNG CHIẾU ĐỨNG HỌC SINH ĐÃ CHỌN" hoặc "hướng chiếu đứng đã chọn" thì BẮT BUỘC dùng đúng hướng đó (học sinh/giáo viên đã tự bấm chọn trên ảnh đề), KHÔNG so với mũi tên trong ảnh và KHÔNG trừ điểm vì "khác mũi tên"; (b) nếu không có dòng đó mà hình đề có MŨI TÊN chỉ hướng chiếu hoặc đề ghi rõ hướng chiếu thì hướng chiếu đứng phải theo đề; (c) nếu đề không chỉ hướng thì nhận ra hướng HS chọn TỪ CHÍNH BÀI VẼ rồi đánh giá theo hướng đó.',
     '2) CÁCH ĐỌC BÀI (bắt buộc, ghi vào "doi_chieu" TRƯỚC khi cho điểm): ba hình chiếu thường xếp thành hình chữ L. Hình ở GÓC chữ L là HÌNH CHIẾU ĐỨNG; hình cùng HÀNG NGANG với nó là HÌNH CHIẾU CẠNH; hình cùng CỘT DỌC với nó là HÌNH CHIẾU BẰNG (góc chiếu thứ nhất: hình chiếu cạnh bên PHẢI, hình chiếu bằng bên DƯỚI; góc chiếu thứ ba: cạnh bên TRÁI, bằng bên TRÊN). Gọi tên các hình ĐÚNG theo cách này, không đổi tên theo ý mình. Sau đó: (a) mô tả ngắn hình dạng từng hình; (b) suy ra em đã nhìn vật thể từ phía nào để được hình chiếu đứng đó; (c) với hướng đó, kiểm tra hình chiếu bằng và hình chiếu cạnh có đúng là hình nhìn từ trên xuống và từ trái sang không; (d) đo quan hệ dóng: hình chiếu đứng – cạnh cùng chiều cao, đứng – bằng cùng chiều dài, bằng – cạnh cùng chiều rộng. Nếu ba hình khớp với nhau theo hướng em chọn thì bố trí và hình dạng là ĐÚNG – KHÔNG được ghi lỗi "đặt nhầm vị trí", "đổi chỗ", "sai hướng nhìn". Chỉ ghi lỗi vị trí khi hình đặt sai phía so với phương pháp chiếu (vd góc chiếu thứ nhất mà hình chiếu bằng ở trên) hoặc không dóng thẳng; chỉ ghi lỗi hình dạng khi hình đó sai so với chính hướng em chọn (thiếu nét, thừa nét, sai nét khuất, sai tỉ lệ rõ rệt).',
     '3) ẢNH CHỤP NGANG HAY DỌC ĐỀU ĐƯỢC: ảnh có thể bị xoay 90° hoặc 180°. Hãy xoay hình trong đầu cho bố cục hợp lí (chữ, khung tên nếu có đọc xuôi) rồi mới xét vị trí TƯƠNG ĐỐI giữa các hình; không bắt lỗi vì ảnh bị xoay. Toạ độ "vi_tri" vẫn tính trên ảnh như đang thấy.',
     '4) VỊ TRÍ / KÍCH THƯỚC: trước khi ghi "sai vị trí", "đổi chỗ", "sai kích thước" phải đo lại cạnh chung giữa hai hình. Bài vẽ tay được phép lệch kích thước, độ thẳng hàng khoảng 15%. Sự khoan dung này CHỈ áp dụng cho vị trí và kích thước, KHÔNG áp dụng cho việc thiếu/thừa/sai nét (quy tắc 9).',
@@ -1846,7 +1846,7 @@ function cn0312ChamVe_() {
     '6) HÌNH CẮT, MẶT CẮT: kiểm tra mặt phẳng cắt đi qua đúng chỗ cần thể hiện (trục đối xứng, tâm lỗ, rãnh), vết mặt phẳng cắt có hai đầu nét đậm, mũi tên hướng chiếu, chữ cái và tên hình cắt (A–A).',
     '7) CÙNG MỘT BÀI PHẢI CÙNG ĐIỂM: chấm lần lượt từng tiêu chí, mỗi tiêu chí cho điểm theo bậc 0,25, không cảm tính; hai ảnh chụp của cùng một bài vẽ phải cho cùng kết quả.',
     '9) SO TỪNG NÉT VỚI HÌNH CHIẾU ĐÚNG (04/12/2026): trước khi cho điểm, tự dựng đầy đủ ba hình chiếu ĐÚNG của vật thể theo hướng chiếu ở quy tắc 1 (mỗi hình: đường bao, mọi cạnh thấy, mọi cạnh khuất, đường tâm của lỗ/trụ) – nếu có ảnh đáp án mẫu thì lấy đáp án mẫu làm chuẩn – ghi ngắn vào "dap_an_tu_dung". Sau đó đối chiếu TỪNG NÉT: mỗi cạnh thấy bị thiếu, mỗi nét khuất bị thiếu hoặc vẽ thừa, nét vẽ sai loại (khuất mà vẽ liền, thấy mà vẽ đứt), lỗ thiếu đường tâm, hình dạng sai đều là LỖI – phải ghi vào "loi_ve" và trừ điểm ở tiêu chí tương ứng. Không bỏ qua lỗi với lí do "có thể hiểu là đúng".',
-    '10) KHÔNG CHO ĐIỂM TỐI ĐA khi "loi_ve" còn lỗi; bài vẽ sai hướng chiếu đứng của đề, đặt sai vị trí hình chiếu theo phương pháp chiếu hoặc thiếu hẳn một hình chiếu thì không quá 5 điểm. Không chắc chắn về một chi tiết thì ghi rõ trong nhận xét để giáo viên kiểm tra, không tự cho là đúng.',
+    '10) KHÔNG CHO ĐIỂM TỐI ĐA khi "loi_ve" (hoặc "loi") còn lỗi. Chỉ hạ xuống không quá 5 điểm khi CHẮC CHẮN bài đặt sai vị trí hình chiếu theo phương pháp chiếu, thiếu hẳn một hình chiếu, hoặc vẽ sai hướng chiếu đứng đã xác định ở quy tắc 1 (cả ba hình đều không khớp hướng đó). Không chắc chắn thì KHÔNG hạ điểm kiểu này, chỉ trừ theo từng lỗi cụ thể và ghi rõ trong nhận xét để giáo viên kiểm tra.',
     '8) THÔNG TIN CÁ NHÂN: trên ảnh có họ tên, số điện thoại, địa chỉ, ảnh mặt người… thì ghi "thong_tin_ca_nhan": true và "thong_tin_mo_ta" (ví dụ "họ tên và số điện thoại ở góc dưới bên phải") nhưng KHÔNG chép lại nội dung đó; không có thì false. Không trừ điểm vì việc này.'
   ].join('\n');
   const JSON_THEM = 'Trong đối tượng JSON trả về, ĐẶT TRƯỚC mọi trường điểm: "doi_chieu": {"hinh_chieu_dung": "vị trí + mô tả", "hinh_chieu_canh": "…", "hinh_chieu_bang": "…", "em_nhin_tu": "…", "khop_huong_em_chon": true} (với bài hình chiếu vuông góc), và thêm: "huong_chieu_dung": "…", "net_dong_deu": true, "net_nhan_xet": "…", "thong_tin_ca_nhan": false, "thong_tin_mo_ta": "".';
@@ -2202,9 +2202,12 @@ function cn0312ChamVe_() {
       m0[t.u] = used + 1; pr.setProperty(key, JSON.stringify(m0));
       Object.keys(pr.getProperties()).forEach(k => { if (/^PD_\d{8}$/.test(k) && k < key) pr.deleteProperty(k); });
     } finally { lk.releaseLock(); }
+    const back = () => { lk.waitLock(15000); try { const m1 = parse_(pr.getProperty(key)) || {}; m1[t.u] = Math.max(0, (Number(m1[t.u]) || 1) - 1); pr.setProperty(key, JSON.stringify(m1)); } finally { lk.releaseLock(); } };
     let r;
     try { r = pd(req); }
-    catch (e) { /* AI lỗi, quá tải → trả lại lượt */ lk.waitLock(15000); try { const m1 = parse_(pr.getProperty(key)) || {}; m1[t.u] = Math.max(0, (Number(m1[t.u]) || 1) - 1); pr.setProperty(key, JSON.stringify(m1)); } finally { lk.releaseLock(); } throw e; }
+    catch (e) { /* AI lỗi, quá tải → trả lại lượt */ back(); throw e; }
+    /* ảnh không đọc được / AI cho là không đúng đề (thường do chụp sai ảnh, mờ) → không tính lượt để em chụp lại */
+    if (r && (r.doc_duoc === false || r.dung_de === false)) { back(); return Object.assign({}, r, { luot_con: Math.max(0, MAX - used), luot_max: MAX, khong_tinh_luot: true }); }
     return Object.assign({}, r, { luot_con: Math.max(0, MAX - used - 1), luot_max: MAX });
   };
 
