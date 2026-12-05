@@ -5608,7 +5608,8 @@ function examEditModal(d, id, onSaved) {
   let mAns = ty === 'M' ? A : '', tAns = ty === 'T' ? A.split('') : [];
   /* 05/12/2026: mỗi loại ô một màu – câu hỏi xanh dương, phương án tím, đáp án xanh lá, giải thích / thang điểm vàng */
   const CEC = k => k === 's' ? ['#eff6ff', '#60a5fa'] : k === 'a' ? ['#ecfdf5', '#34d399'] : k === 'e' ? ['#fffbeb', '#fbbf24'] : ['#f5f3ff', '#a78bfa'];
-  const ce = (k, html, ph) => { const [bg, bd] = CEC(k); return `<div class="ex-ce" contenteditable="true" data-ce="${k}" data-ph="${esc(ph || '')}" style="border:1.5px solid ${bd};border-left:6px solid ${bd};border-radius:10px;padding:8px 10px;min-height:38px;background:${bg};margin:2px 0 8px;overflow:auto;max-height:280px;flex-shrink:0;color:#111">${html || ''}</div>`; };
+  const ce = (k, html, ph) => { const [bg, bd] = CEC(k); return `<div class="ex-ce" contenteditable="true" data-ce="${k}" data-ph="${esc(ph || '')}" style="border:1.5px solid ${bd};border-left:6px solid ${bd};border-radius:10px;padding:8px 10px;min-height:38px;background:${bg};margin:2px 0 2px;overflow:auto;max-height:280px;flex-shrink:0;color:#111">${html || ''}</div>
+    <div class="row ex-imgbar" style="gap:6px;margin:0 0 8px;align-items:center;flex-wrap:wrap"><label class="btn ghost sm" style="padding:3px 8px">🖼️ Chèn ảnh<input type="file" accept="${FILE_ACCEPT}" hidden data-cei="${k}"></label><span class="hint">hoặc bấm vào ô rồi ${typeof kbPaste === 'function' ? kbPaste() : 'Ctrl+V'} để dán ảnh / hình vẽ</span><span class="hint" data-ceb="${k}"></span></div>`; };
   const ov = document.createElement('div'); ov.className = 'modal-ov';
   ov.innerHTML = `<div class="modal-box ed-box" style="max-width:760px"><div class="row" style="align-items:center"><h2 class="grow" style="margin:0">✏️ Sửa câu cho đề này</h2><button class="btn ghost sm" data-x>✕</button></div>
     <div class="hint" style="margin:4px 0 8px">Chỉ thay đổi trong đề <b>${esc(d.TieuDe || '')}</b> · câu gốc trong ngân hàng <b>giữ nguyên</b>.</div>
@@ -5625,11 +5626,30 @@ function examEditModal(d, id, onSaved) {
   if (!document.getElementById('ex-css')) { const s = document.createElement('style'); s.id = 'ex-css'; s.textContent = '.ex-ce img{max-width:100%;max-height:180px;height:auto}.ex-ce:focus{outline:2px solid var(--pri,#2563eb)}'; document.head.appendChild(s); }
   const close = () => ov.remove();
   ov.onclick = e => { if (e.target === ov || e.target.closest('[data-x]')) close(); };
+  /* 05/12/2026: chèn / dán hình vào ô (tải lên Drive, chèn link hình – hiện được trong đề, đáp án và AI đọc được) */
+  let upN = 0;
+  const putImg = async (k, file) => {
+    const box = ov.querySelector(`[data-ce="${k}"]`), st = ov.querySelector(`[data-ceb="${k}"]`); if (!box || !file) return;
+    upN++; if (st) st.textContent = '⏳ Đang tải ảnh lên…';
+    try { const img = await readAnyFile(file, 1600); const r = await api('gv_upload_q_image', { image: img });
+      box.insertAdjacentHTML('beforeend', `<p><img src="https://drive.google.com/uc?export=view&id=${r.id}" alt="Hình"></p>`);
+      const im = box.lastElementChild && box.lastElementChild.querySelector('img'); if (im) im.onerror = () => { im.onerror = null; im.src = 'https://lh3.googleusercontent.com/d/' + r.id; };
+      if (st) st.textContent = '✓ Đã chèn ảnh'; box.scrollTop = box.scrollHeight; }
+    catch (err) { if (st) st.textContent = ''; toast(/không hợp lệ/.test(err.message) && /Thao tác|action/i.test(err.message) ? 'Máy chủ chưa cập nhật chức năng chèn ảnh' : (err.message || 'Không tải được ảnh')); }
+    finally { upN--; } };
+  ov.querySelectorAll('[data-cei]').forEach(i => i.onchange = e => { putImg(i.dataset.cei, e.target.files[0]); i.value = ''; });
+  ov.querySelectorAll('[data-ce]').forEach(box => box.addEventListener('paste', e => {
+    const it = [...((e.clipboardData && e.clipboardData.items) || [])].find(x => /^image\//.test(x.type));
+    if (it) { e.preventDefault(); e.stopPropagation(); putImg(box.dataset.ce, it.getAsFile()); return; }
+    /* dán chữ: bỏ định dạng lạ, giữ chữ thuần */
+    const tx = e.clipboardData && e.clipboardData.getData('text/plain');
+    if (tx != null && !(e.clipboardData.getData('text/html') || '').includes('<img')) { e.preventDefault(); document.execCommand('insertText', false, tx); } }));
   const val = k => { const el = ov.querySelector(`[data-ce="${k}"]`); return el ? el.innerHTML.replace(/<div><br><\/div>/g, '').trim() : ''; };
   const txt = k => { const el = ov.querySelector(`[data-ce="${k}"]`); return el ? el.innerText.trim() : ''; };
   ov.querySelectorAll('[data-m]').forEach(b => b.onclick = () => { mAns = b.dataset.m; ov.querySelectorAll('[data-m]').forEach(x => x.classList.toggle('ghost', x.dataset.m !== mAns)); });
   ov.querySelectorAll('[data-t]').forEach(b => b.onclick = () => { const i = +b.dataset.t; tAns[i] = tAns[i] === 'Đ' ? 'S' : 'Đ'; b.textContent = tAns[i] === 'Đ' ? 'Đúng' : 'Sai'; b.classList.toggle('ghost', tAns[i] !== 'Đ'); });
   ov.querySelector('#exok').onclick = e => busy(e.currentTarget, async () => {
+    if (upN) { toast('Đợi tải ảnh xong rồi bấm Lưu'); return; }
     const nq = { s: val('s'), e: ty === 'T' ? txt('e') : val('e') };
     if (ty === 'M') { nq.o = [0, 1, 2, 3].map(i => val('o' + i)); nq.a = mAns; }
     else if (ty === 'T') { nq.o = [0, 1, 2, 3].map(i => val('o' + i)); nq.a = tAns.join(''); }

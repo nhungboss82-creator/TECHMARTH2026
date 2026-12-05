@@ -903,6 +903,18 @@ function cn2811QBank_() {
     return o;
   };
 
+  /* 05/12/2026: GV chèn / dán hình vào nội dung câu hỏi, phương án, đáp án khi sửa câu cho đề kiểm tra (hình chia sẻ qua liên kết như hình câu hỏi) */
+  API.gv_upload_q_image = req => {
+    const t = auth_(req, 'gv'); teacher_(t);
+    const m = /^data:(image\/(?:jpeg|png|webp));base64,(.+)$/.exec(String(req.image || ''));
+    if (!m) throw new Error('Hình không hợp lệ');
+    if (m[2].length > 6e6) throw new Error('Hình quá lớn, hãy chọn hình nhỏ hơn');
+    const f = qImgFolder_().createFile(Utilities.newBlob(Utilities.base64Decode(m[2]), m[1], 'Cau_' + shortId_() + '.' + m[1].split('/')[1]));
+    try { f.setSharing(DriveApp.Access.ANYONE_WITH_LINK, DriveApp.Permission.VIEW); }
+    catch (e) { f.setTrashed(true); throw new Error('Drive của tài khoản chủ app không cho chia sẻ hình qua đường liên kết'); }
+    return { id: f.getId() };
+  };
+
   /* GV xoá câu do chính mình soạn (Admin xoá được mọi câu GV_): xoá trắng dòng (trang có bộ lọc nên không xoá hẳn dòng), bỏ ảnh vào thùng rác */
   API.delete_question = req => {
     const t = auth_(req, 'gv');
