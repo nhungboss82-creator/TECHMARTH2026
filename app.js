@@ -2198,8 +2198,6 @@ function editTaskModal(kind, a, cls, onSaved) {
       <div><label for="edd">■ Hạn nộp</label><input id="edd" type="datetime-local" value="${localDT(a.HanNop)}"></div>
       ${quiz ? `<div><label for="edm">⏱ Thời gian làm (phút)</label><input id="edm" type="number" min="0" max="600" value="${+a.ThoiGian || 0}"><span class="hint">0 = không giới hạn</span></div>` : ''}
       <div><label for="eda">🔁 Số lần làm</label><input id="eda" type="number" min="0" max="50" value="${+a.SoLan || 0}"><span class="hint">0 = không giới hạn</span></div></div>
-    ${quiz ? '' : `<label>Ảnh đáp án <span class="hint">(HS không thấy · ${a.CoAnhMau ? 'đã có – tải ảnh mới để thay' : 'chưa có'})</span></label>
-      <label class="btn ghost block">🖼️ Chọn ảnh đáp án<input id="edmau" type="file" accept="${FILE_ACCEPT}" hidden></label><div id="edmauv"></div>`}
     <p class="hint">Bỏ một lớp: HS lớp đó không thấy bài nữa, kết quả đã nộp vẫn giữ. Bỏ trống ô thời gian = không đặt giờ.</p>
     <div id="edmsg"></div><div class="row"><button class="btn ghost" data-x>Huỷ</button><span class="spacer"></span><button class="btn" id="edok">💾 Lưu thay đổi</button></div></div>`;
   const close = () => { ov.remove(); document.removeEventListener('keydown', k); }; const k = e => { if (e.key === 'Escape') { e.preventDefault(); close(); } };
@@ -3485,7 +3483,7 @@ route(/^\/gv\/bai\/(\w+)$/, async (params, maBai) => {
           const rows = (VE_PP[e.loai] || []).map(([pp, name]) => `<div class="dav-pp"><b>${esc(name)}</b><div class="dav-slots">${(e.loai === 'hinhchieu' ? ['bl', 'br'] : ['x']).map(h =>
             slotHtml(q, pp + '~' + h, h === 'x' ? 'Đáp án' : `${{ bl: '➜', br: '⬅' }[h]} ${HG_TXT[h]}`, sv(pp, h))).join('')}</div></div>`).join('');
           const old = l.filter(y => !y.pp);
-          return `<div class="dav-q"><b>Câu ${n}</b>${l.length || Object.keys(e.pend).length ? '' : '<div class="err" style="margin:4px 0">⚠️ Câu này <b>chưa có đáp án mẫu</b>: AI phải tự suy ra hình đúng nên dễ chấm sai.</div>'}
+          return `<div class="dav-q"><b>Câu ${n}</b>${l.length || Object.keys(e.pend).length || /Ảnh đáp án/.test(String(q.a || q.da || '')) ? '' : '<div class="err" style="margin:4px 0">⚠️ Câu này <b>chưa có đáp án mẫu</b>: AI phải tự suy ra hình đúng nên dễ chấm sai.</div>'}
             <div style="margin:6px 0"><label>① Loại bài vẽ</label><select data-dvl="${esc(q.id)}">${Object.entries(DAV_LOAI).map(([k, v]) => `<option value="${k}" ${k === e.loai ? 'selected' : ''}>${v}</option>`).join('')}</select></div>
             <label>② Ảnh đáp án cho từng phương pháp <span class="hint">(HS không thấy · HS chọn phương pháp nào, AI chấm theo đáp án phương pháp đó · phương pháp nào HS không dùng thì để trống)</span></label>
             ${rows}${old.length ? `<div class="dav-pp"><b>Đáp án đã lưu trước đây <span class="hint">(chưa gắn phương pháp – AI dùng khi không có đáp án đúng phương pháp)</span></b><div class="dav-slots">${old.map((y, i) => slotHtml(q, 'old' + i, y.huong && HG_TXT[y.huong] ? HG_TXT[y.huong] : 'Đáp án', y)).join('')}</div></div>` : ''}
@@ -4876,14 +4874,12 @@ route(/^\/gv\/baive\/moi$/, async params => {
       <input id="t" type="text" maxlength="120" value="${esc(keep.t || '')}" placeholder="Tên bài (không bắt buộc) – vd: Vẽ 3 hình chiếu của gối đỡ">
       <div class="bv-pick"><label class="btn ghost sm">📷 Chụp ảnh đề<input id="decam" type="file" accept="image/*" capture="environment" hidden></label><span class="hint">hoặc tải tệp / dán ảnh vào ô dưới</span></div>
       ${imgDrop('dropde', 'Hình vẽ đề bài', 'Bấm để tải tệp ảnh · kéo thả · Ctrl+V', anhDe)}
-      <div class="bv-sh"><span class="lt-n">↳</span><b>Đáp án</b><span class="hint">HS không thấy · AI tự đọc đáp án để đối chiếu chấm</span></div>
-      ${imgDrop('dropmau', 'Hình vẽ đáp án', 'Bấm để tải tệp ảnh · kéo thả · Ctrl+V', anh)}
-      ${hasPP() ? cauHtml() : ''}
-      <div class="bv-sh"><span class="lt-n">3</span><b>Giao cho lớp</b><span class="hint">HS chụp / tải bài làm lên · AI đối chiếu đáp án để chấm · mỗi em nộp tối đa 2 lần · thang 10</span></div>
+            ${hasPP() ? cauHtml() : ''}
+      <div class="bv-sh"><span class="lt-n">3</span><b>Giao cho lớp</b><span class="hint">HS chụp / tải bài làm lên · AI chấm theo đề · mỗi em nộp tối đa 2 lần · thang 10</span></div>
       ${cls.length ? `<div class="checks">${cls.map(c => `<label class="chk"><input type="checkbox" name="cl" value="${c.MaLop}" ${(keep.cl || []).includes(c.MaLop) ? 'checked' : ''}>${esc(c.TenLop)}</label>`).join('')}</div>`
         : `<div class="hint">${isAdmin && !sc.list.length ? 'Chọn trường ở phía trên để hiện các lớp.' : 'Trường chưa có lớp khối 10.'}</div>`}
       <details class="bv-more"${keep.more || loai === 'thietke' ? ' open' : ''}><summary>Tùy chọn thêm: ghi chú cho AI, bảng chấm điểm, hạn nộp</summary>
-        <label for="db">Ghi chú yêu cầu cho AI <span class="hint">(không bắt buộc – HS không thấy)</span></label><textarea id="db" placeholder="Để trống: AI tự đọc đáp án và đối chiếu.">${esc(keep.db || '')}</textarea>
+        <label for="db">Ghi chú yêu cầu cho AI <span class="hint">(không bắt buộc – HS không thấy)</span></label><textarea id="db" placeholder="Để trống: AI chấm theo đề và quy ước vẽ kĩ thuật.">${esc(keep.db || '')}</textarea>
         <label for="tc">Bảng chấm điểm (mỗi dòng: tiêu chí – số điểm; tự điền theo loại bài)</label><textarea id="tc" style="min-height:120px">${esc(tcVal)}</textarea>${hasPP() ? `<div class="hint">${keep.tcEdited ? 'Đang dùng bảng chấm thầy/cô tự sửa · <a href="#" id="tcauto">Tạo lại theo các câu</a>' : 'Tự tạo theo từng câu và mức điểm'}</div>` : ''}
         <label for="dl">Hạn nộp</label><input id="dl" type="datetime-local" value="${keep.dl || ''}"></details>
       <div id="msg"></div><button class="btn block" id="go" style="margin-top:12px">Giao bài vẽ</button></form>`);
@@ -4907,7 +4903,6 @@ route(/^\/gv\/baive\/moi$/, async params => {
       const classes = $$('input[name=cl]:checked').map(i => i.value);
       if (loai === 'thietke' && !$('#db').value.trim()) { errBox($('#msg'), 'Hãy ghi nội dung bài toán thiết kế'); return; }
       if (loai !== 'thietke' && !anhDe) { errBox($('#msg'), 'Hãy tải hình vẽ đề bài'); return; }
-      if (loai !== 'thietke' && !anh) { errBox($('#msg'), 'Hãy tải hình vẽ đáp án để AI đối chiếu chấm'); return; }
       if (!classes.length) { errBox($('#msg'), 'Hãy chọn ít nhất một lớp khối 10'); return; }
       save();
       if (hasPP() && sumD() !== 10) { errBox($('#msg'), 'Tổng điểm các câu phải đúng 10 điểm (đang là ' + fmt(sumD()) + ')'); return; }
@@ -4950,7 +4945,7 @@ route(/^\/gv\/baive\/(V\w+)$/, async (params, maBV) => {
   const sortItems = () => d.items.sort((a, b) => String(a.TenLop).localeCompare(String(b.TenLop), 'vi', { numeric: true }) || viNameCmp(a.HoTen, b.HoTen) || String(b.ThoiDiem).localeCompare(String(a.ThoiDiem)));
   sortItems();
   const t = d.task, max = t.DiemToiDa;
-  let open = null, marks = [], pn = !t.CoAnhMau && t.Loai !== 'thietke' ? 'mau' : d.items.length ? '' : 'up', up = { img: null, hs: '', ten: '' }, roster = null, mauSrc = null, mauNew = null, pumping = false;
+  let open = null, marks = [], pn = d.items.length ? '' : 'up', up = { img: null, hs: '', ten: '' }, roster = null, mauSrc = null, mauNew = null, pumping = false;
   const hereGV = () => location.hash === '#/gv/baive/' + maBV;
   const pumpGV = async () => {
     if (pumping) return; pumping = true;
@@ -4990,7 +4985,7 @@ route(/^\/gv\/baive\/(V\w+)$/, async (params, maBV) => {
     const stats = drwStats(d.items);
     const tab = (k, lb) => `<button class="btn ${pn === k ? '' : 'ghost'} sm" data-pn="${k}">${lb}</button>`;
     setView(`<div class="dv-hd"><a href="#/gv/baive">← Bài vẽ</a><h1>${esc(t.TieuDe)}</h1><span class="hint">${esc(t.LoaiTen)} · lớp ${esc(t.DanhSachLop.join(', '))} · ${d.items.length} bài · ${pending} chờ xác nhận${d.items.some(aiQ) ? ` · <b id="aiqn" class="aiq-n">${d.items.filter(aiQ).length} bài chờ AI chấm</b>` : ''}</span></div>
-      <div class="card dv-bar"><div class="row">${tab('up', '📷 Gửi bài làm của HS')}${tab('kq', '🏆 Điểm cao nhất')}${tab('de', '📄 Đề & bảng chấm')}${tab('mau', t.CoAnhMau ? '🖼 Đáp án' : '🖼 Đáp án ⚠️ chưa có')}${t.CoAnhMau && d.items.length ? '<button class="btn ghost sm" id="regall">🔄 AI chấm lại tất cả theo đáp án</button>' : ''}<span class="grow"></span><button class="btn ghost sm" id="ex">⬇ Xuất điểm</button>${t.cuaToi !== false || session.role === 'admin' ? '<button class="btn ghost sm" id="edit">✏️ Sửa bài</button>' : ''}<button class="btn danger sm" id="del">Xóa bài</button></div>
+      <div class="card dv-bar"><div class="row">${tab('up', '📷 Gửi bài làm của HS')}${tab('kq', '🏆 Điểm cao nhất')}${tab('de', '📄 Đề & bảng chấm')}${t.CoAnhMau && d.items.length ? '<button class="btn ghost sm" id="regall">🔄 AI chấm lại tất cả</button>' : ''}<span class="grow"></span><button class="btn ghost sm" id="ex">⬇ Xuất điểm</button>${t.cuaToi !== false || session.role === 'admin' ? '<button class="btn ghost sm" id="edit">✏️ Sửa bài</button>' : ''}<button class="btn danger sm" id="del">Xóa bài</button></div>
         ${pn === 'up' ? upPanel() : ''}
         ${pn === 'kq' ? `<div class="dv-kq"><table class="tbl"><thead><tr><th>STT</th><th>Họ và tên</th><th>Lớp</th><th>Số lần nộp</th><th>Điểm từng lần</th><th>Điểm cao nhất</th></tr></thead><tbody>${stats.map((h, i) => `<tr><td>${i + 1}</td><td>${esc(h.HoTen)}</td><td>${esc(h.TenLop || '')}</td><td>${h.lan.length}</td><td>${h.lan.map(s => { const v = drwScore(s); return `<span class="kq-l${s._best ? ' best' : ''}" title="${dt(s.ThoiDiem)}">L${s._lan}: ${v == null ? (aiQ(s) ? '⏳' : '–') : fmt(v)}</span>`; }).join(' ')}</td><td><b>${h.diem == null ? '–' : fmt(h.diem) + '/' + max}</b></td></tr>`).join('') || '<tr><td colspan="6" class="hint">Chưa có bài nộp</td></tr>'}</tbody></table><div class="hint" style="margin-top:6px">Điểm cao nhất lấy điểm thầy/cô đã xác nhận; lần nào chưa xác nhận thì lấy điểm AI chấm.</div></div>` : ''}
         ${pn === 'de' ? `<div class="dv-de"><div style="white-space:pre-wrap">${esc(t.DeBai)}</div><b>Tiêu chí</b><div style="white-space:pre-wrap" class="hint">${esc(t.TieuChi)}</div></div>` : ''}
