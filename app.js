@@ -5812,7 +5812,7 @@ route(/^\/gv\/dethi\/(D\w+)$/, async (params, maDT) => {
       $$('[data-setm]').forEach(el => el.onclick = () => fixAns(el.dataset.setm, LETTERS[+el.dataset.oi]));
       $$('[data-sett]').forEach(el => el.onclick = () => { const id = el.dataset.sett, a = normAns(bank.byId[id]).split(''); a[+el.dataset.k] = a[+el.dataset.k] === 'Đ' ? 'S' : 'Đ'; fixAns(id, a.join('')); });
       if ($('#ok')) $('#ok').onclick = () => busy($('#ok'), async () => { try { try { await api('approve_exam', { maDT }); } catch (e) { if (!/không hợp lệ/.test(e.message)) throw e; } d.TrangThai = 'mo'; store.set('exam_' + maDT, d); toast('Đã duyệt đề'); draw(); scrollTo(0, 0); } catch (e) { errBox($('#msg'), e); } });
-      $('#regen').onclick = () => busy($('#regen'), async () => {
+      if ($('#regen')) $('#regen').onclick = () => busy($('#regen'), async () => {
         const p = store.get('exgen_' + maDT, null);
         if (!p) { toast('Hãy bấm “Sinh đề” lại từ ma trận'); location.hash = '#/gv/matran'; return; }
         if (!confirm('Bỏ bộ đề này và sinh bộ đề mới?')) return;
