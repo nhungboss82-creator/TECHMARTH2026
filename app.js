@@ -108,9 +108,10 @@ async function api1(action, data = {}) {
 /* ================= Ngân hàng câu hỏi ================= */
 const bank = { v: null, q: [], byId: {} };
 function setBank(b) {
-  bank.v = b.v; bank.q = b.q || []; bank.byId = {};
-  bank.q.forEach(q => { bank.byId[q.id] = q; });
-  try { Object.values(store.get('qx', {})).forEach(q => { if (q && q.id && !bank.byId[q.id]) { bank.q.push(q); bank.byId[q.id] = q; } }); } catch (e) {}
+  bank.v = b.v; bank.byId = {};
+  (b.q || []).forEach(q => { bank.byId[q.id] = q; });
+  bank.q = (b.q || []).filter(q => !qHidden(q));   /* 05/12/2026: câu sửa riêng cho một đề kiểm tra – không hiện trong ngân hàng */
+  try { Object.values(store.get('qx', {})).forEach(q => { if (q && q.id && !bank.byId[q.id]) { bank.byId[q.id] = q; if (!qHidden(q)) bank.q.push(q); } }); } catch (e) {}
 }
 async function loadBank() {
   const local = store.get('bank', null);
@@ -123,7 +124,7 @@ async function loadBank() {
 }
 /* 28/11/2026: lấy riêng các câu còn thiếu (câu GV tự soạn, câu mới thêm) thay vì tải lại cả ngân hàng ~2,7 MB – điện thoại mạng yếu vẫn mở được bài */
 function addQs(list) {
-  (list || []).forEach(q => { if (!q || !q.id) return; if (bank.byId[q.id]) Object.assign(bank.byId[q.id], q); else { bank.q.push(q); bank.byId[q.id] = q; } });
+  (list || []).forEach(q => { if (!q || !q.id) return; if (bank.byId[q.id]) Object.assign(bank.byId[q.id], q); else { if (!qHidden(q)) bank.q.push(q); bank.byId[q.id] = q; } });
 }
 async function fillQs(ids, pre) {
   if (pre && !bank.q.length) return false;   // tải sẵn: chờ ngân hàng nạp xong mới xét câu thiếu
@@ -5599,6 +5600,50 @@ function examFileModal(d, qr, kind) {
   };
   draw(); document.body.appendChild(ov);
 }
+/* 05/12/2026: GV SỬA CÂU RIÊNG CHO ĐỀ KIỂM TRA ĐỊNH KỲ – đổi số liệu, nội dung, phương án, đáp án; câu gốc trong ngân hàng giữ nguyên */
+function qHidden(q) { return !!q && (!!q.bt || /^BT_/.test(String(q.id || ''))); }
+function examEditModal(d, id, onSaved) {
+  const q = bank.byId[id]; if (!q) return;
+  const ty = q.t, A = normAns(q), eStr = Array.isArray(q.e) ? q.e.join(' || ') : String(q.e || '');
+  let mAns = ty === 'M' ? A : '', tAns = ty === 'T' ? A.split('') : [];
+  const ce = (k, html, ph) => `<div class="ex-ce" contenteditable="true" data-ce="${k}" data-ph="${esc(ph || '')}" style="border:1px solid var(--line,#ccd);border-radius:10px;padding:8px 10px;min-height:38px;background:#fff;margin:2px 0 6px;overflow:auto;max-height:260px">${html || ''}</div>`;
+  const ov = document.createElement('div'); ov.className = 'modal-ov';
+  ov.innerHTML = `<div class="modal-box ed-box" style="max-width:760px"><div class="row" style="align-items:center"><h2 class="grow" style="margin:0">✏️ Sửa câu cho đề này</h2><button class="btn ghost sm" data-x>✕</button></div>
+    <div class="hint" style="margin:4px 0 8px">Chỉ thay đổi trong đề <b>${esc(d.TieuDe || '')}</b> · câu gốc trong ngân hàng <b>giữ nguyên</b>. Giữ đúng bài học, mức độ (${esc(q.md || '')}) và yêu cầu cần đạt theo ma trận.</div>
+    <label>Nội dung câu hỏi <span class="hint">(sửa trực tiếp – đổi số liệu, câu chữ; hình giữ nguyên)</span></label>${ce('s', q.s)}
+    ${ty === 'M' ? `<label>Các phương án <span class="hint">(bấm chữ cái để chọn đáp án đúng)</span></label>${[0, 1, 2, 3].map(i => `<div class="row ex-op" style="gap:6px;align-items:flex-start;margin:4px 0"><button type="button" class="btn sm ${LETTERS[i] === mAns ? '' : 'ghost'}" data-m="${LETTERS[i]}" style="min-width:42px">${LETTERS[i]}</button><div class="grow">${ce('o' + i, q.o[i])}</div></div>`).join('')}
+      <label>Giải thích <span class="hint">(không bắt buộc)</span></label>${ce('e', eStr)}` : ''}
+    ${ty === 'T' ? `<label>Các ý a, b, c, d <span class="hint">(bấm Đúng/Sai để đổi đáp án từng ý)</span></label>${[0, 1, 2, 3].map(i => `<div class="row" style="gap:6px;align-items:flex-start;margin:4px 0"><b style="min-width:22px;padding-top:8px">${'abcd'[i]})</b><div class="grow">${ce('o' + i, q.o[i])}</div><button type="button" class="btn sm ${tAns[i] === 'Đ' ? '' : 'ghost'}" data-t="${i}" style="min-width:64px">${tAns[i] === 'Đ' ? 'Đúng' : 'Sai'}</button></div>`).join('')}
+      <label>Giải thích từng ý <span class="hint">(cách nhau bởi ||, không bắt buộc)</span></label>${ce('e', esc(eStr))}` : ''}
+    ${ty === 'L' ? `<label>Đáp án mẫu <span class="hint">(AI chấm theo đáp án này)</span></label>${ce('a', q.a)}
+      <label>Thang điểm / hướng dẫn chấm <span class="hint">(không bắt buộc – vd: Ý 1: 0,5đ; Ý 2: 1đ)</span></label>${ce('e', eStr)}` : ''}
+    <div id="exmsg"></div><div class="row" style="margin-top:10px;gap:8px"><span class="grow"></span><button class="btn ghost" data-x>Hủy</button><button class="btn" id="exok">💾 Lưu cho đề này</button></div></div>`;
+  document.body.appendChild(ov);
+  const close = () => ov.remove();
+  ov.onclick = e => { if (e.target === ov || e.target.closest('[data-x]')) close(); };
+  const val = k => { const el = ov.querySelector(`[data-ce="${k}"]`); return el ? el.innerHTML.replace(/<div><br><\/div>/g, '').trim() : ''; };
+  const txt = k => { const el = ov.querySelector(`[data-ce="${k}"]`); return el ? el.innerText.trim() : ''; };
+  ov.querySelectorAll('[data-m]').forEach(b => b.onclick = () => { mAns = b.dataset.m; ov.querySelectorAll('[data-m]').forEach(x => x.classList.toggle('ghost', x.dataset.m !== mAns)); });
+  ov.querySelectorAll('[data-t]').forEach(b => b.onclick = () => { const i = +b.dataset.t; tAns[i] = tAns[i] === 'Đ' ? 'S' : 'Đ'; b.textContent = tAns[i] === 'Đ' ? 'Đúng' : 'Sai'; b.classList.toggle('ghost', tAns[i] !== 'Đ'); });
+  ov.querySelector('#exok').onclick = e => busy(e.currentTarget, async () => {
+    const nq = { s: val('s'), e: ty === 'T' ? txt('e') : val('e') };
+    if (ty === 'M') { nq.o = [0, 1, 2, 3].map(i => val('o' + i)); nq.a = mAns; }
+    else if (ty === 'T') { nq.o = [0, 1, 2, 3].map(i => val('o' + i)); nq.a = tAns.join(''); }
+    else nq.a = val('a');
+    try { const r = await api('exam_variant', { maDT: d.MaDT, id, q: nq }); close(); onSaved && onSaved(r); }
+    catch (err) { errBox(ov.querySelector('#exmsg'), /không hợp lệ/.test(err.message) ? 'Máy chủ chưa cập nhật chức năng sửa câu riêng cho đề' : err); }
+  });
+}
+/* các mã đề còn lại = mã đề đầu đảo thứ tự câu (trong từng phần) và đảo phương án */
+function examRemix(d) {
+  const v0 = d.versions[0], { mc, tf, tl } = examParts(d, v0);
+  const sh = l => { const a = l.slice(); for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
+  d.versions.forEach((v, k) => {
+    if (!k) return;
+    v.ids = sh(mc).concat(sh(tf), sh(tl)); v.perm = {};
+    v.ids.forEach(id => { const q = bank.byId[id]; if (q && q.t === 'M') v.perm[id] = q.nd ? [0, 1, 2, 3] : sh([0, 1, 2, 3]); });
+  });
+}
 /* phương án / câu thay thế cùng bài, cùng mức độ */
 function examSwap(d, id) {
   const q = bank.byId[id]; if (!q) return null;
@@ -5623,8 +5668,8 @@ route(/^\/gv\/dethi\/(D\w+)$/, async (params, maDT) => {
   const qView = (v, id, n, pend) => {
     const q = bank.byId[id]; if (!q) return '';
     const ed = editing === id;
-    const sw = pend ? `<span class="dt-act"><button class="btn ghost sm${ed ? ' on' : ''}" data-fx="${id}" title="Sửa đáp án đúng của câu này">✏️ ${ed ? 'Xong' : 'Đổi đáp án'}</button><button class="btn ghost sm" data-sw="${id}" title="Thay bằng câu khác cùng bài, cùng mức độ">🔁 Đổi câu</button></span>` : '';
-    const tag = `<span class="dt-tag">${esc(q.bai || q.cd || '')}${q.md ? ' · ' + esc(q.md) : ''}</span>`;
+    const sw = pend ? `<span class="dt-act"><button class="btn ghost sm" data-ex="${id}" title="Sửa nội dung, phương án, đáp án – chỉ cho đề này, ngân hàng giữ nguyên">✏️ Sửa câu</button><button class="btn ghost sm" data-sw="${id}" title="Thay bằng câu khác cùng bài, cùng mức độ">🔁 Đổi câu</button></span>` : '';
+    const tag = `<span class="dt-tag">${esc(q.bai || q.cd || '')}${q.md ? ' · ' + esc(q.md) : ''}</span>${qHidden(q) ? '<span class="pill warn" style="margin-left:4px">✏️ Đã sửa riêng cho đề</span>' : ''}`;
     if (q.t === 'L') return `<div class="dt-q"><div class="dt-qh"><b>Câu ${n}.</b>${tag}${sw}</div>${sanitize(q.s)}<div class="dt-ans"><b>Đáp án mẫu:</b> ${sanitize(q.a || '')}</div></div>`;
     if (q.t === 'M') { const p = v.perm[id] || [0, 1, 2, 3], k = printedKey(q, v);
       return `<div class="dt-q"><div class="dt-qh"><b>Câu ${n}.</b>${tag}${sw}</div>${sanitize(q.s)}<div class="dt-ops${ed ? ' ed' : ''}">${p.map((oi, j) => `<div class="${LETTERS[j] === k ? 'ok' : ''}" ${ed ? `data-setm="${id}" data-oi="${oi}"` : ''}><b>${LETTERS[j]}.</b> ${sanitize(q.o[oi])}</div>`).join('')}</div>${ed ? '<div class="hint">Bấm vào phương án đúng.</div>' : ''}${q.e ? `<div class="dt-ex">💡 ${sanitize(String(q.e))}</div>` : ''}</div>`; }
@@ -5637,13 +5682,13 @@ route(/^\/gv\/dethi\/(D\w+)$/, async (params, maDT) => {
       <div class="row" style="align-items:center"><h1 class="grow" style="margin:6px 0">${esc(d.TieuDe)}</h1>${pend ? '<span class="pill warn">⏳ Chờ duyệt</span>' : '<span class="pill ok">✅ Đã duyệt</span>'}</div>
       <p class="sub">Lớp ${esc(d.Khoi)} · ${d.ThoiGian} phút · ${codes.length} mã đề: ${codes.join(', ')} · ${v.ids.length} câu/đề</p>
       ${d.thieu && d.thieu.length ? `<div class="err">Ngân hàng chưa đủ câu: ${esc(d.thieu.join('; '))}</div>` : ''}
-      ${pend ? `<div class="card dt-rv"><div class="grow"><b>Kiểm tra đề trước khi dùng</b><div class="hint">Xem lần lượt từng mã đề: đáp án đúng tô xanh. Câu chưa ưng thì bấm 🔁 Đổi câu.</div></div>
-          <button class="btn ghost" id="regen">🔄 Sinh bộ đề khác</button><button class="btn accent" id="ok">✅ Duyệt đề</button></div>`
+      ${pend ? `<div class="card dt-rv"><div class="grow"><b>Kiểm tra & chỉnh sửa đề trước khi dùng</b><div class="hint">① Xem mã đề ${codes[0]}: đáp án đúng tô xanh · bấm <b>✏️ Sửa câu</b> để đổi số liệu, nội dung, phương án, đáp án (chỉ cho đề này – ngân hàng giữ nguyên) hoặc <b>🔁 Đổi câu</b>.<br>② Sửa xong, bấm <b>🔀 Tạo các mã đề</b> để các mã đề còn lại lấy đúng các câu đã sửa (đảo thứ tự câu, đảo phương án).<br>③ Bấm <b>✅ Duyệt đề</b> để tải file đề, đáp án, Excel đáp án và mã QR.</div></div>
+          <button class="btn ghost" id="regen">🔄 Sinh bộ đề khác</button>${codes.length > 1 ? `<button class="btn ghost" id="mk">🔀 Tạo ${codes.length - 1} mã đề còn lại từ mã đề ${codes[0]}</button>` : ''}<button class="btn accent" id="ok">✅ Duyệt đề</button></div>`
         : `<div class="card dt-file"><div class="dt-fi">📄</div><div class="grow"><h3>File đề</h3><div class="hint">${codes.length} mã đề trong 1 file: ${codes.join(', ')}</div></div>
             <button class="btn" id="dl">⬇ Tải file đề</button><button class="btn ghost" id="pa">🖨️ In đề</button></div>
           <div class="card dt-ok"><div class="dt-qr">${qr}</div>
           <div class="grow"><h3 style="margin:0 0 8px">🔑 Đáp án & mã QR chấm bài</h3><div class="dt-codes">${codes.map(c => `<span>${c}</span>`).join('')}</div><div class="hint" style="margin-top:6px">Một mã QR dùng chung cho cả ${codes.length} mã đề</div>
-          <div class="row" style="gap:8px;flex-wrap:wrap;margin-top:10px"><button class="btn accent" id="dlk">⬇ Tải file đáp án</button><button class="btn ghost" id="pk">🖨️ In đáp án</button><button class="btn ghost" id="ex">⬇ Excel</button><button class="btn ghost" id="cp">🔗 Link chấm</button></div></div></div>`}
+          <div class="row" style="gap:8px;flex-wrap:wrap;margin-top:10px"><button class="btn accent" id="dlk">⬇ Tải file đáp án</button><button class="btn ghost" id="pk">🖨️ In đáp án</button><button class="btn ghost" id="ex">⬇ Excel đáp án (TNMaker)</button><button class="btn ghost" id="cp">🔗 Link chấm</button></div></div></div>`}
       <div class="tabs dt-tabs">${d.versions.map((x, i) => `<button data-tab="${i}" class="${i === tab ? 'on' : ''}">Mã đề ${x.ma}</button>`).join('')}</div>
       <div class="card" id="pv">${mc.length ? '<h3>Phần I</h3>' + mc.map((id, i) => qView(v, id, i + 1, pend)).join('') : ''}${tf.length ? '<h3>Phần II</h3>' + tf.map((id, i) => qView(v, id, i + 1, pend)).join('') : ''}${tl.length ? '<h3>Phần III</h3>' + tl.map((id, i) => qView(v, id, i + 1, pend)).join('') : ''}</div>
       <div id="msg"></div>`);
@@ -5657,11 +5702,20 @@ route(/^\/gv\/dethi\/(D\w+)$/, async (params, maDT) => {
         catch (e) { d.versions = JSON.parse(old); toast(/không hợp lệ/.test(e.message) ? 'Máy chủ chưa cập nhật chức năng đổi câu – hãy bấm “Sinh bộ đề khác”' : e.message); }
         saving = false; const y = scrollY; draw(); scrollTo(0, y);
       });
-      $$('[data-fx]').forEach(b => b.onclick = () => { editing = editing === b.dataset.fx ? '' : b.dataset.fx; const y = scrollY; draw(); scrollTo(0, y); });
+      /* 05/12/2026: sửa câu riêng cho đề (không đổi ngân hàng) */
+      const afterVar = r => { addQs([r.q]); bank.byId[r.id] = Object.assign(bank.byId[r.id] || {}, r.q);
+        if (Array.isArray(r.versions) && r.versions.length === d.versions.length) d.versions = r.versions.map((v, i) => Object.assign({}, d.versions[i], { ids: v.ids, perm: v.perm || {} }));
+        store.set('exam_' + maDT, d); toast('Đã lưu câu sửa cho đề này – câu gốc trong ngân hàng giữ nguyên'); const y = scrollY; draw(); scrollTo(0, y); };
+      $$('[data-ex]').forEach(b => b.onclick = () => examEditModal(d, b.dataset.ex, afterVar));
+      if ($('#mk')) $('#mk').onclick = () => busy($('#mk'), async () => {
+        if (!confirm(`Các mã đề ${codes.slice(1).join(', ')} sẽ được tạo lại từ mã đề ${codes[0]} (cùng các câu, kể cả câu đã sửa; đảo thứ tự câu và phương án). Tiếp tục?`)) return;
+        const old = JSON.stringify(d.versions); examRemix(d);
+        try { await api('save_exam_versions', { maDT, versions: d.versions }); store.set('exam_' + maDT, d); toast('Đã tạo các mã đề từ mã đề ' + codes[0]); tab = 0; draw(); }
+        catch (e) { d.versions = JSON.parse(old); toast(e.message); } });
       const fixAns = async (id, val) => {
-        if (saving) return; saving = true;
-        try { await api('fix_answer', { maCau: id, dapAn: val }); const q = bank.byId[id]; q.a = val; try { store.set('bank', { v: bank.v, q: bank.q }); } catch (e) {} toast('Đã đổi đáp án'); }
-        catch (e) { toast(/không hợp lệ/.test(e.message) ? 'Máy chủ chưa cập nhật chức năng đổi đáp án' : e.message); }
+        if (saving) return; saving = true; const q = bank.byId[id];
+        try { const r = await api('exam_variant', { maDT, id, q: { s: q.s, o: q.o, a: val, e: Array.isArray(q.e) ? q.e.join(' || ') : (q.e || '') } }); saving = false; afterVar(r); return; }
+        catch (e) { toast(/không hợp lệ/.test(e.message) ? 'Máy chủ chưa cập nhật chức năng sửa câu riêng cho đề' : e.message); }
         saving = false; const y = scrollY; draw(); scrollTo(0, y);
       };
       $$('[data-setm]').forEach(el => el.onclick = () => fixAns(el.dataset.setm, LETTERS[+el.dataset.oi]));

@@ -513,6 +513,43 @@ function cn2311Exam_() {
     withLock_(() => update_('DeThi', d._r, { NoiDung: JSON.stringify(clean) }));
     return { ok: true };
   };
+  /* 05/12/2026: GV SỬA CÂU RIÊNG CHO ĐỀ ĐANG DUYỆT (đổi số liệu, phương án, đáp án, nội dung tự luận) – KHÔNG sửa câu gốc trong ngân hàng.
+     Câu sửa lưu thành bản riêng (MaCau BT_…, PhanLoai "BT <mã đề thi> …"): ẩn khỏi ngân hàng, không bốc vào đề khác; in đề, đáp án, chấm đều theo bản sửa. */
+  API.exam_variant = req => withLock_(() => {
+    const t = auth_(req, 'gv'), g = teacher_(t), d = findDT_(t, req.maDT);
+    if (d.TrangThai !== 'cho') throw new Error('Đề đã duyệt, không sửa được – hãy sinh đề mới');
+    const id = String(req.id || '').trim(), src = rows_('NganHang').find(r => String(r.MaCau).trim() === id);
+    if (!src) throw new Error('Không tìm thấy câu ' + id);
+    const q = req.q || {}, ty = qType_(src), tf = ty === 'T';
+    if (!clean_(q.s, 20000)) throw new Error('Nội dung câu hỏi không được để trống');
+    const p = { NoiDungCau: safeHtml_(q.s), GiaiThich: safeHtml_(q.e || '') };
+    if (ty === 'L') { if (!clean_(q.a, 20000)) throw new Error('Hãy ghi đáp án mẫu để AI có căn cứ chấm'); p.DapAnDung = safeHtml_(q.a); }
+    else {
+      const o = (q.o || []).slice(0, 4).map(x => safeHtml_(x)); if (o.length !== 4 || o.some(x => !clean_(x, 5000))) throw new Error('Hãy ghi đủ 4 phương án');
+      const ans = normAns_(q.a, tf);
+      if (!tf && !/^[ABCD]$/.test(ans)) throw new Error('Đáp án phải là A, B, C hoặc D');
+      if (tf && !/^[ĐS]{4}$/.test(ans)) throw new Error('Đáp án Đúng/Sai phải đủ 4 ý');
+      Object.assign(p, { PhuongAn_A: o[0], PhuongAn_B: o[1], PhuongAn_C: o[2], PhuongAn_D: o[3], DapAnDung: tf ? ans.split('').join(',') : ans });
+    }
+    const tag = 'BT ' + d.MaDT;
+    let nid = id, ver = JSON.parse(d.NoiDung || '[]'), row = null;
+    if (String(src.PhanLoai || '').indexOf(tag) === 0) update_('NganHang', src._r, p);   // sửa tiếp bản riêng của chính đề này
+    else {
+      nid = 'BT_' + shortId_();
+      row = {}; Object.keys(src).forEach(k => { if (k !== '_r') row[k] = src[k]; });
+      Object.assign(row, p, { MaCau: nid, PhanLoai: tag + ' · sửa từ ' + id + ' · GV ' + g.HoTen, NguonDe: 'Bản sửa riêng cho đề ' + d.MaDT + ' (gốc ' + id + ')' });
+      ensureCols_('NganHang'); append_('NganHang', row);
+      ver.forEach(v => { const i = (v.ids || []).indexOf(id); if (i < 0) return; v.ids[i] = nid; if (v.perm && v.perm[id]) { v.perm[nid] = v.perm[id]; delete v.perm[id]; } });
+      update_('DeThi', d._r, { NoiDung: JSON.stringify(ver) });
+    }
+    bumpBank_();
+    const nr = row || Object.assign({}, src, p);
+    const cq = toClientQ_(nr); cq.bt = d.MaDT; if (String(nr.TruongRieng || '').trim()) cq.rieng = 1;
+    return { id: nid, q: cq, versions: ver };
+  });
+  /* bốc câu cho đề mới: bỏ các bản sửa riêng của đề khác */
+  const ge2 = API.generate_exam;
+  if (ge2) API.generate_exam = req => { const br = bankRows_; bankRows_ = () => br().filter(r => String(r.PhanLoai || '').indexOf('BT ') !== 0); try { return ge2(req); } finally { bankRows_ = br; } };
 }
 try { cn2311Exam_(); } catch (e) { console.error('CapNhat_23_11 Exam: ' + e); }
 
@@ -834,7 +871,7 @@ function cn2811QBank_() {
   if (API.getBank) API.getBank = req => {
     const s = scopeOf_(req);
     const q = [];
-    bankRows_().forEach(r => { if (!seen_(r, s)) return; const o = toClientQ_(r); if (String(r.TruongRieng || '').trim()) o.rieng = 1; q.push(o); });
+    bankRows_().forEach(r => { if (!seen_(r, s)) return; const o = toClientQ_(r); if (String(r.TruongRieng || '').trim()) o.rieng = 1; const pl = String(r.PhanLoai || ''); if (pl.indexOf('BT ') === 0) o.bt = pl.slice(3).split(' ')[0]; q.push(o); });
     return { v: verOf_(s), q: q };
   };
 
