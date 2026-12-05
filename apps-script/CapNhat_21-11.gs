@@ -1250,6 +1250,26 @@ function cn2811XemBai_() {
       return { add: add, upd: upd };
     });
   };
+  /* 05/12/2026: Admin xoá câu theo mã (thay bộ câu cũ của một bài). Không xoá câu đang nằm trong bài đã giao; ảnh Drive của câu đưa vào thùng rác. */
+  API.admin_delete_bank = req => {
+    auth_(req, 'admin');
+    const ids = (Array.isArray(req.ids) ? req.ids : []).map(x => String(x || '').trim()).filter(Boolean);
+    if (!ids.length) throw new Error('Chưa có mã câu');
+    const used = {}; rows_('BaiGiao').filter(b => b.TrangThai !== 'xoa').forEach(b => String(b.DanhSachCau || '').split(',').forEach(x => { used[x.trim()] = b.TieuDe; }));
+    return withLock_(() => {
+      const sh = sheet_('NganHang'), nc = sh.getLastColumn(), want = {}; ids.forEach(id => { want[id] = 1; });
+      const done = [], skip = [];
+      rows_('NganHang').forEach(r => {
+        const id = String(r.MaCau).trim(); if (!want[id]) return;
+        if (used[id]) { skip.push(id + ' (đang dùng trong "' + used[id] + '")'); return; }
+        sh.getRange(r._r, 1, 1, nc).clearContent();
+        if (String(r.HinhAnh || '').trim()) { try { DriveApp.getFileById(String(r.HinhAnh).trim()).setTrashed(true); } catch (e) {} }
+        done.push(id);
+      });
+      SpreadsheetApp.flush(); bumpBank_();
+      return { xoa: done.length, ds: done, boQua: skip, khongThay: ids.filter(id => done.indexOf(id) < 0 && !skip.some(x => x.indexOf(id + ' ') === 0)) };
+    });
+  };
 }
 try { cn2811XemBai_(); } catch (e) { console.error('CapNhat_28_11 XemBai: ' + e); }
 
