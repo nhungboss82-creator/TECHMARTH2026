@@ -1036,7 +1036,6 @@ route(/^\/onluyen$/, () => {
       ${row('#/thuchanh', '📊', 'green', 'Lượt thực hành của em', 'Số lần làm và điểm từng lần ở các bài thực hành')}
       ${window.STC_SGK ? row('#/sgk', '📘', '', 'Sách giáo khoa', 'Đọc lại lí thuyết từng bài') : ''}
       ${row('#/sotay', '📕', 'red', 'Sổ tay câu sai', 'Làm lại những câu em từng sai')}
-      ${gv ? row('#/gocchieu', '📐', 'amber', 'Góc chiếu 1 & 3 – luyện thêm', 'Nhận biết nhanh, xếp hình chiếu nhiều vật thể') : ''}
       ${row('#/trochoi', '🎮', 'amber', 'Trò chơi', 'Đoán từ, ô chữ, lật ô đoán tranh')}</div>` }
   ];
   let open = '';
@@ -6253,7 +6252,7 @@ function gcSchema(m) {
     <text x="8" y="146" font-size="10.5" fill="#555">Người quan sát</text><text x="${m === 1 ? 122 : 192}" y="132" font-size="10.5" fill="#555">Vật thể</text></svg>`;
 }
 
-route(/^\/gocchieu$/, () => {
+route(/^\/gocchieu-da-go$/, () => { // 06/12/2026: đã gỡ phần "Góc chiếu 1 & 3 – luyện thêm" theo yêu cầu GV
   let mode = 'hoc', m = 1, sh = SHAPES[0], viewer = null, qs = [], qi = 0, score = 0, picked = null, slots = {}, held = null, done = false;
   const pool = () => shuffle(GC_SHAPES.slice());
   let fig = '';   // hình mẫu của thầy cô đang mở trong Tìm hiểu
