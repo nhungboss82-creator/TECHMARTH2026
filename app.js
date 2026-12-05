@@ -1298,6 +1298,7 @@ route(/^\/gv\/thitn$/, async params => {
   setView('<div class="card empty">Đang tải kết quả…</div>');
   let res;
   try { res = await api('tn_results', Object.assign({ key, code }, session.role === 'admin' && truong != null ? { school: truong } : {})); } catch (e) { errBox(V, e); return; }
+  res = res && typeof res === 'object' && !Array.isArray(res) ? res : {}; res.rows = Array.isArray(res.rows) ? res.rows : [];
   const isAdm = session.role === 'admin', schoolNow = res.school || (isAdm ? '' : session.user.Truong || '');
   if (bank.q.length && res.rows.some(r => r.sai.some(id => !bank.byId[id]))) await fillQs([].concat(...res.rows.map(r => r.sai)));
   const exams = deList(), rows = res.rows, classes = res.classes || {};
@@ -3859,7 +3860,7 @@ route(/^\/admin$/, async () => {
         ${l.map(g => `<tr><td>${esc(g.HoTen)}${g.VaiTro === 'admin' ? ' <span class="pill">Admin</span>' : ''}</td><td>${esc(g.Email)}</td><td>${esc(g.Truong)}</td><td>${st[g.TrangThai] || esc(g.TrangThai)}</td>
           <td style="white-space:nowrap">${g.VaiTro === 'admin' ? '' : g.TrangThai === 'hoat_dong' ? `<button class="btn ghost sm" data-g="${g.MaGV}" data-s="khoa">Khóa</button>` : g.TrangThai === 'cho_duyet' ? `<button class="btn sm" data-g="${g.MaGV}" data-s="hoat_dong">✔ Duyệt</button> <button class="btn ghost sm" data-g="${g.MaGV}" data-s="tu_choi">✘ Từ chối</button>` : `<button class="btn sm" data-g="${g.MaGV}" data-s="hoat_dong">Mở lại</button>`}</td></tr>`).join('')}</tbody></table></div></div>`;
       $$('[data-g]').forEach(b => b.onclick = async () => { try { await api('approve_gv', { maGV: b.dataset.g, status: b.dataset.s, approve: b.dataset.s === 'hoat_dong' }); load(); } catch (e) { toast(e.message); } });
-      api('get_common').then(r => { $('#mcn').value = r.ma; $('#mcc').textContent = 'Mã hiện tại: ' + r.ma + ' · Đổi mã khi cần; tài khoản đã đăng ký không bị ảnh hưởng.'; }).catch(() => {});
+      api('get_common').then(r => { const ma = (r && r.ma) || ''; $('#mcn').value = ma; $('#mcc').textContent = 'Mã hiện tại: ' + (ma || '(chưa đặt)') + ' · Đổi mã khi cần; tài khoản đã đăng ký không bị ảnh hưởng.'; }).catch(() => {});
       $('#mcs').onclick = async () => { try { const r = await api('set_common', { ma: $('#mcn').value }); window._maChung = r.ma; $('#mcc').textContent = 'Mã hiện tại: ' + r.ma; toast('Đã lưu mã chung: ' + r.ma); } catch (e) { toast(e.message); } };
       $('#bb').onclick = async () => { try { await api('bump_bank'); await syncBank(true); toast('Đã cập nhật: ' + bank.q.length + ' câu'); load(); } catch (e) { toast(e.message); } };
     } catch (e) { errBox($('#a'), e); }
