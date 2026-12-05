@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Bài 13. Biểu diễn quy ước ren – Công nghệ 10</title>
+  <title>Mô Phỏng 3D: Biểu Diễn Quy Ước Ren - Công Nghệ 10</title>
   <script src="https://cdn.tailwindcss.com"></script>
   <link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700;800&family=JetBrains+Mono:wght@500;700&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
@@ -76,6 +76,67 @@
     input[type="range"] {
       accent-color: #0ea5e9;
     }
+
+    /* ================= GIAO DIỆN SÁNG ================= */
+    body { background-color: #eef4fb; color: #0f172a; }
+    header { box-shadow: 0 1px 8px rgba(15, 23, 42, 0.06); }
+    .glass-panel { background: rgba(255, 255, 255, 0.9); border: 1px solid rgba(14, 165, 233, 0.28); box-shadow: 0 2px 6px rgba(15, 23, 42, 0.08); }
+    .btn-option-active { background-color: rgba(14, 165, 233, 0.12) !important; border-color: #0ea5e9 !important; color: #0369a1 !important; }
+    ::-webkit-scrollbar-track { background: #eef4fb; }
+    ::-webkit-scrollbar-thumb { background: #cbd5e1; }
+
+    [class~="bg-slate-950"] { background-color: #f1f6fc !important; }
+    [class~="bg-slate-900"], [class~="bg-slate-900/95"] { background-color: #ffffff !important; }
+    [class~="bg-slate-900/60"], [class~="bg-slate-800"], [class~="bg-slate-800/40"],
+    [class~="bg-slate-800/50"], [class~="bg-slate-800/60"], [class~="bg-slate-800/80"] { background-color: #f8fafc !important; }
+    [class~="bg-slate-700"] { background-color: #e2e8f0 !important; }
+    [class~="hover:bg-slate-800"]:hover, [class~="hover:bg-slate-700"]:hover, [class~="hover:bg-slate-600"]:hover { background-color: #e0f2fe !important; }
+
+    [class~="border-slate-700"], [class~="border-slate-700/80"] { border-color: #cbd5e1 !important; }
+    [class~="border-slate-800"] { border-color: #e2e8f0 !important; }
+
+    .text-white:not([class*="bg-emerald-6"]):not([class*="bg-sky-6"]):not(.fa-gear) { color: #0f172a !important; }
+    [class~="hover:text-white"]:hover { color: #0369a1 !important; }
+    [class~="text-slate-200"] { color: #334155 !important; }
+    [class~="text-slate-300"] { color: #475569 !important; }
+    [class~="text-slate-400"] { color: #64748b !important; }
+    [class~="text-sky-300"], [class~="text-sky-400"] { color: #0369a1 !important; }
+    [class~="text-amber-300"], [class~="text-amber-400"] { color: #b45309 !important; }
+    [class~="text-emerald-400"] { color: #047857 !important; }
+    [class~="text-rose-400"] { color: #be123c !important; }
+
+    /* Các thẻ trên Trang 3 có bóng nhẹ cho nổi trên nền sáng */
+    #workspace-page-3 .rounded-xl.shadow-md { box-shadow: 0 4px 14px rgba(15, 23, 42, 0.07); }
+
+    /* Thanh hiển thị quy ước trên bản vẽ: giữ nền xanh đậm cho nổi bật */
+    #conv-hover-banner { background-color: #0c4a6e !important; color: #ffffff !important; }
+    #conv-hover-banner .text-amber-300 { color: #fde68a !important; }
+    #conv-hover-banner .text-slate-300 { color: #e0f2fe !important; }
+
+    /* ===== Thanh điều hướng 4 trang ===== */
+    #main-nav { background-color: #e8f1fb !important; border-color: #d4e3f3 !important; scrollbar-width: none; }
+    #main-nav::-webkit-scrollbar { display: none; }
+    #main-nav > button > span:first-child { background-color: #ffffff !important; color: #0369a1 !important; font-weight: 700; box-shadow: 0 0 0 1px #bae6fd; }
+    #main-nav > button:not(.tab-active) { color: #475569 !important; }
+    #main-nav > button:not(.tab-active):hover { background-color: #ffffff; color: #0369a1 !important; }
+    #main-nav > button.tab-active { color: #ffffff !important; }
+    #main-nav > button.tab-active > span:first-child { box-shadow: none; }
+    @media (max-width: 1023px) {
+      #main-nav { width: 100%; }
+      #main-nav > button { flex: 1 1 0; justify-content: center; white-space: normal; line-height: 1.25; text-align: left; }
+    }
+
+    /* ===== Thanh trượt sáng màu ===== */
+    input[type="range"] { -webkit-appearance: none; appearance: none; height: 6px; border-radius: 999px; background: #dbe7f3; outline: none; }
+    input[type="range"]::-webkit-slider-thumb { -webkit-appearance: none; width: 16px; height: 16px; border-radius: 50%; background: #0ea5e9; border: 2px solid #fff; box-shadow: 0 1px 4px rgba(2,132,199,.5); cursor: pointer; }
+    input[type="range"]::-moz-range-thumb { width: 14px; height: 14px; border-radius: 50%; background: #0ea5e9; border: 2px solid #fff; cursor: pointer; }
+    input[type="range"]::-moz-range-track { height: 6px; border-radius: 999px; background: #dbe7f3; }
+
+    /* Trang 3: nút & ô chọn trong khung tím */
+    #workspace-page-3 .lg\:col-span-5 button:not(.btn-option-active),
+    #workspace-page-3 .lg\:col-span-5 select { background-color: #ffffff !important; border-color: #ddd6fe !important; }
+    #workspace-page-3 .lg\:col-span-5 .btn-option-active { background-color: #7c3aed !important; border-color: #7c3aed !important; color: #ffffff !important; }
+    #workspace-page-3 #disp-breakdown > div { background-color: #ffffff !important; box-shadow: 0 1px 4px rgba(30,64,175,.08); }
   </style>
 </head>
 <body class="h-screen w-screen flex flex-col">
@@ -93,22 +154,22 @@
     </div>
 
     <!-- ĐIỀU HƯỚNG 4 TRANG HỌC TẬP -->
-    <nav class="flex items-center gap-1.5 bg-slate-950 p-1.5 rounded-xl border border-slate-800 overflow-x-auto max-w-full">
+    <nav id="main-nav" class="flex items-center gap-1.5 bg-slate-950 p-1.5 rounded-xl border border-slate-800 overflow-x-auto max-w-full">
       <button onclick="switchPage(1)" id="nav-btn-1" class="tab-active px-3 lg:px-3.5 py-1.5 rounded-lg text-xs font-semibold transition-all flex items-center gap-1.5 border border-transparent whitespace-nowrap">
         <span class="w-5 h-5 rounded-full bg-white/20 flex items-center justify-center text-[11px]">1</span>
-        <span>Hình dạng &amp; cấu tạo 3D</span>
+        <span>Hình Dạng & Cấu Tạo 3D</span>
       </button>
       <button onclick="switchPage(2)" id="nav-btn-2" class="px-3 lg:px-3.5 py-1.5 rounded-lg text-xs font-semibold text-slate-400 hover:text-white transition-all flex items-center gap-1.5 border border-transparent whitespace-nowrap">
         <span class="w-5 h-5 rounded-full bg-slate-800 flex items-center justify-center text-[11px]">2</span>
-        <span>Biểu diễn quy ước</span>
+        <span>Biểu Diễn Quy Ước</span>
       </button>
       <button onclick="switchPage(3)" id="nav-btn-3" class="px-3 lg:px-3.5 py-1.5 rounded-lg text-xs font-semibold text-slate-400 hover:text-white transition-all flex items-center gap-1.5 border border-transparent whitespace-nowrap">
         <span class="w-5 h-5 rounded-full bg-slate-800 flex items-center justify-center text-[11px]">3</span>
-        <span>Kí hiệu ren</span>
+        <span>Kí Hiệu Ren</span>
       </button>
       <button onclick="switchPage(4)" id="nav-btn-4" class="px-3 lg:px-3.5 py-1.5 rounded-lg text-xs font-semibold text-slate-400 hover:text-white transition-all flex items-center gap-1.5 border border-transparent whitespace-nowrap">
         <span class="w-5 h-5 rounded-full bg-slate-800 flex items-center justify-center text-[11px]">4</span>
-        <span>Mối ghép ren</span>
+        <span>Mối Ghép Ren</span>
       </button>
     </nav>
   </header>
@@ -117,7 +178,7 @@
   <main class="flex-1 relative flex flex-col lg:flex-row overflow-hidden">
     
     <!-- KHUNG HIỂN THỊ 3D DÙNG CHUNG (Trang 1 giữ flex-1; Trang 2 và Trang 4 tự động cân bằng 50% - 50%) -->
-    <div id="canvas-wrapper" class="flex-1 lg:w-auto relative min-h-[280px] h-full bg-gradient-to-b from-slate-900 via-slate-950 to-slate-900 transition-all">
+    <div id="canvas-wrapper" class="flex-1 lg:w-auto relative min-h-[280px] h-full bg-gradient-to-b from-sky-50 via-slate-100 to-blue-100 transition-all">
       <div id="three-container" class="w-full h-full cursor-grab active:cursor-grabbing"></div>
 
       <!-- Công cụ góc nhìn nhanh -->
@@ -126,10 +187,10 @@
           <i class="fa-solid fa-cube text-sky-400"></i> Phối cảnh 3D
         </button>
         <button onclick="setCameraView('front')" id="cam-front" class="glass-panel hover:bg-slate-800 text-slate-200 px-2.5 py-2 rounded-lg text-xs font-medium flex items-center gap-1.5 transition">
-          <i class="fa-solid fa-eye text-emerald-400"></i> Nhìn thẳng (chiếu đứng)
+          <i class="fa-solid fa-eye text-emerald-400"></i> Nhìn thẳng (Chiếu đứng)
         </button>
         <button onclick="setCameraView('side')" id="cam-side" class="glass-panel hover:bg-slate-800 text-slate-200 px-2.5 py-2 rounded-lg text-xs font-medium flex items-center gap-1.5 transition">
-          <i class="fa-solid fa-circle-dot text-amber-400"></i> Nhìn ngang (chiếu cạnh)
+          <i class="fa-solid fa-circle-dot text-amber-400"></i> Nhìn ngang (Chiếu cạnh)
         </button>
       </div>
     </div>
@@ -137,79 +198,94 @@
     <!-- ===================================================================== -->
     <!-- TRANG 1: HÌNH DẠNG CÁC LOẠI REN & LẮP GHÉP CƠ BẢN                     -->
     <!-- ===================================================================== -->
-    <aside id="sidebar-page-1" class="w-full lg:w-96 max-h-[52vh] lg:max-h-full bg-slate-900 border-t lg:border-t-0 lg:border-l border-slate-800 p-4 lg:p-5 flex flex-col gap-4 overflow-y-auto z-10 shrink-0">
+    <aside id="sidebar-page-1" class="w-full lg:w-96 max-h-[52vh] lg:max-h-full bg-slate-900 border-t lg:border-t-0 lg:border-l border-slate-800 p-4 flex flex-col gap-3 overflow-y-auto z-10 shrink-0">
       <div>
-        <h3 class="text-base lg:text-lg font-bold text-white">Chọn dạng profin ren</h3>
-        <div class="grid grid-cols-3 gap-2 mt-2.5">
-          <button onclick="setThreadProfile('M')" id="prof-M" class="btn-option-active border border-slate-700 rounded-xl p-2.5 text-center transition flex flex-col items-center gap-1">
+        <h3 class="text-base lg:text-lg font-bold text-white">Chọn Dạng Profin Ren</h3>
+        <div class="grid grid-cols-3 gap-2 mt-2">
+          <button onclick="setThreadProfile('M')" id="prof-M" class="btn-option-active border border-slate-700 rounded-xl px-1.5 py-2 text-center transition flex flex-col items-center gap-0.5">
             <svg class="w-10 h-6 stroke-current" viewBox="0 0 60 30" fill="none" stroke-width="2.5">
               <path d="M2 25 L13.5 5 L25 25 L36.5 5 L48 25 L58 7.7" />
             </svg>
-            <span class="text-xs font-bold">Ren hệ mét</span>
-            <span class="text-[10px] font-mono opacity-75">M (60°)</span>
+            <span class="text-xs font-bold whitespace-nowrap">Hệ mét</span>
+            <span class="text-[11px] font-mono opacity-75">M (60°)</span>
           </button>
-          <button onclick="setThreadProfile('Sq')" id="prof-Sq" class="border border-slate-700 bg-slate-800/40 text-slate-300 hover:border-slate-500 rounded-xl p-2.5 text-center transition flex flex-col items-center gap-1">
+          <button onclick="setThreadProfile('Sq')" id="prof-Sq" class="border border-slate-700 bg-slate-800/40 text-slate-300 hover:border-slate-500 rounded-xl px-1.5 py-2 text-center transition flex flex-col items-center gap-0.5">
             <svg class="w-10 h-6 stroke-current" viewBox="0 0 60 30" fill="none" stroke-width="2.5">
               <path d="M2 25 L12 25 L12 6 L28 6 L28 25 L44 25 L44 6 L58 6" />
             </svg>
-            <span class="text-xs font-bold">Ren vuông</span>
-            <span class="text-[10px] font-mono opacity-75">Sq (vuông)</span>
+            <span class="text-xs font-bold whitespace-nowrap">Vuông</span>
+            <span class="text-[11px] font-mono opacity-75">Sq (vuông)</span>
           </button>
-          <button onclick="setThreadProfile('Tr')" id="prof-Tr" class="border border-slate-700 bg-slate-800/40 text-slate-300 hover:border-slate-500 rounded-xl p-2.5 text-center transition flex flex-col items-center gap-1">
+          <button onclick="setThreadProfile('Tr')" id="prof-Tr" class="border border-slate-700 bg-slate-800/40 text-slate-300 hover:border-slate-500 rounded-xl px-1.5 py-2 text-center transition flex flex-col items-center gap-0.5">
             <svg class="w-10 h-6 stroke-current" viewBox="0 0 60 30" fill="none" stroke-width="2.5">
               <path d="M2 25 L10 25 L15 6 L26 6 L31 25 L42 25 L47 6 L58 6" />
             </svg>
-            <span class="text-xs font-bold">Ren thang</span>
-            <span class="text-[10px] font-mono opacity-75">Tr (30°)</span>
+            <span class="text-xs font-bold whitespace-nowrap">Hình thang</span>
+            <span class="text-[11px] font-mono opacity-75">Tr (30°)</span>
           </button>
         </div>
         <!-- Profin phóng to của loại ren đang chọn: thấy rõ góc profin (60° / 30° / vuông) -->
-        <div class="mt-3 bg-white rounded-xl px-2.5 pt-2 pb-1.5 shadow-inner">
+        <div class="mt-2 bg-white rounded-xl px-2.5 pt-1.5 pb-1 border border-slate-200">
           <div class="flex items-start justify-between gap-2">
-            <span class="text-[11px] font-bold uppercase tracking-wide text-slate-500 whitespace-nowrap">Profin phóng to</span>
+            <span class="text-[11px] font-bold uppercase tracking-wide text-slate-500 whitespace-nowrap">Profin</span>
             <span id="profile-detail-note" class="text-[11px] font-semibold text-rose-600 text-right leading-tight"></span>
           </div>
-          <svg id="profile-detail-svg" viewBox="0 0 300 170" class="w-full h-32"></svg>
+          <svg id="profile-detail-svg" viewBox="0 10 300 160" class="w-full h-24"></svg>
         </div>
       </div>
 
       <div>
-        <h3 class="text-base lg:text-lg font-bold text-white">Chọn đối tượng quan sát</h3>
-        <div class="grid grid-cols-1 gap-2 mt-2.5">
-          <button onclick="setThreadPart('external')" id="part-external" class="btn-option-active border border-slate-700 rounded-xl p-3 text-left transition flex items-center justify-between">
-            <div class="flex items-center gap-3">
-              <div class="w-8 h-8 rounded-lg bg-sky-500/20 flex items-center justify-center text-sky-400">
+        <h3 class="text-base lg:text-lg font-bold text-white">Chọn Đối Tượng Quan Sát</h3>
+        <div class="grid grid-cols-1 gap-1.5 mt-2">
+          <button onclick="setThreadPart('external')" id="part-external" class="btn-option-active border border-slate-700 rounded-xl px-3 py-2 text-left transition flex items-center justify-between">
+            <div class="flex items-center gap-2.5">
+              <div class="w-7 h-7 shrink-0 rounded-lg bg-sky-500/20 text-sm flex items-center justify-center text-sky-400">
                 <i class="fa-solid fa-bolt"></i>
               </div>
-              <div class="text-sm font-bold">1. Ren ngoài (ren trục)</div>
+              <div class="text-[13px] font-bold leading-tight">1. Ren ngoài (Ren trục)</div>
             </div>
             <i class="fa-solid fa-circle-check text-sky-400"></i>
           </button>
 
-          <button onclick="setThreadPart('internal')" id="part-internal" class="border border-slate-700 bg-slate-800/40 text-slate-300 hover:border-slate-500 rounded-xl p-3 text-left transition flex items-center justify-between">
-            <div class="flex items-center gap-3">
-              <div class="w-8 h-8 rounded-lg bg-amber-500/20 flex items-center justify-center text-amber-400">
+          <button onclick="setThreadPart('internal')" id="part-internal" class="border border-slate-700 bg-slate-800/40 text-slate-300 hover:border-slate-500 rounded-xl px-3 py-2 text-left transition flex items-center justify-between">
+            <div class="flex items-center gap-2.5">
+              <div class="w-7 h-7 shrink-0 rounded-lg bg-amber-500/20 text-sm flex items-center justify-center text-amber-400">
                 <i class="fa-solid fa-ring"></i>
               </div>
-              <div class="text-sm font-bold">2. Ren trong (ren lỗ)</div>
+              <div class="text-[13px] font-bold leading-tight">2. Ren trong (Ren lỗ)</div>
             </div>
             <i class="fa-regular fa-circle text-slate-600"></i>
           </button>
 
-          <button onclick="setThreadPart('assembly')" id="part-assembly" class="border border-slate-700 bg-slate-800/40 text-slate-300 hover:border-slate-500 rounded-xl p-3 text-left transition flex items-center justify-between">
-            <div class="flex items-center gap-3">
-              <div class="w-8 h-8 rounded-lg bg-emerald-500/20 flex items-center justify-center text-emerald-400">
+          <button onclick="setThreadPart('assembly')" id="part-assembly" class="border border-slate-700 bg-slate-800/40 text-slate-300 hover:border-slate-500 rounded-xl px-3 py-2 text-left transition flex items-center justify-between">
+            <div class="flex items-center gap-2.5">
+              <div class="w-7 h-7 shrink-0 rounded-lg bg-emerald-500/20 text-sm flex items-center justify-center text-emerald-400">
                 <i class="fa-solid fa-compress-arrows-alt"></i>
               </div>
-              <div class="text-sm font-bold">3. Lắp ghép ren ngoài và ren trong</div>
+              <div class="text-[13px] font-bold leading-tight">3. Lắp ghép ren ngoài – ren trong</div>
             </div>
             <i class="fa-regular fa-circle text-slate-600"></i>
           </button>
         </div>
       </div>
 
+      <!-- Thuật ngữ cơ bản về ren -->
+      <details class="bg-slate-800/60 border border-slate-700 rounded-xl px-3.5 py-2.5 group">
+        <summary class="cursor-pointer text-xs font-bold text-sky-300 uppercase tracking-wide flex items-center justify-between">
+          <span><i class="fa-solid fa-book-open mr-1.5"></i>Thuật ngữ cần nhớ</span>
+          <i class="fa-solid fa-chevron-down text-slate-500 group-open:rotate-180 transition"></i>
+        </summary>
+        <ul class="mt-2.5 space-y-1.5 text-xs text-slate-300 leading-relaxed">
+          <li><b class="text-white font-mono">d</b> – đường kính ngoài (đường kính đỉnh ren trục). Với ren lỗ kí hiệu <b class="text-white font-mono">D</b> (đường kính chân ren lỗ).</li>
+          <li><b class="text-white font-mono">d<sub>1</sub></b> – đường kính trong (đường kính chân ren trục). Với ren lỗ kí hiệu <b class="text-white font-mono">D<sub>1</sub></b> (đường kính đỉnh ren lỗ).</li>
+          <li><b class="text-white font-mono">p</b> – bước ren: khoảng cách giữa hai đỉnh ren kề nhau.</li>
+          <li><b class="text-white">Profin ren</b> – hình dạng mặt cắt của ren: tam giác (M), hình thang (Tr), hình vuông (Sq).</li>
+          <li><b class="text-white">Hướng xoắn</b> – ren phải (thường dùng, không ghi) hoặc ren trái (ghi <b class="font-mono">LH</b>).</li>
+        </ul>
+      </details>
+
       <!-- Tùy chọn hiển thị cho Ren trong (Nguyên khối trong suốt / Cắt 1 nửa) -->
-      <div id="p1-internal-controls" class="hidden bg-slate-800/80 border border-amber-500/30 rounded-xl p-3.5">
+      <div id="p1-internal-controls" class="hidden bg-slate-800/80 border border-amber-500/30 rounded-xl p-3">
         <div class="text-xs font-bold text-amber-400 uppercase mb-2">
           <i class="fa-solid fa-eye mr-1"></i>Chế độ quan sát Ren trong
         </div>
@@ -224,7 +300,7 @@
       </div>
 
       <!-- Thanh điều khiển vặn ren trong Trang 1 -->
-      <div id="p1-assembly-controls" class="hidden bg-slate-800/80 border border-emerald-500/30 rounded-xl p-3.5 space-y-2.5">
+      <div id="p1-assembly-controls" class="hidden bg-slate-800/80 border border-emerald-500/30 rounded-xl p-3 space-y-2">
         <div class="flex justify-between items-center">
           <span class="text-xs font-bold text-emerald-400 uppercase"><i class="fa-solid fa-screwdriver-wrench mr-1"></i>Điều khiển vặn ren</span>
           <span id="p1-screw-percent" class="text-xs font-mono font-bold text-white">0%</span>
@@ -254,16 +330,16 @@
     <!-- ===================================================================== -->
     <aside id="sidebar-page-2" class="hidden w-full lg:w-1/2 flex-1 max-h-[55vh] lg:max-h-full bg-slate-900 border-t lg:border-t-0 lg:border-l border-slate-800 p-4 lg:p-6 flex flex-col justify-between gap-4 overflow-y-auto z-10">
       <div>
-        <h3 class="text-lg lg:text-xl font-bold text-white">Biểu diễn quy ước ren</h3>
+        <h3 class="text-lg lg:text-xl font-bold text-white">Biểu Diễn Quy Ước Ren</h3>
         <div class="grid grid-cols-3 gap-2.5 mt-3">
           <button onclick="setConventionType('external')" id="conv-external" class="btn-option-active border border-slate-700 py-2.5 px-2.5 rounded-xl text-xs lg:text-sm font-bold transition">
-            Ren ngoài (nhìn thấy)
+            Ren Ngoài (Nhìn thấy)
           </button>
           <button onclick="setConventionType('internal')" id="conv-internal" class="border border-slate-700 bg-slate-800/50 text-slate-300 py-2.5 px-2.5 rounded-xl text-xs lg:text-sm font-bold transition">
-            Ren trong (hình cắt)
+            Ren Trong (Hình cắt)
           </button>
           <button onclick="setConventionType('hidden')" id="conv-hidden" class="border border-slate-700 bg-slate-800/50 text-slate-300 py-2.5 px-2.5 rounded-xl text-xs lg:text-sm font-bold transition">
-            Ren bị che khuất
+            Ren Bị Che Khuất
           </button>
         </div>
       </div>
@@ -272,16 +348,29 @@
       <div class="tech-paper flex-1 flex flex-col justify-start rounded-2xl p-3.5 lg:p-4 border-2 border-slate-700 shadow-inner relative min-h-[250px]">
         <div class="flex justify-between items-center mb-1.5 px-1">
           <span class="text-xs font-bold uppercase tracking-wider text-slate-600 flex items-center gap-1.5">
-            <i class="fa-solid fa-arrow-pointer text-sky-600"></i> Rê chuột lên đường nét để xem quy ước
+            <i class="fa-solid fa-arrow-pointer text-sky-600"></i> Rê chuột / chạm vào đường nét để xem quy ước
           </span>
         </div>
         <div id="conv-hover-banner" class="mx-1 mb-1 px-3.5 py-2 rounded-xl bg-slate-900/95 text-white text-xs lg:text-sm flex items-center justify-between shadow-sm">
-          <span id="conv-hover-name" class="font-bold text-amber-300">...</span>
+          <span id="conv-hover-name" class="font-bold text-amber-300">Rê chuột hoặc chạm vào một đường nét</span>
           <span id="conv-hover-rule" class="text-xs text-slate-300 font-medium"></span>
         </div>
         <div class="flex-1 flex items-start justify-center pt-1">
           <svg id="convention-svg" viewBox="0 15 500 195" class="w-full h-56 lg:h-[300px] max-h-full"></svg>
         </div>
+        <!-- Chú giải các loại nét -->
+        <div class="flex flex-wrap items-center justify-center gap-x-5 gap-y-1 pt-2 mt-1 border-t border-slate-200 text-[11px] font-semibold text-slate-600">
+          <span class="flex items-center gap-1.5"><svg width="28" height="6"><line x1="0" y1="3" x2="28" y2="3" stroke="#0f172a" stroke-width="2.6"/></svg>Nét liền đậm</span>
+          <span class="flex items-center gap-1.5"><svg width="28" height="6"><line x1="0" y1="3" x2="28" y2="3" stroke="#0f172a" stroke-width="1.1"/></svg>Nét liền mảnh</span>
+          <span class="flex items-center gap-1.5"><svg width="28" height="6"><line x1="0" y1="3" x2="28" y2="3" stroke="#0f172a" stroke-width="1.3" stroke-dasharray="5,3"/></svg>Nét đứt</span>
+          <span class="flex items-center gap-1.5"><svg width="28" height="6"><line x1="0" y1="3" x2="28" y2="3" stroke="#64748b" stroke-width="1" stroke-dasharray="12,3,2,3"/></svg>Nét gạch chấm (đường tâm)</span>
+        </div>
+      </div>
+
+      <!-- Ghi nhớ quy ước (thay đổi theo loại ren đang chọn) -->
+      <div class="bg-slate-950 border border-amber-500/30 rounded-xl p-3.5 shrink-0">
+        <div class="text-xs font-bold text-amber-400 uppercase mb-1.5"><i class="fa-solid fa-lightbulb mr-1"></i>Ghi nhớ</div>
+        <ul id="conv-notes" class="text-xs lg:text-sm text-slate-300 space-y-1 list-disc pl-4 leading-relaxed"></ul>
       </div>
     </aside>
 
@@ -343,7 +432,7 @@
 
           <div class="bg-slate-900 border border-slate-800 rounded-xl p-3 lg:p-3.5 hover:border-emerald-500/60 transition shadow-md flex flex-col justify-between">
             <div class="flex justify-between items-center">
-              <h3 class="text-lg lg:text-xl font-bold text-white">Ren thang</h3>
+              <h3 class="text-lg lg:text-xl font-bold text-white">Ren hình thang</h3>
               <span class="text-2xl lg:text-3xl font-mono font-extrabold bg-emerald-500/20 text-emerald-400 border border-emerald-500/40 px-3 py-0.5 rounded-lg">Tr</span>
             </div>
             <div class="mt-2 bg-white rounded-xl px-2 py-1.5 flex justify-center items-center shadow-inner overflow-hidden">
@@ -366,21 +455,22 @@
         </div>
 
         <!-- CÔNG CỤ LẮP GHÉP & GIẢI MÃ KÍ HIỆU REN TƯƠNG TÁC (Vừa khít phần còn lại của 100vh) -->
-        <div class="flex-1 min-h-0 bg-gradient-to-br from-slate-900 to-slate-900/70 border border-sky-500/30 rounded-2xl p-4 lg:p-5 shadow-xl flex items-center">
+        <div class="flex-1 min-h-0 bg-white border border-slate-200 rounded-2xl p-3 lg:p-4 shadow-md flex items-center">
           <div class="w-full grid grid-cols-1 lg:grid-cols-12 gap-4 lg:gap-6 items-stretch">
-            <div class="lg:col-span-5 flex flex-col justify-between gap-2.5">
+            <div class="lg:col-span-5 flex flex-col justify-between gap-2.5 rounded-2xl p-4 lg:p-5" style="background:linear-gradient(135deg,#f5f3ff,#ede9fe);border:1px solid #c4b5fd;">
+              <div class="text-xs font-bold uppercase tracking-wider flex items-center gap-1.5" style="color:#6d28d9;"><i class="fa-solid fa-sliders"></i> Thiết lập thông số ren</div>
               <div>
-                <label class="block text-xs lg:text-sm font-bold text-slate-300 mb-1">1. Chọn dạng ren:</label>
+                <label class="block text-xs lg:text-sm font-bold mb-1" style="color:#4c1d95;">1. Chọn dạng ren:</label>
                 <div class="grid grid-cols-3 gap-2">
-                  <button onclick="updateSymbolBuilder('type', 'M')" id="sym-type-M" class="border border-slate-700 bg-slate-800 text-slate-300 py-2 rounded-xl text-xs lg:text-sm font-bold transition">M (hệ mét)</button>
-                  <button onclick="updateSymbolBuilder('type', 'Sq')" id="sym-type-Sq" class="border border-slate-700 bg-slate-800 text-slate-300 py-2 rounded-xl text-xs lg:text-sm font-bold transition">Sq (vuông)</button>
-                  <button onclick="updateSymbolBuilder('type', 'Tr')" id="sym-type-Tr" class="btn-option-active border border-slate-700 py-2 rounded-xl text-xs lg:text-sm font-bold transition">Tr (Thang)</button>
+                  <button onclick="updateSymbolBuilder('type', 'M')" id="sym-type-M" class="border border-slate-700 bg-slate-800 text-slate-300 py-2 rounded-xl text-xs lg:text-sm font-bold transition">M (Hệ mét)</button>
+                  <button onclick="updateSymbolBuilder('type', 'Sq')" id="sym-type-Sq" class="border border-slate-700 bg-slate-800 text-slate-300 py-2 rounded-xl text-xs lg:text-sm font-bold transition">Sq (Vuông)</button>
+                  <button onclick="updateSymbolBuilder('type', 'Tr')" id="sym-type-Tr" class="btn-option-active border border-slate-700 py-2 rounded-xl text-xs lg:text-sm font-bold transition">Tr (Hình thang)</button>
                 </div>
               </div>
 
               <div class="grid grid-cols-2 gap-3">
                 <div>
-                  <label class="block text-xs lg:text-sm font-bold text-slate-300 mb-1">2. Đường kính d (mm):</label>
+                  <label class="block text-xs lg:text-sm font-bold mb-1" style="color:#4c1d95;">2. Đường kính d (mm):</label>
                   <select id="sym-dia" onchange="updateSymbolBuilder('dia', this.value)" class="w-full bg-slate-800 border border-slate-700 rounded-xl px-3 py-1.5 lg:py-2 text-sm lg:text-base text-white font-mono font-bold">
                     <option value="10">10</option>
                     <option value="16">16</option>
@@ -389,7 +479,7 @@
                   </select>
                 </div>
                 <div>
-                  <label class="block text-xs lg:text-sm font-bold text-slate-300 mb-1">3. Bước ren p (mm):</label>
+                  <label class="block text-xs lg:text-sm font-bold mb-1" style="color:#4c1d95;">3. Bước ren p (mm):</label>
                   <select id="sym-pitch" onchange="updateSymbolBuilder('pitch', this.value)" class="w-full bg-slate-800 border border-slate-700 rounded-xl px-3 py-1.5 lg:py-2 text-sm lg:text-base text-white font-mono font-bold">
                     <option value="1">1</option>
                     <option value="1.5">1.5</option>
@@ -400,16 +490,16 @@
               </div>
 
               <div>
-                <label class="block text-xs lg:text-sm font-bold text-slate-300 mb-1">4. Hướng xoắn:</label>
+                <label class="block text-xs lg:text-sm font-bold mb-1" style="color:#4c1d95;">4. Hướng xoắn:</label>
                 <div class="grid grid-cols-2 gap-2">
-                  <button onclick="updateSymbolBuilder('hand', 'RH')" id="sym-hand-RH" class="border border-slate-700 bg-slate-800 text-slate-300 py-2 rounded-xl text-xs lg:text-sm font-bold transition">Xoắn phải (không ghi)</button>
-                  <button onclick="updateSymbolBuilder('hand', 'LH')" id="sym-hand-LH" class="btn-option-active border border-slate-700 py-2 rounded-xl text-xs lg:text-sm font-bold transition">Xoắn trái (ghi LH)</button>
+                  <button onclick="updateSymbolBuilder('hand', 'RH')" id="sym-hand-RH" class="border border-slate-700 bg-slate-800 text-slate-300 py-2 rounded-xl text-xs lg:text-sm font-bold transition">Xoắn phải (Không ghi)</button>
+                  <button onclick="updateSymbolBuilder('hand', 'LH')" id="sym-hand-LH" class="btn-option-active border border-slate-700 py-2 rounded-xl text-xs lg:text-sm font-bold transition">Xoắn trái (Ghi LH)</button>
                 </div>
               </div>
             </div>
 
-            <div class="lg:col-span-7 bg-slate-950 border border-slate-800 rounded-2xl p-4 lg:p-5 flex flex-col items-center justify-between text-center">
-              <div class="text-xs font-bold uppercase tracking-wider text-slate-400">Kí hiệu quy ước trên bản vẽ</div>
+            <div class="lg:col-span-7 rounded-2xl p-4 lg:p-5 flex flex-col items-center justify-between text-center" style="background:linear-gradient(135deg,#f0f9ff,#dbeafe);border:1px solid #93c5fd;">
+              <div class="text-xs font-bold uppercase tracking-wider flex items-center gap-1.5" style="color:#1d4ed8;"><i class="fa-solid fa-pen-ruler"></i> Kí hiệu quy ước trên bản vẽ</div>
 
               <div class="flex flex-wrap items-center justify-center gap-2.5 text-3xl sm:text-4xl lg:text-5xl font-mono font-extrabold my-2">
                 <span id="disp-type" class="px-3.5 py-1.5 rounded-xl bg-sky-500/20 text-sky-400 border border-sky-500/40">Tr</span>
@@ -422,7 +512,7 @@
               <div id="disp-breakdown" class="grid grid-cols-2 sm:grid-cols-4 gap-2.5 w-full mt-2 text-left">
                 <div class="bg-slate-900 p-2.5 lg:p-3 rounded-xl border-l-4 border-sky-400">
                   <div class="text-[11px] lg:text-xs text-slate-400">Dạng ren</div>
-                  <div id="desc-type" class="text-xs lg:text-sm font-bold text-white mt-0.5">Ren thang (30°)</div>
+                  <div id="desc-type" class="text-xs lg:text-sm font-bold text-white mt-0.5">Ren hình thang (30°)</div>
                 </div>
                 <div class="bg-slate-900 p-2.5 lg:p-3 rounded-xl border-l-4 border-amber-400">
                   <div class="text-[11px] lg:text-xs text-slate-400">Đường kính d</div>
@@ -449,7 +539,7 @@
     <!-- ===================================================================== -->
     <aside id="sidebar-page-4" class="hidden w-full lg:w-1/2 flex-1 max-h-[56vh] lg:max-h-full bg-slate-900 border-t lg:border-t-0 lg:border-l border-slate-800 p-4 lg:p-6 flex flex-col justify-between gap-4 overflow-y-auto z-10">
       <div class="flex items-center justify-between shrink-0">
-        <h3 class="text-lg lg:text-xl font-bold text-white">Lắp ghép ren trong và ren ngoài</h3>
+        <h3 class="text-lg lg:text-xl font-bold text-white">Lắp Ghép Ren Trong & Ren Ngoài</h3>
       </div>
 
       <!-- Bản vẽ 2D đồng bộ thời gian thực đặt phía trên ngang tầm khung 3D bên trái -->
@@ -461,6 +551,14 @@
         <div class="flex-1 flex items-center justify-center">
           <svg id="assembly-2d-svg" viewBox="0 0 420 175" class="w-full h-56 lg:h-[290px] max-h-full"></svg>
         </div>
+        <div class="flex flex-wrap items-center justify-center gap-x-5 gap-y-1 pt-2 border-t border-slate-200 text-[11px] font-semibold text-slate-600">
+          <span class="flex items-center gap-1.5"><span class="w-5 h-1 rounded bg-sky-600"></span>Chi tiết có ren ngoài (trục)</span>
+          <span class="flex items-center gap-1.5"><span class="w-5 h-1 rounded bg-amber-600"></span>Chi tiết có ren trong (lỗ)</span>
+        </div>
+        <ul class="mt-2 text-[11px] lg:text-xs text-slate-700 list-disc pl-4 space-y-0.5 leading-relaxed">
+          <li>Trong hình cắt mối ghép, phần ren ăn khớp <b>ưu tiên vẽ theo ren trục</b> (ren ngoài che ren lỗ).</li>
+          <li>Trục đặc được vẽ không cắt; đường gạch gạch của chi tiết có lỗ kẻ đến đường đỉnh ren trục.</li>
+        </ul>
       </div>
 
       <!-- Điều khiển lắp ghép chuyển xuống dưới -->
@@ -974,7 +1072,7 @@
     }
 
     // Cắt 1/2 theo mặt phẳng song song mặt phẳng chiếu đứng: bỏ nửa trước (z > 0), giữ nửa sau
-    // → bấm "Nhìn thẳng (chiếu đứng)" sẽ thấy đúng hình cắt như bản vẽ 2D
+    // → bấm "Nhìn thẳng (Chiếu đứng)" sẽ thấy đúng hình cắt như bản vẽ 2D
     const HALF_CUT_START = Math.PI;
 
     // Đặt trục ren để đầu có ren quay sang TRÁI, khớp với bản vẽ ren ngoài ở Trang 2 và hướng chiếu cạnh (từ trái sang)
@@ -1036,7 +1134,7 @@
           }
           activeBoltGroup.renderOrder = 1;
           activeNutGroup.renderOrder = 2;
-          modelGroup.scale.set(0.84, 0.84, 0.84);
+          modelGroup.scale.set(0.78, 0.78, 0.78);
           modelGroup.add(activeBoltGroup);
           modelGroup.add(activeNutGroup);
           updateP1Assembly(state.p1Progress);
@@ -1077,7 +1175,7 @@
         }
         activeBoltGroup.renderOrder = 1;
         activeNutGroup.renderOrder = 2;
-        modelGroup.scale.set(0.76, 0.76, 0.76);
+        modelGroup.scale.set(0.72, 0.72, 0.72);
         modelGroup.add(activeBoltGroup);
         modelGroup.add(activeNutGroup);
         updateP4Assembly(state.p4Progress);
@@ -1155,9 +1253,9 @@
       ['M', 'Sq', 'Tr'].forEach(p => {
         const el = document.getElementById(`prof-${p}`);
         if (p === prof) {
-          el.className = 'btn-option-active border border-slate-700 rounded-xl p-2.5 text-center transition flex flex-col items-center gap-1';
+          el.className = 'btn-option-active border border-slate-700 rounded-xl px-1.5 py-2 text-center transition flex flex-col items-center gap-0.5';
         } else {
-          el.className = 'border border-slate-700 bg-slate-800/40 text-slate-300 hover:border-slate-500 rounded-xl p-2.5 text-center transition flex flex-col items-center gap-1';
+          el.className = 'border border-slate-700 bg-slate-800/40 text-slate-300 hover:border-slate-500 rounded-xl px-1.5 py-2 text-center transition flex flex-col items-center gap-0.5';
         }
       });
       renderProfileDetail(prof);
@@ -1225,10 +1323,10 @@
         const el = document.getElementById(`part-${pt}`);
         const icon = el.querySelector('i.fa-circle-check, i.fa-circle');
         if (pt === part) {
-          el.className = 'btn-option-active border border-slate-700 rounded-xl p-3 text-left transition flex items-center justify-between';
+          el.className = 'btn-option-active border border-slate-700 rounded-xl px-3 py-2 text-left transition flex items-center justify-between';
           if (icon) icon.className = 'fa-solid fa-circle-check text-sky-400';
         } else {
-          el.className = 'border border-slate-700 bg-slate-800/40 text-slate-300 hover:border-slate-500 rounded-xl p-3 text-left transition flex items-center justify-between';
+          el.className = 'border border-slate-700 bg-slate-800/40 text-slate-300 hover:border-slate-500 rounded-xl px-3 py-2 text-left transition flex items-center justify-between';
           if (icon) icon.className = 'fa-regular fa-circle text-slate-600';
         }
       });
@@ -1282,40 +1380,55 @@
       rebuildScene();
     };
 
+    // =========================================================================
+    // CHUYỂN ĐỘNG LẮP GHÉP (dùng chung Trang 1 & Trang 4)
+    //  - Lỗ ren đứng yên.
+    //  - Giai đoạn 1 (0 → ASM_APPROACH_T): trục tiến thẳng tới miệng lỗ, KHÔNG xoay.
+    //  - Giai đoạn 2: trục vừa xoay vừa tiến, mỗi vòng tiến đúng 1 bước ren p.
+    // =========================================================================
+    const ASM_APPROACH_T = 0.22;
+    const ASM_GAP = 1.0;           // khoảng cách đầu trục – miệng lỗ lúc bắt đầu
+    const ASM_NUT_X = 0.8;         // vị trí miệng lỗ (chọn để cả hành trình nằm giữa khung 3D)
+    const ASM_BOLT_LEN = 0.85 + 2.2 + 0.16;
+
+    function assemblyPose(t, pitch, tipFinalInNut) {
+      const xFinal = ASM_NUT_X + tipFinalInNut - ASM_BOLT_LEN;   // vị trí trục khi vặn xong
+      const xContact = ASM_NUT_X - ASM_BOLT_LEN;                 // đầu trục vừa chạm miệng lỗ
+      let x, rot;
+      if (t < ASM_APPROACH_T) {
+        x = xContact - ASM_GAP * (1 - t / ASM_APPROACH_T);
+        rot = (xContact - xFinal) / pitch * Math.PI * 2;
+      } else {
+        const sP = (t - ASM_APPROACH_T) / (1 - ASM_APPROACH_T);
+        x = xContact + sP * (xFinal - xContact);
+        rot = (x - xFinal) / pitch * Math.PI * 2;
+      }
+      return { x, rot };
+    }
+
+    function applyAssemblyPose(t, pitch, tipFinalInNut) {
+      const { x, rot } = assemblyPose(t, pitch, tipFinalInNut);
+      activeNutGroup.position.x = ASM_NUT_X;
+      activeBoltGroup.position.x = x;
+      activeBoltGroup.rotation.x = rot;
+    }
+
     window.updateP1Assembly = function(val) {
       state.p1Progress = Number(val);
       document.getElementById('p1-screw-percent').textContent = `${Math.round(state.p1Progress)}%`;
       // Chỉ di chuyển mô hình khi đang ở Trang 1 - chế độ lắp ghép (tránh animation chạy ngầm làm xê dịch mô hình Trang 4)
       if (state.currentPage === 1 && state.part === 'assembly' && activeBoltGroup && activeNutGroup) {
-        const t = state.p1Progress / 100;
         const pitch = THREAD_PITCH[state.profile] || 0.32;
-        const shankLen = 0.85;
-        const threadLen = 2.2;
-        const tipLen = 0.16;
-        const nutLen = 2.6;
-        const turns = Math.round(2.56 / pitch);             // M: 8 vòng; Tr, Sq: 5 vòng
-
-        // Đồng bộ pha ren: khoảng lùi đầu trục so với cuối lỗ = (nutLen − threadLen − tipLen) + p/2
-        // → độ lệch pha đúng 1/2 bước ren: đỉnh ren trục nằm giữa rãnh ren lỗ, không chồng lấn
-        const tipInset = (nutLen - threadLen - tipLen) + pitch / 2;  // M: 0.40; Tr, Sq: 0.48
-        const nutX = 0.35 - t * 0.55;
-        const boltThreadStartAt100 = nutX + (nutLen - tipInset) - (threadLen + tipLen);
-        const alignedEndX = boltThreadStartAt100 - shankLen;
-        const alignedStartX = alignedEndX - turns * pitch; // Hành trình đúng số vòng nguyên
-
-        const currentBoltX = alignedStartX + t * (alignedEndX - alignedStartX);
-        const travel = currentBoltX - alignedStartX;
-
-        activeNutGroup.position.x = nutX;
-        activeBoltGroup.position.x = currentBoltX;
-        activeBoltGroup.rotation.x = (travel / pitch) * Math.PI * 2;
+        // Độ lệch pha 1/2 bước ren giữa ren trục và ren lỗ → răng ăn khớp, không chồng lấn
+        const tipInset = (2.6 - 2.2 - 0.16) + pitch / 2;
+        applyAssemblyPose(state.p1Progress / 100, pitch, 2.6 - tipInset);
       }
     };
 
     window.animateP1Screw = function(screwIn) {
       if (state.p1AnimId) cancelAnimationFrame(state.p1AnimId);
       const target = screwIn ? 100 : 0;
-      const speed = 0.5;
+      const speed = 0.3;
       const step = () => {
         if (screwIn && state.p1Progress < target) {
           state.p1Progress = Math.min(100, state.p1Progress + speed);
@@ -1361,13 +1474,33 @@
     window.resetConvPart = function() {
       const nameEl = document.getElementById('conv-hover-name');
       const ruleEl = document.getElementById('conv-hover-rule');
-      if (nameEl) nameEl.textContent = '...';
+      if (nameEl) nameEl.textContent = 'Rê chuột hoặc chạm vào một đường nét';
       if (ruleEl) ruleEl.textContent = '';
+    };
+
+    const CONV_NOTES = {
+      external: [
+        'Đường đỉnh ren và đường giới hạn ren vẽ bằng <b class="text-white">nét liền đậm</b>.',
+        'Đường chân ren vẽ bằng <b class="text-white">nét liền mảnh</b>.',
+        'Trên hình chiếu cạnh: vòng đỉnh ren vẽ kín (nét liền đậm), vòng chân ren vẽ hở khoảng 3/4 vòng (nét liền mảnh), không vẽ vòng tròn vát mép.'
+      ],
+      internal: [
+        'Ren lỗ được biểu diễn trên <b class="text-white">hình cắt</b>: đường đỉnh ren (D<sub>1</sub>) nằm phía trong – nét liền đậm; đường chân ren (D) nằm phía ngoài – nét liền mảnh.',
+        'Đường giới hạn ren vẽ bằng nét liền đậm.',
+        'Đường gạch gạch của mặt cắt được kẻ <b class="text-white">đến đường đỉnh ren</b>.',
+        'Hình chiếu cạnh: vòng đỉnh ren vẽ kín bằng nét liền đậm, vòng chân ren vẽ hở 3/4 vòng bằng nét liền mảnh.'
+      ],
+      hidden: [
+        'Khi ren bị che khuất, các đường đỉnh ren, chân ren và giới hạn ren đều vẽ bằng <b class="text-white">nét đứt</b>.',
+        'Đáy lỗ khoan (lỗ tịt) có dạng côn, góc ở đáy 120°.'
+      ]
     };
 
     function renderConventionSVG() {
       const svg = document.getElementById('convention-svg');
       resetConvPart();
+      const notesEl = document.getElementById('conv-notes');
+      if (notesEl) notesEl.innerHTML = (CONV_NOTES[state.convType] || []).map(n => `<li>${n}</li>`).join('');
 
       if (state.convType === 'external') {
         svg.innerHTML = `
@@ -1624,133 +1757,96 @@
         handEl.classList.add('hidden');
       }
 
-      const typeNames = { 'M': 'Ren hệ mét (60°)', 'Sq': 'Ren vuông (profin vuông)', 'Tr': 'Ren thang (30°)' };
+      const typeNames = { 'M': 'Ren hệ mét (60°)', 'Sq': 'Ren vuông (profin vuông)', 'Tr': 'Ren hình thang (30°)' };
       document.getElementById('desc-type').textContent = typeNames[symState.type];
       document.getElementById('desc-dia').textContent = `${symState.dia} mm`;
       let pitchDesc = `${symState.pitch} mm`;
       if (symState.type === 'M') {
-        if (isMetCoarse) pitchDesc += ' (Bước lớn – không ghi)';
-        else if (pitchNum < coarseP) pitchDesc += ' (Bước nhỏ – phải ghi)';
+        if (isMetCoarse) pitchDesc += ' (Bước lớn - Không ghi)';
+        else if (pitchNum < coarseP) pitchDesc += ' (Bước nhỏ - Phải ghi)';
         else pitchDesc += ` (Không có trong tiêu chuẩn: M${symState.dia} bước lớn là ${coarseP} mm)`;
       }
       document.getElementById('desc-pitch').textContent = pitchDesc;
-      document.getElementById('desc-hand').textContent = symState.hand === 'LH' ? 'Xoắn trái (LH)' : 'Xoắn phải (mặc định)';
+      document.getElementById('desc-hand').textContent = symState.hand === 'LH' ? 'Xoắn trái (LH)' : 'Xoắn phải (Mặc định)';
     };
 
     // =========================================================================
     // TƯƠNG TÁC TRANG 4: MỐI GHÉP REN (Đồng bộ 3D & Hình chiếu cắt 2D chuẩn SGK)
     // =========================================================================
-    // Thời điểm t đầu trục chạm miệng lỗ ren: khe hở ban đầu = 8p − (nutLen − 0.40) = 0.36
-    const ASM_ENGAGE_T = 1 - (2.6 - 0.40) / (8 * 0.32); // ≈ 0.14
+
+    const P4_TIP_FINAL = 2.6 - 0.40;   // đầu trục dừng trước giới hạn ren lỗ
 
     window.updateP4Assembly = function(val) {
       state.p4Progress = Number(val);
       const t = state.p4Progress / 100;
-
-      // Chỉ di chuyển mô hình khi đang ở Trang 4 (tránh animation chạy ngầm làm xê dịch mô hình trang khác)
       if (state.currentPage === 4 && activeBoltGroup && activeNutGroup) {
-        const pitch = 0.32;
-        const shankLen = 0.85;
-        const threadLen = 2.2;
-        const tipLen = 0.16;
-        const nutLen = 2.6;
-
-        // Đồng bộ pha ren: hằng số 0.40 cho độ lệch pha đúng 1/2 bước ren
-        // → đỉnh ren trục nằm giữa rãnh ren lỗ, không chồng lấn (bản cũ 0.35 làm ren lồng vào nhau)
-        const nutX = 0.45 - t * 0.65;
-        const boltThreadStartAt100 = nutX + (nutLen - 0.40) - (threadLen + tipLen);
-        const alignedEndX = boltThreadStartAt100 - shankLen;
-        const alignedStartX = alignedEndX - 8 * pitch;
-
-        const currentBoltX = alignedStartX + t * (alignedEndX - alignedStartX);
-        const travel = currentBoltX - alignedStartX;
-
-        activeNutGroup.position.x = nutX;
-        activeBoltGroup.position.x = currentBoltX;
-        activeBoltGroup.rotation.x = (travel / pitch) * Math.PI * 2;
+        applyAssemblyPose(t, 0.32, P4_TIP_FINAL);
       }
-
       const badge = document.getElementById('p4-status-badge');
-      if (t < ASM_ENGAGE_T) {
+      if (t < ASM_APPROACH_T) {
         badge.textContent = 'a) Chưa ăn khớp';
         badge.className = 'text-xs font-bold px-3 py-1 rounded-full bg-amber-500/20 text-amber-400';
-      } else if (t < 0.98) {
-        badge.textContent = `Đang vặn ăn khớp (${Math.round(state.p4Progress)}%)`;
+      } else if (t < 0.995) {
+        const turns = ((t - ASM_APPROACH_T) / (1 - ASM_APPROACH_T)) * P4_TIP_FINAL / 0.32;
+        badge.textContent = `Đang vặn: ${turns.toFixed(1)} vòng`;
         badge.className = 'text-xs font-bold px-3 py-1 rounded-full bg-sky-500/20 text-sky-400';
       } else {
-        badge.textContent = 'b) Đã ăn khớp hoàn toàn (100%)';
+        badge.textContent = 'b) Đã ăn khớp hoàn toàn';
         badge.className = 'text-xs font-bold px-3 py-1 rounded-full bg-emerald-500/20 text-emerald-400';
       }
-
       renderAssembly2DSVG(state.p4Progress);
     };
 
+    // Hình cắt mối ghép: vẽ CÙNG TỈ LỆ với mô hình 3D (1 đơn vị 3D = S px), đồng bộ vị trí trục
     function renderAssembly2DSVG(progress) {
       const svg = document.getElementById('assembly-2d-svg');
       const t = progress / 100;
-
-      // Tọa độ chuẩn cho hình chiếu cắt mối ghép ren:
-      // - Lỗ ren cố định bên phải: x từ 215 đến 365 (rộng 150), ren lỗ sâu tới x = 345
-      // - Trục ren di chuyển từ trái sang phải:
-      //   + Đầu trục chạm miệng lỗ (x = 215) đúng lúc mô hình 3D bắt đầu ăn khớp (t = ASM_ENGAGE_T ≈ 0.14)
-      //   + Tại t = 0: đầu trục ở x ≈ 197 (tách rời bên trái lỗ ren)
-      //   + Tại t = 1: đầu trục tiến vào tới x = 325 (nằm gọn bên trong chiều sâu ren lỗ 215..345, không vượt quá giới hạn ren lỗ)
-      const nutX = 215;
-      const nutW = 150;
-      const nutThreadEndX = nutX + 130; // x = 345
-
-      const boltLen = 165;
-      const boltEndX = nutX + ((t - ASM_ENGAGE_T) / (1 - ASM_ENGAGE_T)) * 110; // ≈197 (t=0) -> 325 (t=1)
-      const boltStartX = boltEndX - boltLen;
-      const threadLimitX = boltStartX + 45;  // Đường giới hạn ren trục (luôn nằm ngoài lỗ ren ở x = 205 khi t=1)
-
-      const overlapStart = Math.max(nutX, boltStartX);
-      const overlapEnd = Math.min(nutThreadEndX, boltEndX);
-      const hasOverlap = overlapEnd > overlapStart + 2;
+      const S = 40, CY = 86, NM = 238;              // NM: miệng lỗ (px)
+      const { x } = assemblyPose(t, 0.32, P4_TIP_FINAL);
+      const bx = NM + (x - ASM_NUT_X) * S;           // mặt đầu trái của trục
+      const R = 0.95 * S, r1 = (0.95 - THREAD_DEPTH.M) * S, Ro = (0.955 + 0.75) * S;
+      const nutEnd = NM + 2.6 * S, nutThr = NM + PAGE4_NUT_THREAD * S;
+      const thrStart = bx + 0.85 * S, tip = bx + ASM_BOLT_LEN * S, ch = THREAD_DEPTH.M * S;
+      const engaged = tip > NM + 1;
+      const ovEnd = Math.min(tip, nutThr);
+      const NUT = '#b45309', BOLT = '#0284c7';
+      const f = v => v.toFixed(1);
 
       svg.innerHTML = `
         <defs>
           <pattern id="hatch4" width="7" height="7" patternTransform="rotate(45 0 0)" patternUnits="userSpaceOnUse">
-            <line x1="0" y1="0" x2="0" y2="7" stroke="#64748b" stroke-width="1.2" />
+            <line x1="0" y1="0" x2="0" y2="7" stroke="#94a3b8" stroke-width="1.2" />
           </pattern>
         </defs>
 
-        <!-- Đường trục tâm -->
-        <line x1="10" y1="88" x2="405" y2="88" stroke="#64748b" stroke-width="1" stroke-dasharray="10,3,2,3"/>
+        <!-- CHI TIẾT CÓ REN LỖ (hình cắt) -->
+        <rect x="${NM}" y="${f(CY - Ro)}" width="${f(2.6 * S)}" height="${f(Ro - r1)}" fill="url(#hatch4)"/>
+        <rect x="${NM}" y="${f(CY + r1)}" width="${f(2.6 * S)}" height="${f(Ro - r1)}" fill="url(#hatch4)"/>
+        <rect x="${NM}" y="${f(CY - Ro)}" width="${f(2.6 * S)}" height="${f(2 * Ro)}" fill="none" stroke="${NUT}" stroke-width="2.4"/>
+        <line x1="${NM}" y1="${f(CY - R)}" x2="${f(nutThr)}" y2="${f(CY - R)}" stroke="${NUT}" stroke-width="1.1"/>
+        <line x1="${NM}" y1="${f(CY + R)}" x2="${f(nutThr)}" y2="${f(CY + R)}" stroke="${NUT}" stroke-width="1.1"/>
+        <line x1="${NM}" y1="${f(CY - r1)}" x2="${f(nutEnd)}" y2="${f(CY - r1)}" stroke="${NUT}" stroke-width="2.4"/>
+        <line x1="${NM}" y1="${f(CY + r1)}" x2="${f(nutEnd)}" y2="${f(CY + r1)}" stroke="${NUT}" stroke-width="2.4"/>
+        <line x1="${f(nutThr)}" y1="${f(CY - R)}" x2="${f(nutThr)}" y2="${f(CY + R)}" stroke="${NUT}" stroke-width="2.4"/>
 
-        <!-- 1. REN LỖ (Hình cắt đứng) -->
-        <rect x="${nutX}" y="30" width="${nutW}" height="116" fill="none" stroke="#0f172a" stroke-width="2.2"/>
-        <!-- Gạch mặt cắt kéo tới đường đỉnh ren lỗ (y=63 và y=113) -->
-        <rect x="${nutX}" y="30" width="${nutW}" height="33" fill="url(#hatch4)"/>
-        <rect x="${nutX}" y="113" width="${nutW}" height="33" fill="url(#hatch4)"/>
-        <!-- Đường chân ren lỗ (nét liền mảnh y=55, y=121) -->
-        <line x1="${nutX}" y1="55" x2="${nutThreadEndX}" y2="55" stroke="#0f172a" stroke-width="1.1"/>
-        <line x1="${nutX}" y1="121" x2="${nutThreadEndX}" y2="121" stroke="#0f172a" stroke-width="1.1"/>
-        <!-- Đường đỉnh ren lỗ (nét liền đậm y=63, y=113) -->
-        <line x1="${nutX}" y1="63" x2="${nutX + nutW}" y2="63" stroke="#d97706" stroke-width="2.4"/>
-        <line x1="${nutX}" y1="113" x2="${nutX + nutW}" y2="113" stroke="#d97706" stroke-width="2.4"/>
-        <!-- Đường giới hạn ren lỗ -->
-        <line x1="${nutThreadEndX}" y1="55" x2="${nutThreadEndX}" y2="121" stroke="#d97706" stroke-width="2.2"/>
+        <!-- CHI TIẾT CÓ REN TRỤC (vẽ không cắt, nền trắng che ren lỗ ở đoạn ăn khớp) -->
+        <path d="M${f(bx)} ${f(CY - R)} L${f(tip - ch)} ${f(CY - R)} L${f(tip)} ${f(CY - r1)} L${f(tip)} ${f(CY + r1)} L${f(tip - ch)} ${f(CY + R)} L${f(bx)} ${f(CY + R)} Z" fill="#ffffff" stroke="${BOLT}" stroke-width="2.4" stroke-linejoin="round"/>
+        <line x1="${f(tip - ch)}" y1="${f(CY - R)}" x2="${f(tip - ch)}" y2="${f(CY + R)}" stroke="${BOLT}" stroke-width="2.4"/>
+        <line x1="${f(thrStart)}" y1="${f(CY - R)}" x2="${f(thrStart)}" y2="${f(CY + R)}" stroke="${BOLT}" stroke-width="2.4"/>
+        <line x1="${f(thrStart)}" y1="${f(CY - r1)}" x2="${f(tip)}" y2="${f(CY - r1)}" stroke="${BOLT}" stroke-width="1.1"/>
+        <line x1="${f(thrStart)}" y1="${f(CY + r1)}" x2="${f(tip)}" y2="${f(CY + r1)}" stroke="${BOLT}" stroke-width="1.1"/>
 
-        <!-- 2. REN TRỤC (Nền trắng đặc để che khuất hoàn toàn phần ren lỗ tại đoạn ăn khớp) -->
-        <path d="M${boltStartX} 55 L${boltEndX - 9} 55 L${boltEndX} 63 L${boltEndX} 113 L${boltEndX - 9} 121 L${boltStartX} 121 Z" fill="#ffffff" stroke="#0284c7" stroke-width="2.6"/>
-        <!-- Đường vát mép đầu trục -->
-        <line x1="${boltEndX - 9}" y1="55" x2="${boltEndX - 9}" y2="121" stroke="#0284c7" stroke-width="1.4"/>
-        <!-- Đường giới hạn ren trục (nét liền đậm) -->
-        <line x1="${threadLimitX}" y1="55" x2="${threadLimitX}" y2="121" stroke="#0284c7" stroke-width="2.5"/>
-        <!-- Đường chân ren trục (nét liền mảnh y=63, y=113) -->
-        <line x1="${threadLimitX}" y1="63" x2="${boltEndX}" y2="63" stroke="#0f172a" stroke-width="1.1"/>
-        <line x1="${threadLimitX}" y1="113" x2="${boltEndX}" y2="113" stroke="#0f172a" stroke-width="1.1"/>
+        <!-- Đường tâm -->
+        <line x1="${f(Math.min(bx, NM) - 10)}" y1="${CY}" x2="${f(nutEnd + 12)}" y2="${CY}" stroke="#64748b" stroke-width="1" stroke-dasharray="10,3,2,3"/>
 
-        ${hasOverlap ? `
-          <line x1="${overlapStart}" y1="154" x2="${overlapEnd}" y2="154" stroke="#059669" stroke-width="2"/>
-          <line x1="${overlapStart}" y1="148" x2="${overlapStart}" y2="160" stroke="#059669" stroke-width="1.5"/>
-          <line x1="${overlapEnd}" y1="148" x2="${overlapEnd}" y2="160" stroke="#059669" stroke-width="1.5"/>
-          <text x="${(overlapStart + overlapEnd)/2}" y="169" font-size="10.5" font-weight="bold" fill="#059669" text-anchor="middle">Đoạn ăn khớp (chỉ vẽ ren trục)</text>
+        ${engaged ? `
+          <line x1="${NM}" y1="${f(CY + Ro + 10)}" x2="${f(ovEnd)}" y2="${f(CY + Ro + 10)}" stroke="#059669" stroke-width="2"/>
+          <line x1="${NM}" y1="${f(CY + Ro + 5)}" x2="${NM}" y2="${f(CY + Ro + 15)}" stroke="#059669" stroke-width="1.5"/>
+          <line x1="${f(ovEnd)}" y1="${f(CY + Ro + 5)}" x2="${f(ovEnd)}" y2="${f(CY + Ro + 15)}" stroke="#059669" stroke-width="1.5"/>
+          <text x="${f(NM - 6)}" y="${f(CY + Ro + 14)}" font-size="10.5" font-weight="bold" fill="#059669" text-anchor="end">Đoạn ăn khớp: chỉ vẽ ren trục</text>
         ` : `
-          <text x="${(boltStartX + boltEndX)/2}" y="20" font-size="11" font-weight="bold" fill="#0284c7" text-anchor="middle">Ren trục</text>
-          <text x="${nutX + nutW/2}" y="20" font-size="11" font-weight="bold" fill="#d97706" text-anchor="middle">Ren lỗ</text>
-          <text x="210" y="168" font-size="10.5" font-weight="bold" fill="#64748b" text-anchor="middle">Hai chi tiết còn tách rời (chưa ăn khớp)</text>
+          <text x="${f((bx + tip) / 2)}" y="${f(CY + R + 18)}" font-size="11" font-weight="bold" fill="${BOLT}" text-anchor="middle">Ren trục</text>
+          <text x="${f(NM + 1.3 * S)}" y="${f(CY + Ro + 15)}" font-size="11" font-weight="bold" fill="${NUT}" text-anchor="middle">Ren lỗ (hình cắt)</text>
         `}
       `;
     }
@@ -1758,7 +1854,7 @@
     window.animateP4 = function(engage) {
       if (state.p4AnimId) cancelAnimationFrame(state.p4AnimId);
       const target = engage ? 100 : 0;
-      const speed = 0.5;
+      const speed = 0.3;
       const step = () => {
         if (engage && state.p4Progress < target) {
           state.p4Progress = Math.min(100, state.p4Progress + speed);
@@ -1834,12 +1930,20 @@
       renderer.render(scene, camera);
     }
 
-    window.onload = function() {
+    // Màn hình cảm ứng: chạm vào đường nét cũng hiện quy ước
+    document.getElementById('convention-svg').addEventListener('click', e => {
+      const g = e.target.closest('.conv-hover-target');
+      if (g) g.dispatchEvent(new MouseEvent('mouseenter'));
+    });
+
+    function init() {
       onWindowResize();
       renderProfileDetail(state.profile);
       rebuildScene();
       animate();
-    };
+    }
+    if (document.readyState === 'complete') init();
+    else window.addEventListener('load', init);
   </script>
 </body>
 </html>
