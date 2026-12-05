@@ -1036,7 +1036,7 @@ route(/^\/onluyen$/, () => {
       ${row('#/thuchanh', '📊', 'green', 'Lượt thực hành của em', 'Số lần làm và điểm từng lần ở các bài thực hành')}
       ${window.STC_SGK ? row('#/sgk', '📘', '', 'Sách giáo khoa', 'Đọc lại lí thuyết từng bài') : ''}
       ${row('#/sotay', '📕', 'red', 'Sổ tay câu sai', 'Làm lại những câu em từng sai')}
-      ${g === '10' || gv ? row('#/gocchieu', '📐', 'amber', 'Góc chiếu 1 & 3 – luyện thêm', 'Nhận biết nhanh, xếp hình chiếu nhiều vật thể') : ''}
+      ${gv ? row('#/gocchieu', '📐', 'amber', 'Góc chiếu 1 & 3 – luyện thêm', 'Nhận biết nhanh, xếp hình chiếu nhiều vật thể') : ''}
       ${row('#/trochoi', '🎮', 'amber', 'Trò chơi', 'Đoán từ, ô chữ, lật ô đoán tranh')}</div>` }
   ];
   let open = '';
@@ -2288,8 +2288,7 @@ const GV_APPS = k => {
     A('#/chude?by=bai&k=' + k, '📖', '', 'Ôn theo bài học', 'Câu hỏi từng bài SGK Lớp ' + k + ', chấm ngay', 'HS'),
     ...(k === '12' ? [A('#/chude?by=bai&k=10', '📗', 'green', 'Ôn tập Khối 10', 'Trắc nghiệm theo từng bài SGK Lớp 10', 'HS'),
       A('#/chude?by=bai&k=11', '📙', 'amber', 'Ôn tập Khối 11', 'Trắc nghiệm theo từng bài SGK Lớp 11', 'HS')] : []),
-    ...(k === '10' ? [A('#/tuluyenve', '📷', 'violet', 'AI kiểm tra/chấm bài vẽ', 'Chọn loại bài, gửi đề, gửi bài vẽ – AI chỉ lỗi sai', 'HS'),
-      A('#/gocchieu', '🎯', 'amber', 'Góc chiếu 1 & 3 – luyện thêm', 'Nhận biết, xếp hình chiếu nhiều vật thể', 'HS')] : [])
+    ...(k === '10' ? [A('#/tuluyenve', '📷', 'violet', 'AI kiểm tra/chấm bài vẽ', 'Chọn loại bài, gửi đề, gửi bài vẽ – AI chỉ lỗi sai', 'HS')] : [])
   ];
   const gv = [
     ...(k === '12' ? [A('#/gv/thitn', '📊', 'green', 'Quản lý đề luyện thi TN', 'Kết quả từng đề, câu HS hay sai', 'GV')] : []),
