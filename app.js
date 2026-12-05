@@ -5191,7 +5191,8 @@ route(/^\/gv\/matran$/, async params => {
         <div class="hint" style="margin-top:6px">Bấm Sinh đề: app bốc câu theo ma trận ra ngay <b>1 đề</b> để thầy/cô xem, sửa câu, đổi câu, đổi đáp án, chèn hình (bấm <b>🎲 Đề mới</b> để lấy đề khác). Xong bấm <b>✅ Duyệt đề</b> → xem đề đúng định dạng → chọn số mã đề, mã đề → <b>📤 Xuất đề</b> (Word, PDF đề và đáp án, mã QR TNMaker).</div>
         <div id="msg"></div><button class="btn block" id="go" style="margin-top:12px">🧾 Sinh đề</button></div>
       <div id="dtx"></div>
-      <h2>Đề đã xuất</h2><div id="dt">${ds === null ? '<div class="card empty">Đang tải…</div>' : examList()}</div>`);
+      <details class="card" id="nkd" style="margin-top:16px" ${store.get('nk_open', false) ? 'open' : ''}><summary style="cursor:pointer"><b>📜 Nhật kí sinh đề</b> <span class="hint">– bấm để xem / ẩn các đề đã xuất</span></summary><div id="dt" style="margin-top:8px">${ds === null ? '<div class="card empty">Đang tải…</div>' : examList()}</div></details>`);
+    if ($('#nkd')) $('#nkd').ontoggle = () => store.set('nk_open', $('#nkd').open);
     const totals = () => {
       readCells(); const T = { b: 0, h: 0, v: 0, ds: 0, tl: 0 }; let over = 0;
       rows.forEach(r => { const c = cells[r.key] || {}; let sm = 0; LV.forEach(([f]) => { T[f] += +c[f] || 0; sm += +c[f] || 0; });
