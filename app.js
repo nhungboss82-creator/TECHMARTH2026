@@ -5609,7 +5609,8 @@ function examEditModal(d, id, onSaved) {
   const ce = (k, html, ph) => `<div class="ex-ce" contenteditable="true" data-ce="${k}" data-ph="${esc(ph || '')}" style="border:1px solid var(--line,#ccd);border-radius:10px;padding:8px 10px;min-height:38px;background:#fff;margin:2px 0 6px;overflow:auto;max-height:280px;flex-shrink:0">${html || ''}</div>`;
   const ov = document.createElement('div'); ov.className = 'modal-ov';
   ov.innerHTML = `<div class="modal-box ed-box" style="max-width:760px"><div class="row" style="align-items:center"><h2 class="grow" style="margin:0">✏️ Sửa câu cho đề này</h2><button class="btn ghost sm" data-x>✕</button></div>
-    <div class="hint" style="margin:4px 0 8px">Chỉ thay đổi trong đề <b>${esc(d.TieuDe || '')}</b> · câu gốc trong ngân hàng <b>giữ nguyên</b>. Giữ đúng bài học, mức độ (${esc(q.md || '')}) và yêu cầu cần đạt theo ma trận.</div>
+    <div class="hint" style="margin:4px 0 8px">Chỉ thay đổi trong đề <b>${esc(d.TieuDe || '')}</b> · câu gốc trong ngân hàng <b>giữ nguyên</b>.</div>
+    <div class="redo-box" style="margin:0 0 8px">📌 Ô ma trận của câu: <b>${esc(q.bai || q.cd || '')}</b> · <b>${ty === 'T' ? 'Đúng/Sai' : ty === 'L' ? 'Tự luận' : 'Trắc nghiệm'}</b>${q.md && ty !== 'T' ? ' · mức <b>' + esc(q.md) + '</b>' : ''}. Sửa nhưng giữ đúng bài học, dạng câu và mức độ để đảm bảo yêu cầu cần đạt: ${/vận/i.test(q.md || '') ? '<i>Vận dụng – tính toán, áp dụng vào tình huống thực tế (đổi số liệu thì tính lại đáp án)</i>' : /hiểu/i.test(q.md || '') ? '<i>Hiểu – giải thích, so sánh, phân biệt, chỉ ra mối quan hệ</i>' : ty === 'T' ? '<i>a: Biết · b: Hiểu · c–d: Vận dụng</i>' : '<i>Biết – nhận biết, nêu được, kể tên</i>'}.</div>
     <label>Nội dung câu hỏi <span class="hint">(sửa trực tiếp – đổi số liệu, câu chữ; hình giữ nguyên)</span></label>${ce('s', q.s)}
     ${ty === 'M' ? `<label>Các phương án <span class="hint">(bấm chữ cái để chọn đáp án đúng)</span></label>${[0, 1, 2, 3].map(i => `<div class="row ex-op" style="gap:6px;align-items:flex-start;margin:4px 0"><button type="button" class="btn sm ${LETTERS[i] === mAns ? '' : 'ghost'}" data-m="${LETTERS[i]}" style="min-width:42px">${LETTERS[i]}</button><div class="grow">${ce('o' + i, q.o[i])}</div></div>`).join('')}
       <label>Giải thích <span class="hint">(không bắt buộc)</span></label>${ce('e', eStr)}` : ''}
@@ -5678,19 +5679,33 @@ route(/^\/gv\/dethi\/(D\w+)$/, async (params, maDT) => {
     return `<div class="dt-q"><div class="dt-qh"><b>Câu ${n}.</b>${tag}${sw}</div>${sanitize(q.s)}<div class="dt-tf">${[0, 1, 2, 3].map(k => `<div><b>${'abcd'[k]})</b> ${sanitize(q.o[k])} <span class="pill ${a[k] === 'Đ' ? 'ok' : 'bad'}${ed ? ' dt-tg' : ''}" ${ed ? `data-sett="${id}" data-k="${k}"` : ''}>${a[k] === 'Đ' ? 'Đúng' : 'Sai'}${ed ? ' ⇄' : ''}</span></div>`).join('')}</div></div>`;
   };
   const draw = () => {
-    const pend = d.TrangThai === 'cho', v = d.versions[tab], { mc, tf, tl } = examParts(d, v);
+    const pend = d.TrangThai === 'cho';
+    /* 05/12/2026: chỉnh sửa xong đề gốc rồi mới xáo ra các mã đề */
+    const onlyBase = pend && codes.length > 1 && !store.get('xao_' + maDT, false);
+    if (onlyBase) tab = 0;
+    const v = d.versions[tab], { mc, tf, tl } = examParts(d, v);
+    const mtx = (() => { const R = {}, ord = [];
+      v.ids.forEach(id => { const q = bank.byId[id]; if (!q) return; const k = q.bai || q.cd || '—'; if (!R[k]) { R[k] = { B: 0, H: 0, V: 0, T: 0, L: 0 }; ord.push(k); }
+        if (q.t === 'T') R[k].T++; else if (q.t === 'L') R[k].L++; else R[k][/vận/i.test(q.md) ? 'V' : /hiểu/i.test(q.md) ? 'H' : 'B']++; });
+      const sum = c => ord.reduce((s, k) => s + R[k][c], 0);
+      return `<details class="card" ${onlyBase ? 'open' : ''}><summary><b>📊 Đối chiếu ma trận (CV 7991)</b> <span class="hint">– số câu theo bài học và mức độ của ${onlyBase ? 'đề gốc' : 'mã đề ' + esc(v.ma)}; sửa câu giữ nguyên bài và mức độ nên ma trận không đổi</span></summary>
+        <table class="tbl" style="margin-top:8px"><thead><tr><th>Bài học</th><th>Biết</th><th>Hiểu</th><th>Vận dụng</th><th>Đúng/Sai</th><th>Tự luận</th></tr></thead><tbody>
+        ${ord.map(k => `<tr><td>${esc(k)}</td>${['B', 'H', 'V', 'T', 'L'].map(c => `<td style="text-align:center">${R[k][c] || ''}</td>`).join('')}</tr>`).join('')}
+        <tr><td><b>Cộng</b></td>${['B', 'H', 'V', 'T', 'L'].map(c => `<td style="text-align:center"><b>${sum(c)}</b></td>`).join('')}</tr></tbody></table></details>`; })();
     setView(`<a href="#/gv/matran">← Ma trận và đề kiểm tra định kỳ</a>
       <div class="row" style="align-items:center"><h1 class="grow" style="margin:6px 0">${esc(d.TieuDe)}</h1>${pend ? '<span class="pill warn">⏳ Chờ duyệt</span>' : '<span class="pill ok">✅ Đã duyệt</span>'}</div>
       <p class="sub">Lớp ${esc(d.Khoi)} · ${d.ThoiGian} phút · ${codes.length} mã đề: ${codes.join(', ')} · ${v.ids.length} câu/đề</p>
       ${d.thieu && d.thieu.length ? `<div class="err">Ngân hàng chưa đủ câu: ${esc(d.thieu.join('; '))}</div>` : ''}
-      ${pend ? `<div class="card dt-rv"><div class="grow"><b>Kiểm tra & chỉnh sửa đề trước khi dùng</b><div class="hint">① Xem mã đề ${codes[0]}: đáp án đúng tô xanh · bấm <b>✏️ Sửa câu</b> để đổi số liệu, nội dung, phương án, đáp án (chỉ cho đề này – ngân hàng giữ nguyên) hoặc <b>🔁 Đổi câu</b>.<br>② Sửa xong, bấm <b>🔀 Tạo các mã đề</b> để các mã đề còn lại lấy đúng các câu đã sửa (đảo thứ tự câu, đảo phương án).<br>③ Bấm <b>✅ Duyệt đề</b> để tải file đề, đáp án, Excel đáp án và mã QR.</div></div>
-          <button class="btn ghost" id="regen">🔄 Sinh bộ đề khác</button>${codes.length > 1 ? `<button class="btn ghost" id="mk">🔀 Tạo ${codes.length - 1} mã đề còn lại từ mã đề ${codes[0]}</button>` : ''}<button class="btn accent" id="ok">✅ Duyệt đề</button></div>`
+      ${pend ? `<div class="card dt-rv"><div class="grow"><b>${onlyBase ? 'Bước 1 – Kiểm tra & chỉnh sửa đề gốc' : 'Bước 3 – Kiểm tra các mã đề rồi duyệt'}</b><div class="hint">${onlyBase
+            ? `Đáp án đúng tô xanh. Bấm <b>✏️ Sửa câu</b> để đổi số liệu, nội dung, phương án, đáp án theo ý thầy/cô (chỉ cho đề này – ngân hàng giữ nguyên; giữ đúng bài học và mức độ của ma trận) hoặc <b>🔁 Đổi câu</b>.<br>Sửa xong hết, bấm <b>🔀 Xáo đề</b> để tạo ${codes.length} mã đề (${codes.join(', ')}) từ đề gốc: đảo thứ tự câu trong từng phần và đảo phương án.`
+            : `Các mã đề đã được xáo từ đề gốc. Vẫn sửa được câu (sửa ở mã đề nào cũng áp dụng cho mọi mã đề). Bấm <b>✅ Duyệt đề</b> để tải file đề, đáp án, Excel đáp án và mã QR.`}</div></div>
+          <button class="btn ghost" id="regen">🔄 Sinh bộ đề khác</button>${codes.length > 1 ? `<button class="btn ${onlyBase ? 'accent' : 'ghost'}" id="mk">🔀 ${onlyBase ? 'Bước 2 – Xáo đề: tạo ' + codes.length + ' mã đề' : 'Xáo lại các mã đề'}</button>` : ''}${onlyBase ? '' : '<button class="btn accent" id="ok">✅ Duyệt đề</button>'}</div>${mtx}`
         : `<div class="card dt-file"><div class="dt-fi">📄</div><div class="grow"><h3>File đề</h3><div class="hint">${codes.length} mã đề trong 1 file: ${codes.join(', ')}</div></div>
             <button class="btn" id="dl">⬇ Tải file đề</button><button class="btn ghost" id="pa">🖨️ In đề</button></div>
           <div class="card dt-ok"><div class="dt-qr">${qr}</div>
           <div class="grow"><h3 style="margin:0 0 8px">🔑 Đáp án & mã QR chấm bài</h3><div class="dt-codes">${codes.map(c => `<span>${c}</span>`).join('')}</div><div class="hint" style="margin-top:6px">Một mã QR dùng chung cho cả ${codes.length} mã đề</div>
           <div class="row" style="gap:8px;flex-wrap:wrap;margin-top:10px"><button class="btn accent" id="dlk">⬇ Tải file đáp án</button><button class="btn ghost" id="pk">🖨️ In đáp án</button><button class="btn ghost" id="ex">⬇ Excel đáp án (TNMaker)</button><button class="btn ghost" id="cp">🔗 Link chấm</button></div></div></div>`}
-      <div class="tabs dt-tabs">${d.versions.map((x, i) => `<button data-tab="${i}" class="${i === tab ? 'on' : ''}">Mã đề ${x.ma}</button>`).join('')}</div>
+      <div class="tabs dt-tabs">${onlyBase ? `<button class="on">Đề gốc · mã ${esc(codes[0])}</button>` : d.versions.map((x, i) => `<button data-tab="${i}" class="${i === tab ? 'on' : ''}">Mã đề ${x.ma}</button>`).join('')}</div>
       <div class="card" id="pv">${mc.length ? '<h3>Phần I</h3>' + mc.map((id, i) => qView(v, id, i + 1, pend)).join('') : ''}${tf.length ? '<h3>Phần II</h3>' + tf.map((id, i) => qView(v, id, i + 1, pend)).join('') : ''}${tl.length ? '<h3>Phần III</h3>' + tl.map((id, i) => qView(v, id, i + 1, pend)).join('') : ''}</div>
       <div id="msg"></div>`);
     $$('[data-tab]').forEach(b => b.onclick = () => { tab = +b.dataset.tab; draw(); });
@@ -5709,9 +5724,9 @@ route(/^\/gv\/dethi\/(D\w+)$/, async (params, maDT) => {
         store.set('exam_' + maDT, d); toast('Đã lưu câu sửa cho đề này – câu gốc trong ngân hàng giữ nguyên'); const y = scrollY; draw(); scrollTo(0, y); };
       $$('[data-ex]').forEach(b => b.onclick = () => examEditModal(d, b.dataset.ex, afterVar));
       if ($('#mk')) $('#mk').onclick = () => busy($('#mk'), async () => {
-        if (!confirm(`Các mã đề ${codes.slice(1).join(', ')} sẽ được tạo lại từ mã đề ${codes[0]} (cùng các câu, kể cả câu đã sửa; đảo thứ tự câu và phương án). Tiếp tục?`)) return;
+        if (!confirm(`Đã chỉnh sửa xong đề gốc? App sẽ tạo ${codes.length} mã đề (${codes.join(', ')}) từ đề gốc – cùng các câu, kể cả câu đã sửa; đảo thứ tự câu và phương án.`)) return;
         const old = JSON.stringify(d.versions); examRemix(d);
-        try { await api('save_exam_versions', { maDT, versions: d.versions }); store.set('exam_' + maDT, d); toast('Đã tạo các mã đề từ mã đề ' + codes[0]); tab = 0; draw(); }
+        try { await api('save_exam_versions', { maDT, versions: d.versions }); store.set('exam_' + maDT, d); store.set('xao_' + maDT, true); toast('Đã xáo đề: ' + codes.length + ' mã đề'); tab = 0; draw(); scrollTo(0, 0); }
         catch (e) { d.versions = JSON.parse(old); toast(e.message); } });
       const fixAns = async (id, val) => {
         if (saving) return; saving = true; const q = bank.byId[id];
@@ -5721,7 +5736,7 @@ route(/^\/gv\/dethi\/(D\w+)$/, async (params, maDT) => {
       };
       $$('[data-setm]').forEach(el => el.onclick = () => fixAns(el.dataset.setm, LETTERS[+el.dataset.oi]));
       $$('[data-sett]').forEach(el => el.onclick = () => { const id = el.dataset.sett, a = normAns(bank.byId[id]).split(''); a[+el.dataset.k] = a[+el.dataset.k] === 'Đ' ? 'S' : 'Đ'; fixAns(id, a.join('')); });
-      $('#ok').onclick = () => busy($('#ok'), async () => { try { try { await api('approve_exam', { maDT }); } catch (e) { if (!/không hợp lệ/.test(e.message)) throw e; } d.TrangThai = 'mo'; store.set('exam_' + maDT, d); toast('Đã duyệt đề'); draw(); scrollTo(0, 0); } catch (e) { errBox($('#msg'), e); } });
+      if ($('#ok')) $('#ok').onclick = () => busy($('#ok'), async () => { try { try { await api('approve_exam', { maDT }); } catch (e) { if (!/không hợp lệ/.test(e.message)) throw e; } d.TrangThai = 'mo'; store.set('exam_' + maDT, d); toast('Đã duyệt đề'); draw(); scrollTo(0, 0); } catch (e) { errBox($('#msg'), e); } });
       $('#regen').onclick = () => busy($('#regen'), async () => {
         const p = store.get('exgen_' + maDT, null);
         if (!p) { toast('Hãy bấm “Sinh đề” lại từ ma trận'); location.hash = '#/gv/matran'; return; }
