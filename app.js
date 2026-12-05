@@ -5606,7 +5606,7 @@ function examEditModal(d, id, onSaved) {
   const q = bank.byId[id]; if (!q) return;
   const ty = q.t, A = normAns(q), eStr = Array.isArray(q.e) ? q.e.join(' || ') : String(q.e || '');
   let mAns = ty === 'M' ? A : '', tAns = ty === 'T' ? A.split('') : [];
-  const ce = (k, html, ph) => `<div class="ex-ce" contenteditable="true" data-ce="${k}" data-ph="${esc(ph || '')}" style="border:1px solid var(--line,#ccd);border-radius:10px;padding:8px 10px;min-height:38px;background:#fff;margin:2px 0 6px;overflow:auto;max-height:260px">${html || ''}</div>`;
+  const ce = (k, html, ph) => `<div class="ex-ce" contenteditable="true" data-ce="${k}" data-ph="${esc(ph || '')}" style="border:1px solid var(--line,#ccd);border-radius:10px;padding:8px 10px;min-height:38px;background:#fff;margin:2px 0 6px;overflow:auto;max-height:280px;flex-shrink:0">${html || ''}</div>`;
   const ov = document.createElement('div'); ov.className = 'modal-ov';
   ov.innerHTML = `<div class="modal-box ed-box" style="max-width:760px"><div class="row" style="align-items:center"><h2 class="grow" style="margin:0">✏️ Sửa câu cho đề này</h2><button class="btn ghost sm" data-x>✕</button></div>
     <div class="hint" style="margin:4px 0 8px">Chỉ thay đổi trong đề <b>${esc(d.TieuDe || '')}</b> · câu gốc trong ngân hàng <b>giữ nguyên</b>. Giữ đúng bài học, mức độ (${esc(q.md || '')}) và yêu cầu cần đạt theo ma trận.</div>
@@ -5619,6 +5619,7 @@ function examEditModal(d, id, onSaved) {
       <label>Thang điểm / hướng dẫn chấm <span class="hint">(không bắt buộc – vd: Ý 1: 0,5đ; Ý 2: 1đ)</span></label>${ce('e', eStr)}` : ''}
     <div id="exmsg"></div><div class="row" style="margin-top:10px;gap:8px"><span class="grow"></span><button class="btn ghost" data-x>Hủy</button><button class="btn" id="exok">💾 Lưu cho đề này</button></div></div>`;
   document.body.appendChild(ov);
+  if (!document.getElementById('ex-css')) { const s = document.createElement('style'); s.id = 'ex-css'; s.textContent = '.ex-ce img{max-width:100%;max-height:180px;height:auto}.ex-ce:focus{outline:2px solid var(--pri,#2563eb)}'; document.head.appendChild(s); }
   const close = () => ov.remove();
   ov.onclick = e => { if (e.target === ov || e.target.closest('[data-x]')) close(); };
   const val = k => { const el = ov.querySelector(`[data-ce="${k}"]`); return el ? el.innerHTML.replace(/<div><br><\/div>/g, '').trim() : ''; };
