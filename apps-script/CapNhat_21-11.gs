@@ -564,6 +564,25 @@ function cn2311Exam_() {
     update_('DeThi', d._r, { NoiDung: JSON.stringify(clean) });
     return { versions: clean };
   });
+  /* 05/12/2026: bài nào chưa có câu Đúng/Sai thì lấy câu Đúng/Sai của bài khác trong cùng ma trận (đề luôn đủ Phần II nếu ngân hàng có) */
+  if (typeof buildVersion_ === 'function' && typeof matrixPool_ === 'function' && !buildVersion_.cnDS) {
+    const bv0 = buildVersion_;
+    buildVersion_ = function (bank, m, used) {
+      const v = bv0(bank, m, used);
+      try {
+        const need = (m.rows || []).reduce((s, r) => s + (Number(r.ds) || 0), 0), by = {}; bank.forEach(q => { by[q.id] = q; });
+        const ty = id => (by[id] || {}).t, tf = v.ids.filter(id => ty(id) === 'T');
+        if (tf.length < need) {
+          const have = {}; v.ids.forEach(id => { have[id] = 1; });
+          const alt = []; m.rows.forEach(r => { const p = matrixPool_(bank, r, m.Khoi); p.lesson.concat(p.fb).forEach(q => { if (q.t === 'T' && !have[q.id] && !used[q.id]) { have[q.id] = 1; alt.push(q.id); } }); });
+          const add = shuffle_(alt).slice(0, need - tf.length);
+          if (add.length) { add.forEach(id => { used[id] = 1; }); v.ids = v.ids.filter(id => ty(id) === 'M').concat(tf, add, v.ids.filter(id => ty(id) === 'L')); v.miss.push('Đúng/Sai: đã lấy ' + add.length + ' câu từ bài khác trong ma trận'); }
+        }
+      } catch (e) { console.error('buildVersion_ DS: ' + e); }
+      return v;
+    };
+    buildVersion_.cnDS = true;
+  }
   /* bốc câu cho đề mới: bỏ các bản sửa riêng của đề khác */
   const ge2 = API.generate_exam;
   if (ge2) API.generate_exam = req => { const br = bankRows_; bankRows_ = () => br().filter(r => String(r.PhanLoai || '').indexOf('BT ') !== 0); try { return ge2(req); } finally { bankRows_ = br; } };
@@ -2261,10 +2280,16 @@ function cn0312ChamVe_() {
      mỗi lần chấm bài của chính em đó nếu còn chỗ (VE_SLOTS) – GV không phải bấm "AI chấm lại câu vẽ". */
   API.hs_ve_cho = req => {
     const t = auth_(req, 'hs'), key = String(req.key || '');
+    /* kiểm tra nhanh trước (không đọc trang tính): AI đang nghỉ vì quá tải hoặc đã đủ số bài chấm cùng lúc → hẹn lần sau */
+    const c0 = CacheService.getScriptCache(), now0 = Date.now();
+    if (c0.get('AIQ_WAIT') || (parse_(c0.get('VE_SLOT')) || []).filter(x => x && now0 - x.t < 150000).length >= VE_SLOTS) return { wait: true };
     const rs = rows_('KetQua').filter(r => r.MaBai === key && r.MaHS === t.u);
     if (!rs.length) return { chua: true };
     const r = (req.attemptId && rs.find(x => String(x.MaLuot) === String(req.attemptId))) || rs.sort((a, b) => b._r - a._r)[0];
-    const tl0 = (parse_(r.ChiTiet) || {})._tl || {};
+    /* rows_('KetQua') bỏ cột ChiTiet (dữ liệu lớn) → đọc thẳng ô ChiTiet của dòng này */
+    const sh = sheet_('KetQua'), ci = sh.getRange(1, 1, 1, sh.getLastColumn()).getValues()[0].map(String).indexOf('ChiTiet') + 1;
+    const tlOf = () => ci > 0 ? ((parse_(sh.getRange(r._r, ci).getValue()) || {})._tl || {}) : {};
+    const tl0 = tlOf();
     if (!Object.keys(tl0).some(id => tl0[id] && tl0[id].cho_cham)) return { xong: true, tl: tl0, diem: r.Diem };
     const c = CacheService.getScriptCache(), k = 'HSVE_' + r._r;
     if (c.get('AIQ_WAIT') || c.get(k)) return { wait: true };
@@ -2273,7 +2298,7 @@ function cn0312ChamVe_() {
     try { AUTO_HS_ = t.u; API.gv_regrade_essays({ maBai: key, maHS: t.u, maLuot: r.MaLuot }); }
     catch (e) { console.error('hs_ve_cho: ' + e); }
     finally { AUTO_HS_ = null; veSlotFree_(slot); c.remove(k); }
-    const r2 = rows_('KetQua').find(x => x._r === r._r) || r, tl2 = (parse_(r2.ChiTiet) || {})._tl || {};
+    const r2 = rows_('KetQua').find(x => x._r === r._r) || r, tl2 = tlOf();
     return { tl: tl2, diem: r2.Diem, xong: !Object.keys(tl2).some(id => tl2[id] && tl2[id].cho_cham) };
   };
 

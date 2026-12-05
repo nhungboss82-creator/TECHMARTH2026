@@ -1,7 +1,7 @@
 /* SmarttechCN 2026 – Ma trận đề kiểm tra định kì Công nghệ công nghiệp 10, 11, 12
  * theo Công văn 7991/BGDĐT-GDTrH ngày 17/12/2024 (12 câu TN nhiều lựa chọn – 4 câu Đúng/Sai – tự luận).
  * b/h/v: số câu TN theo mức Biết/Hiểu/Vận dụng; ds: số câu Đúng/Sai; tb/th/tv: số câu tự luận theo mức;
- * fb: chủ đề cấp chương trong ngân hàng dùng bù khi bài học chưa đủ câu. */
+ * fb: chủ đề cấp chương trong ngân hàng dùng bù khi bài học chưa đủ câu (tên phải trùng ChuDe bỏ "Lớp N – " hoặc trùng BaiHoc). */
 window.STC_MATRAN = [
  {
   "id": "CV7991-10-GKI",
@@ -22,7 +22,8 @@ window.STC_MATRAN = [
     "value": "Bài 1. Công nghệ và đời sống",
     "type": "bai",
     "fb": [
-     "Công nghệ, hệ thống kĩ thuật và cách mạng công nghiệp"
+     "Công nghệ, hệ thống kĩ thuật và cách mạng công nghiệp",
+     "Công nghệ và đổi mới"
     ]
    },
    {
@@ -37,7 +38,8 @@ window.STC_MATRAN = [
     "value": "Bài 2. Hệ thống kĩ thuật",
     "type": "bai",
     "fb": [
-     "Công nghệ, hệ thống kĩ thuật và cách mạng công nghiệp"
+     "Công nghệ, hệ thống kĩ thuật và cách mạng công nghiệp",
+     "Công nghệ và đổi mới"
     ]
    },
    {
@@ -52,7 +54,8 @@ window.STC_MATRAN = [
     "value": "Bài 3. Công nghệ phổ biến",
     "type": "bai",
     "fb": [
-     "Công nghệ, hệ thống kĩ thuật và cách mạng công nghiệp"
+     "Công nghệ, hệ thống kĩ thuật và cách mạng công nghiệp",
+     "Công nghệ và đổi mới"
     ]
    },
    {
@@ -67,7 +70,8 @@ window.STC_MATRAN = [
     "value": "Bài 4. Một số công nghệ mới",
     "type": "bai",
     "fb": [
-     "Công nghệ, hệ thống kĩ thuật và cách mạng công nghiệp"
+     "Công nghệ, hệ thống kĩ thuật và cách mạng công nghiệp",
+     "Công nghệ và đổi mới"
     ]
    },
    {
@@ -82,7 +86,8 @@ window.STC_MATRAN = [
     "value": "Bài 5. Đánh giá công nghệ",
     "type": "bai",
     "fb": [
-     "Công nghệ, hệ thống kĩ thuật và cách mạng công nghiệp"
+     "Công nghệ, hệ thống kĩ thuật và cách mạng công nghiệp",
+     "Công nghệ và đổi mới"
     ]
    },
    {
@@ -97,7 +102,8 @@ window.STC_MATRAN = [
     "value": "Bài 6. Cách mạng công nghiệp",
     "type": "bai",
     "fb": [
-     "Công nghệ, hệ thống kĩ thuật và cách mạng công nghiệp"
+     "Công nghệ, hệ thống kĩ thuật và cách mạng công nghiệp",
+     "Công nghệ và đổi mới"
     ]
    }
   ]
@@ -121,7 +127,8 @@ window.STC_MATRAN = [
     "value": "Bài 1. Công nghệ và đời sống",
     "type": "bai",
     "fb": [
-     "Công nghệ, hệ thống kĩ thuật và cách mạng công nghiệp"
+     "Công nghệ, hệ thống kĩ thuật và cách mạng công nghiệp",
+     "Công nghệ và đổi mới"
     ]
    },
    {
@@ -136,7 +143,8 @@ window.STC_MATRAN = [
     "value": "Bài 2. Hệ thống kĩ thuật",
     "type": "bai",
     "fb": [
-     "Công nghệ, hệ thống kĩ thuật và cách mạng công nghiệp"
+     "Công nghệ, hệ thống kĩ thuật và cách mạng công nghiệp",
+     "Công nghệ và đổi mới"
     ]
    },
    {
@@ -151,7 +159,8 @@ window.STC_MATRAN = [
     "value": "Bài 3. Công nghệ phổ biến",
     "type": "bai",
     "fb": [
-     "Công nghệ, hệ thống kĩ thuật và cách mạng công nghiệp"
+     "Công nghệ, hệ thống kĩ thuật và cách mạng công nghiệp",
+     "Công nghệ và đổi mới"
     ]
    },
    {
@@ -166,7 +175,8 @@ window.STC_MATRAN = [
     "value": "Bài 4. Một số công nghệ mới",
     "type": "bai",
     "fb": [
-     "Công nghệ, hệ thống kĩ thuật và cách mạng công nghiệp"
+     "Công nghệ, hệ thống kĩ thuật và cách mạng công nghiệp",
+     "Công nghệ và đổi mới"
     ]
    },
    {
@@ -181,7 +191,8 @@ window.STC_MATRAN = [
     "value": "Bài 5. Đánh giá công nghệ",
     "type": "bai",
     "fb": [
-     "Công nghệ, hệ thống kĩ thuật và cách mạng công nghiệp"
+     "Công nghệ, hệ thống kĩ thuật và cách mạng công nghiệp",
+     "Công nghệ và đổi mới"
     ]
    },
    {
@@ -196,7 +207,8 @@ window.STC_MATRAN = [
     "value": "Bài 6. Cách mạng công nghiệp",
     "type": "bai",
     "fb": [
-     "Công nghệ, hệ thống kĩ thuật và cách mạng công nghiệp"
+     "Công nghệ, hệ thống kĩ thuật và cách mạng công nghiệp",
+     "Công nghệ và đổi mới"
     ]
    },
    {
@@ -211,7 +223,8 @@ window.STC_MATRAN = [
     "value": "Bài 7. Ngành nghề kĩ thuật, công nghệ",
     "type": "bai",
     "fb": [
-     "Công nghệ, hệ thống kĩ thuật và cách mạng công nghiệp"
+     "Công nghệ, hệ thống kĩ thuật và cách mạng công nghiệp",
+     "Công nghệ và đổi mới"
     ]
    },
    {
@@ -226,7 +239,8 @@ window.STC_MATRAN = [
     "value": "Bài 8. Bản vẽ kĩ thuật và tiêu chuẩn trình bày bản vẽ kĩ thuật",
     "type": "bai",
     "fb": [
-     "Bản vẽ kĩ thuật"
+     "Bản vẽ kĩ thuật",
+     "Vẽ kĩ thuật"
     ]
    },
    {
@@ -241,7 +255,8 @@ window.STC_MATRAN = [
     "value": "Bài 9. Hình chiếu vuông góc",
     "type": "bai",
     "fb": [
-     "Bản vẽ kĩ thuật"
+     "Bản vẽ kĩ thuật",
+     "Vẽ kĩ thuật"
     ]
    },
    {
@@ -256,7 +271,8 @@ window.STC_MATRAN = [
     "value": "Bài 10. Hình cắt và mặt cắt",
     "type": "bai",
     "fb": [
-     "Bản vẽ kĩ thuật"
+     "Bản vẽ kĩ thuật",
+     "Vẽ kĩ thuật"
     ]
    },
    {
@@ -271,7 +287,8 @@ window.STC_MATRAN = [
     "value": "Bài 11. Hình chiếu trục đo",
     "type": "bai",
     "fb": [
-     "Bản vẽ kĩ thuật"
+     "Bản vẽ kĩ thuật",
+     "Vẽ kĩ thuật"
     ]
    },
    {
@@ -286,7 +303,8 @@ window.STC_MATRAN = [
     "value": "Bài 12. Hình chiếu phối cảnh",
     "type": "bai",
     "fb": [
-     "Bản vẽ kĩ thuật"
+     "Bản vẽ kĩ thuật",
+     "Vẽ kĩ thuật"
     ]
    }
   ]
@@ -310,7 +328,8 @@ window.STC_MATRAN = [
     "value": "Bài 13. Biểu diễn quy ước ren",
     "type": "bai",
     "fb": [
-     "Bản vẽ kĩ thuật"
+     "Bản vẽ kĩ thuật",
+     "Vẽ kĩ thuật"
     ]
    },
    {
@@ -325,7 +344,8 @@ window.STC_MATRAN = [
     "value": "Bài 14. Bản vẽ cơ khí",
     "type": "bai",
     "fb": [
-     "Bản vẽ kĩ thuật"
+     "Bản vẽ kĩ thuật",
+     "Vẽ kĩ thuật"
     ]
    },
    {
@@ -340,7 +360,8 @@ window.STC_MATRAN = [
     "value": "Bài 15. Bản vẽ xây dựng",
     "type": "bai",
     "fb": [
-     "Bản vẽ kĩ thuật"
+     "Bản vẽ kĩ thuật",
+     "Vẽ kĩ thuật"
     ]
    },
    {
@@ -356,7 +377,8 @@ window.STC_MATRAN = [
     "type": "bai",
     "fb": [
      "Thiết kế kĩ thuật và vẽ kĩ thuật trên máy tính",
-     "Bản vẽ kĩ thuật"
+     "Bản vẽ kĩ thuật",
+     "Vẽ kĩ thuật"
     ]
    },
    {
@@ -410,7 +432,8 @@ window.STC_MATRAN = [
     "value": "Bài 13. Biểu diễn quy ước ren",
     "type": "bai",
     "fb": [
-     "Bản vẽ kĩ thuật"
+     "Bản vẽ kĩ thuật",
+     "Vẽ kĩ thuật"
     ]
    },
    {
@@ -425,7 +448,8 @@ window.STC_MATRAN = [
     "value": "Bài 14. Bản vẽ cơ khí",
     "type": "bai",
     "fb": [
-     "Bản vẽ kĩ thuật"
+     "Bản vẽ kĩ thuật",
+     "Vẽ kĩ thuật"
     ]
    },
    {
@@ -440,7 +464,8 @@ window.STC_MATRAN = [
     "value": "Bài 15. Bản vẽ xây dựng",
     "type": "bai",
     "fb": [
-     "Bản vẽ kĩ thuật"
+     "Bản vẽ kĩ thuật",
+     "Vẽ kĩ thuật"
     ]
    },
    {
@@ -456,7 +481,8 @@ window.STC_MATRAN = [
     "type": "bai",
     "fb": [
      "Thiết kế kĩ thuật và vẽ kĩ thuật trên máy tính",
-     "Bản vẽ kĩ thuật"
+     "Bản vẽ kĩ thuật",
+     "Vẽ kĩ thuật"
     ]
    },
    {
@@ -1010,7 +1036,8 @@ window.STC_MATRAN = [
     "value": "Bài 21. Khái quát chung về ô tô",
     "type": "bai",
     "fb": [
-     "Cấu tạo và hệ thống trên ô tô"
+     "Cấu tạo và hệ thống trên ô tô",
+     "Ô tô"
     ]
    },
    {
@@ -1025,7 +1052,8 @@ window.STC_MATRAN = [
     "value": "Bài 22. Hệ thống truyền lực",
     "type": "bai",
     "fb": [
-     "Cấu tạo và hệ thống trên ô tô"
+     "Cấu tạo và hệ thống trên ô tô",
+     "Ô tô"
     ]
    },
    {
@@ -1040,7 +1068,8 @@ window.STC_MATRAN = [
     "value": "Bài 23. Bánh xe và hệ thống treo ô tô",
     "type": "bai",
     "fb": [
-     "Cấu tạo và hệ thống trên ô tô"
+     "Cấu tạo và hệ thống trên ô tô",
+     "Ô tô"
     ]
    },
    {
@@ -1055,7 +1084,8 @@ window.STC_MATRAN = [
     "value": "Bài 24. Hệ thống lái",
     "type": "bai",
     "fb": [
-     "Cấu tạo và hệ thống trên ô tô"
+     "Cấu tạo và hệ thống trên ô tô",
+     "Ô tô"
     ]
    },
    {
@@ -1070,7 +1100,8 @@ window.STC_MATRAN = [
     "value": "Bài 25. Hệ thống phanh. An toàn khi tham gia giao thông",
     "type": "bai",
     "fb": [
-     "Cấu tạo và hệ thống trên ô tô"
+     "Cấu tạo và hệ thống trên ô tô",
+     "Ô tô"
     ]
    }
   ]

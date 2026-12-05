@@ -5167,7 +5167,14 @@ function buildFromMatrix(m) {
       short('Tự luận', n, x.length); tl.push(...x);
     });
   });
-  return { ids: [...mc, ...tf, ...tl].map(q => q.id), miss, nTL: tl.length };
+  /* 05/12/2026: bài nào chưa có câu Đúng/Sai thì lấy câu Đúng/Sai của bài khác trong cùng ma trận – đề luôn đủ Phần II (4 điểm) nếu ngân hàng có */
+  const needDS = m.rows.reduce((s, r) => s + (+r.ds || 0), 0);
+  if (tf.length < needDS) {
+    const alt = [...new Set(m.rows.flatMap(r => rowPool(m.khoi, r).all))].filter(q => q.t === 'T' && !used.has(q.id));
+    const x = shuffle(alt).slice(0, needDS - tf.length); x.forEach(q => used.add(q.id)); tf.push(...x);
+    if (x.length) miss.push(`Đúng/Sai: đã lấy ${x.length} câu từ bài khác trong ma trận`);
+  }
+  return { ids: [...mc, ...tf, ...tl].map(q => q.id), miss, nTL: tl.length, nDS: tf.length, needDS };
 }
 const mxTotals = rows => rows.reduce((a, r) => { ['b', 'h', 'v', 'ds', 'tb', 'th', 'tv'].forEach(k => a[k] += +r[k] || 0); return a; }, { b: 0, h: 0, v: 0, ds: 0, tb: 0, th: 0, tv: 0 });
 
@@ -5512,7 +5519,7 @@ async function printExam(d, which, withKey, o = {}) {
     parts.push(`<section class="page">${exHead(d, v.ma || '……')}
       ${mc.length ? `<p class="sec">${exSec1(mc.length, pt.p1)}</p>${mc.map((id, i) => examQ(bank.byId[id], v, i + 1)).join('')}` : ''}
       ${tf.length ? `<p class="sec">${exSec2(tf.length, pt.p2)}</p>${tf.map((id, i) => examQ(bank.byId[id], v, i + 1)).join('')}` : ''}
-      ${tl.length ? `<p class="sec">${exSec3(pt.p3)}</p>${tl.map((id, i) => examQ(bank.byId[id], v, i + 1)).join('')}` : ''}
+      ${tl.length ? `<p class="sec">${exSec3(pt.p3)}</p>${(tp => tl.map((id, i) => exQ(id, v, i + 1, tp)).join(''))(exTLp(tl, pt.p3))}` : ''}
       <p style="text-align:center">----- HẾT -----</p>${o.noQr ? '' : `<p class="hint">${o.note || 'Quét mã QR để nhập đáp án và chấm điểm ngay trên SmarttechCN 2026.'}</p>`}</section>`);
   }
   if (withKey) {
@@ -5547,6 +5554,10 @@ const exMon = k => String(k) === '10' ? 'CÔNG NGHỆ 10' : 'CÔNG NGHỆ CÔNG 
 const exTitle = d => /^ĐỀ\s/i.test(String(d.TieuDe || '')) ? String(d.TieuDe) : 'ĐỀ ' + String(d.TieuDe || 'KIỂM TRA');
 const exPt = x => (Math.round(x * 100) / 100).toFixed(1).replace('.', ',');
 const exPts = (mc, tf) => ({ p1: mc * 0.25, p2: tf, p3: Math.max(0, 10 - mc * 0.25 - tf) });
+/* 05/12/2026: điểm từng câu tự luận chia theo tổng điểm Phần III (tỉ lệ DiemTL, làm tròn 0,25; câu cuối nhận phần dư) – in đề không còn "(1 điểm)" lệch tổng */
+const exTLp = (tl, p3) => { const w = tl.map(id => +(bank.byId[id] || {}).p || 1), W = w.reduce((a, b) => a + b, 0) || 1, out = {}; let used = 0;
+  tl.forEach((id, i) => { const x = i === tl.length - 1 ? Math.round((p3 - used) * 100) / 100 : Math.round(p3 * w[i] / W * 4) / 4; out[id] = x; used += x; }); return out; };
+const exQ = (id, v, n, tp) => { const q = bank.byId[id]; return examQ(tp && tp[id] != null ? Object.assign({}, q, { p: tp[id] }) : q, v, n); };
 function exHead(d, ma) {
   return `<table class="dl-ehd" style="width:100%;border-collapse:collapse"><tr>
     <td style="width:42%;text-align:center;vertical-align:top">SỞ GD&amp;ĐT THÀNH PHỐ HUẾ<br><b>TRƯỜNG THPT ..................</b><div style="width:38%;margin:4px auto 4px;border-top:1px solid #000"></div><i>(Đề thi có ... trang)</i></td>
@@ -5567,7 +5578,7 @@ function examBlocks(d, qr, kind) {
     B.push(exHead(d, v.ma));
     if (mc.length) { B.push(`<p class="dl-sec" style="font-weight:400">${exSec1(mc.length, pt.p1)}</p>`); mc.forEach((id, i) => B.push(examQ(bank.byId[id], v, i + 1))); }
     if (tf.length) { B.push(`<p class="dl-sec" style="font-weight:400">${exSec2(tf.length, pt.p2)}</p>`); tf.forEach((id, i) => B.push(examQ(bank.byId[id], v, i + 1))); }
-    if (tl.length) { B.push(`<p class="dl-sec" style="font-weight:400">${exSec3(pt.p3)}</p>`); tl.forEach((id, i) => B.push(examQ(bank.byId[id], v, i + 1))); }
+    if (tl.length) { B.push(`<p class="dl-sec" style="font-weight:400">${exSec3(pt.p3)}</p>`); const tp = exTLp(tl, pt.p3); tl.forEach((id, i) => B.push(exQ(id, v, i + 1, tp))); }
     B.push('<p style="text-align:center">----- HẾT -----</p>');
   });
   return B;
@@ -5620,7 +5631,8 @@ async function examDocx(d, qr, onProg, kind) {
     if (tf.length) { out.push(P([B(`PHẦN II. Câu trắc nghiệm đúng sai (${exPt(pt.p2)} điểm). `), I(`Thí sinh trả lời từ câu 1 đến câu ${tf.length}. Trong mỗi ý a), b), c), d) ở mỗi câu, thí sinh chọn đúng hoặc sai.`)], { spacing: { before: 120, after: 60 } }));
       for (const [i, id] of tf.entries()) { const q = bank.byId[id]; await add(sanitize(q.s), [B(`Câu ${i + 1}. `)]); for (let k = 0; k < 4; k++) await add(sanitize(q.o[k] || ''), [B('abcd'[k] + ') ')], true); if (onProg) onProg(++done, total); } }
     if (tl.length) { out.push(P([B(`PHẦN III. Tự luận (${exPt(pt.p3)} điểm).`)], { spacing: { before: 120, after: 60 } }));
-      for (const [i, id] of tl.entries()) { const q = bank.byId[id]; await add(sanitize(q.s), [B(`Câu ${i + 1}. `), new D.TextRun({ text: `(${fmt(q.p || 1)} điểm) `, italics: true })]); if (onProg) onProg(++done, total); } }
+      const tp = exTLp(tl, pt.p3);
+      for (const [i, id] of tl.entries()) { const q = bank.byId[id]; await add(sanitize(q.s), [B(`Câu ${i + 1}. `), new D.TextRun({ text: `(${fmt(tp[id])} điểm) `, italics: true })]); if (onProg) onProg(++done, total); } }
     out.push(P([new D.TextRun('----- HẾT -----')], { alignment: C }));
   }
   if (kind !== 'exam') { out.push(P([B('ĐÁP ÁN – ' + d.TieuDe, { size: 26 })], { alignment: C }), P([qrRun(110)], { alignment: C }),
