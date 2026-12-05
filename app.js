@@ -5190,7 +5190,8 @@ route(/^\/gv\/matran$/, async params => {
         <div class="row"><div class="grow"><label for="tg">Thời gian (phút)</label><input id="tg" type="number" min="10" max="120" value="${t ? t.thoiGian : 45}"></div></div>
         <div class="hint" style="margin-top:6px">Bấm Sinh đề: app bốc câu theo ma trận ra ngay <b>1 đề</b> để thầy/cô xem, sửa câu, đổi câu, đổi đáp án, chèn hình (bấm <b>🎲 Đề mới</b> để lấy đề khác). Xong bấm <b>✅ Duyệt đề</b> → xem đề đúng định dạng → chọn số mã đề, mã đề → <b>📤 Xuất đề</b> (Word, PDF đề và đáp án, mã QR TNMaker).</div>
         <div id="msg"></div><button class="btn block" id="go" style="margin-top:12px">🧾 Sinh đề</button></div>
-      <h2>Đề đã sinh</h2><div id="dt">${ds === null ? '<div class="card empty">Đang tải…</div>' : examList()}</div>`);
+      <div id="dtx"></div>
+      <h2>Đề đã xuất</h2><div id="dt">${ds === null ? '<div class="card empty">Đang tải…</div>' : examList()}</div>`);
     const totals = () => {
       readCells(); const T = { b: 0, h: 0, v: 0, ds: 0, tl: 0 }; let over = 0;
       rows.forEach(r => { const c = cells[r.key] || {}; let sm = 0; LV.forEach(([f]) => { T[f] += +c[f] || 0; sm += +c[f] || 0; });
@@ -5206,6 +5207,7 @@ route(/^\/gv\/matran$/, async params => {
     $$('[data-src]').forEach(b => b.onclick = () => { remember(); keep.td = ''; setTpl(b.dataset.src); draw(); });
     $('#go').onclick = () => busy($('#go'), async () => {
       readCells(); remember();
+      if (curDT) { const old = store.get('exam_' + curDT, null); if (old && old.TrangThai === 'cho') api('discard_exam', { maDT: curDT }).catch(() => {}); curDT = ''; }
       const t0 = tplOf();
       const mrows = mtLessons(k).map(r => { const c = cells[r.key] || {}, tl = +c.tl || 0, same = c.tb + c.th + c.tv === tl;
         return { type: r.type, value: r.value, fb: r.fb, b: +c.b || 0, h: +c.h || 0, v: +c.v || 0, ds: +c.ds || 0, tb: same ? +c.tb || 0 : 0, th: same ? +c.th || 0 : tl, tv: same ? +c.tv || 0 : 0 }; })
@@ -5222,11 +5224,16 @@ route(/^\/gv\/matran$/, async params => {
         const d = await api('generate_exam', p); d.TrangThai = d.TrangThai || 'cho';
         store.set('exam_' + d.MaDT, d); store.set('exgen_' + d.MaDT, p);
         if (d.thieu && d.thieu.length) alert('Ngân hàng chưa đủ câu cho:\n' + d.thieu.join('\n') + '\nApp đã lấy bù câu cùng chương nếu có.');
-        store.set('mtk_' + d.MaDT, k); location.hash = '#/gv/dethi/' + d.MaDT;
+        store.set('mtk_' + d.MaDT, k); openEd(d.MaDT);
       } catch (e) { errBox($('#msg'), e); }
     });
   };
-  const examList = () => { const l = ds.filter(d => String(d.Khoi) === k); return l.length ? '<div class="list">' + l.map(d => `<a class="item" href="#/gv/dethi/${d.MaDT}"><div class="grow"><b>${esc(d.TieuDe)}</b> ${d.TrangThai === 'cho' ? '<span class="pill warn">✏️ Đang soạn</span>' : ''}<div class="meta">Lớp ${esc(d.Khoi)} · ${d.SoMaDe} mã đề · ${esc(d.TenGV)} · ${dt(d.NgayTao)}</div></div>›</a>`).join('') + '</div>' : '<div class="card empty">Chưa sinh đề nào.</div>'; };
+  /* 05/12/2026: Sinh đề → đề hiện ngay bên dưới ma trận để sửa, duyệt, xuất */
+  let curDT = '';
+  const openEd = id => { curDT = id; const el = $('#dtx'); if (!el) return;
+    examEditor(id, { put: html => { const x = $('#dtx'); if (x) x.innerHTML = html; }, top: () => { const x = $('#dtx'); if (x) x.scrollIntoView({ behavior: 'smooth', block: 'start' }); },
+      embedded: true, el, onNew: id2 => openEd(id2) }).then(() => { const x = $('#dtx'); if (x) x.scrollIntoView({ behavior: 'smooth', block: 'start' }); }); };
+  const examList = () => { const l = ds.filter(d => String(d.Khoi) === k && d.TrangThai !== 'cho'); return l.length ? '<div class="list">' + l.map(d => `<a class="item" href="#/gv/dethi/${d.MaDT}"><div class="grow"><b>${esc(d.TieuDe)}</b> ${d.TrangThai === 'cho' ? '<span class="pill warn">✏️ Đang soạn</span>' : ''}<div class="meta">Lớp ${esc(d.Khoi)} · ${d.SoMaDe} mã đề · ${esc(d.TenGV)} · ${dt(d.NgayTao)}</div></div>›</a>`).join('') + '</div>' : '<div class="card empty">Chưa sinh đề nào.</div>'; };
   draw();
   try { ds = await api('list_exams'); } catch (e) { ds = []; }
   if (/^#\/gv\/matran(\?|$)/.test(location.hash) && $('#dt')) $('#dt').innerHTML = examList();
@@ -5487,13 +5494,11 @@ async function printExam(d, which, withKey, o = {}) {
   for (const v of (o.keyOnly ? [] : vs)) {
     const mc = v.ids.filter(id => bank.byId[id] && bank.byId[id].t === 'M'), tf = v.ids.filter(id => bank.byId[id] && bank.byId[id].t === 'T'), tl = v.ids.filter(id => bank.byId[id] && bank.byId[id].t === 'L');
     const qr = o.noQr ? '' : await qrSvg(o.link || (d.MaDT ? chamAllLink(d) : chamLink(d.MaDT, v.ma)), 2);
-    parts.push(`<section class="page"><table class="hd"><tr><td><b>SỞ GD&amp;ĐT ……………………</b><br><b>TRƯỜNG ……………………</b><br><i>(Đề có ${v.ids.length} câu)</i></td>
-      <td style="text-align:center"><b>${esc(d.TieuDe)}</b><br><b>MÔN: CÔNG NGHỆ ${esc(d.Khoi)}</b><br><i>Thời gian làm bài: ${d.ThoiGian} phút, không kể thời gian phát đề</i></td>
-      <td style="text-align:right">${qr}${v.ma ? `<br><b>Mã đề: ${v.ma}</b>` : ''}</td></tr></table>
-      <p>Họ và tên: ……………………………………… Lớp: ………… Số báo danh: …………</p>
-      ${mc.length ? `<p class="sec"><b>PHẦN I. Câu trắc nghiệm nhiều phương án lựa chọn.</b> Thí sinh trả lời từ câu 1 đến câu ${mc.length}. Mỗi câu chỉ chọn một phương án.</p>${mc.map((id, i) => examQ(bank.byId[id], v, i + 1)).join('')}` : ''}
-      ${tf.length ? `<p class="sec"><b>PHẦN II. Câu trắc nghiệm đúng sai.</b> Thí sinh trả lời từ câu 1 đến câu ${tf.length}. Trong mỗi ý a), b), c), d) ở mỗi câu, chọn đúng hoặc sai.</p>${tf.map((id, i) => examQ(bank.byId[id], v, i + 1)).join('')}` : ''}
-      ${tl.length ? `<p class="sec"><b>PHẦN III. Tự luận</b> (${fmt(Math.max(0, 10 - mc.length * 0.25 - tf.length))} điểm).</p>${tl.map((id, i) => examQ(bank.byId[id], v, i + 1)).join('')}` : ''}
+    const pt = exPts(mc.length, tf.length); void qr;
+    parts.push(`<section class="page">${exHead(d, v.ma || '……')}
+      ${mc.length ? `<p class="sec">${exSec1(mc.length, pt.p1)}</p>${mc.map((id, i) => examQ(bank.byId[id], v, i + 1)).join('')}` : ''}
+      ${tf.length ? `<p class="sec">${exSec2(tf.length, pt.p2)}</p>${tf.map((id, i) => examQ(bank.byId[id], v, i + 1)).join('')}` : ''}
+      ${tl.length ? `<p class="sec">${exSec3(pt.p3)}</p>${tl.map((id, i) => examQ(bank.byId[id], v, i + 1)).join('')}` : ''}
       <p style="text-align:center">----- HẾT -----</p>${o.noQr ? '' : `<p class="hint">${o.note || 'Quét mã QR để nhập đáp án và chấm điểm ngay trên SmarttechCN 2026.'}</p>`}</section>`);
   }
   if (withKey) {
@@ -5523,6 +5528,20 @@ function examParts(d, v) {
   const ty = t => v.ids.filter(id => bank.byId[id] && bank.byId[id].t === t);
   return { mc: ty('M'), tf: ty('T'), tl: ty('L') };
 }
+/* 05/12/2026: đầu đề và lời dẫn từng phần theo mẫu đề kiểm tra (Sở GD&ĐT, trường để chấm chấm, mã đề trong khung) */
+const exMon = k => String(k) === '10' ? 'CÔNG NGHỆ 10' : 'CÔNG NGHỆ CÔNG NGHIỆP ' + k;
+const exTitle = d => /^ĐỀ\s/i.test(String(d.TieuDe || '')) ? String(d.TieuDe) : 'ĐỀ ' + String(d.TieuDe || 'KIỂM TRA');
+const exPt = x => (Math.round(x * 100) / 100).toFixed(1).replace('.', ',');
+const exPts = (mc, tf) => ({ p1: mc * 0.25, p2: tf, p3: Math.max(0, 10 - mc * 0.25 - tf) });
+function exHead(d, ma) {
+  return `<table class="dl-ehd" style="width:100%;border-collapse:collapse"><tr>
+    <td style="width:42%;text-align:center;vertical-align:top">SỞ GD&amp;ĐT THÀNH PHỐ HUẾ<br><b>TRƯỜNG THPT ..................</b><div style="width:38%;margin:4px auto 4px;border-top:1px solid #000"></div><i>(Đề thi có ... trang)</i></td>
+    <td style="text-align:center;vertical-align:top"><b>${esc(exTitle(d))}</b><br><b>Môn: ${esc(exMon(d.Khoi))}</b><br><i>Thời gian làm bài: ${esc(d.ThoiGian)} phút, không kể thời gian phát đề</i><div style="width:32%;margin:4px auto 0;border-top:1px solid #000"></div></td></tr></table>
+    <table style="width:100%;border-collapse:collapse;margin-top:6px"><tr><td>Họ và tên thí sinh: …………………………………… Số báo danh: ………</td><td style="text-align:right;white-space:nowrap"><span style="border:1px solid #000;padding:2px 8px;font-weight:700">Mã đề: ${esc(ma)}</span></td></tr></table>`;
+}
+const exSec1 = (n, pt) => `<b>PHẦN I. Câu trắc nghiệm nhiều phương án lựa chọn (${exPt(pt)} điểm).</b> <i>Thí sinh trả lời từ câu 1 đến câu ${n}. Mỗi câu hỏi thí sinh chỉ chọn một phương án.</i>`;
+const exSec2 = (n, pt) => `<b>PHẦN II. Câu trắc nghiệm đúng sai (${exPt(pt)} điểm).</b> <i>Thí sinh trả lời từ câu 1 đến câu ${n}. Trong mỗi ý a), b), c), d) ở mỗi câu, thí sinh chọn đúng hoặc sai.</i>`;
+const exSec3 = pt => `<b>PHẦN III. Tự luận (${exPt(pt)} điểm).</b>`;
 /* các khối HTML của cả bộ đề (PDF): mỗi mã đề một trang mới, cuối là đáp án */
 function examBlocks(d, qr, kind) {
   const B = [];
@@ -5530,12 +5549,11 @@ function examBlocks(d, qr, kind) {
   d.versions.forEach((v, vi) => {
     const { mc, tf, tl } = examParts(d, v);
     if (vi) B.push('<!--PB-->');
-    B.push(`<table class="dl-ehd"><tr><td><b>SỞ GD&amp;ĐT ……………………</b><br><b>TRƯỜNG ……………………</b><br><i>(Đề có ${v.ids.length} câu)</i></td>
-      <td style="text-align:center"><b>${esc(d.TieuDe)}</b><br><b>MÔN: CÔNG NGHỆ ${esc(d.Khoi)}</b><br><i>Thời gian làm bài: ${d.ThoiGian} phút, không kể thời gian phát đề</i></td>
-      <td style="text-align:right;width:120px">${qr}<br><b>Mã đề: ${v.ma}</b></td></tr></table><p>Họ và tên: ……………………………………… Lớp: ………… Số báo danh: …………</p>`);
-    if (mc.length) { B.push(`<p class="dl-sec">PHẦN I. Câu trắc nghiệm nhiều phương án lựa chọn. Mỗi câu chỉ chọn một phương án.</p>`); mc.forEach((id, i) => B.push(examQ(bank.byId[id], v, i + 1))); }
-    if (tf.length) { B.push(`<p class="dl-sec">PHẦN II. Câu trắc nghiệm đúng sai. Trong mỗi ý a), b), c), d) ở mỗi câu, chọn đúng hoặc sai.</p>`); tf.forEach((id, i) => B.push(examQ(bank.byId[id], v, i + 1))); }
-    if (tl.length) { B.push(`<p class="dl-sec">PHẦN III. Tự luận (${fmt(Math.max(0, 10 - mc.length * 0.25 - tf.length))} điểm).</p>`); tl.forEach((id, i) => B.push(examQ(bank.byId[id], v, i + 1))); }
+    const pt = exPts(mc.length, tf.length);
+    B.push(exHead(d, v.ma));
+    if (mc.length) { B.push(`<p class="dl-sec" style="font-weight:400">${exSec1(mc.length, pt.p1)}</p>`); mc.forEach((id, i) => B.push(examQ(bank.byId[id], v, i + 1))); }
+    if (tf.length) { B.push(`<p class="dl-sec" style="font-weight:400">${exSec2(tf.length, pt.p2)}</p>`); tf.forEach((id, i) => B.push(examQ(bank.byId[id], v, i + 1))); }
+    if (tl.length) { B.push(`<p class="dl-sec" style="font-weight:400">${exSec3(pt.p3)}</p>`); tl.forEach((id, i) => B.push(examQ(bank.byId[id], v, i + 1))); }
     B.push('<p style="text-align:center">----- HẾT -----</p>');
   });
   return B;
@@ -5572,16 +5590,20 @@ async function examDocx(d, qr, onProg, kind) {
     const { mc, tf, tl } = examParts(d, v), nb = { top: { style: D.BorderStyle.NONE }, bottom: { style: D.BorderStyle.NONE }, left: { style: D.BorderStyle.NONE }, right: { style: D.BorderStyle.NONE } };
     const cell = (ch, w, al) => new D.TableCell({ borders: nb, width: { size: w, type: D.WidthType.PERCENTAGE }, children: ch.map(r => new D.Paragraph({ alignment: al, children: r })) });
     if (vi) out.push(P([], { pageBreakBefore: true }));
+    const pt = exPts(mc.length, tf.length), I = (t, o = {}) => new D.TextRun(Object.assign({ text: t, italics: true }, o)), R = (t, o = {}) => new D.TextRun(Object.assign({ text: t }, o));
     out.push(new D.Table({ width: { size: 100, type: D.WidthType.PERCENTAGE }, rows: [new D.TableRow({ children: [
-      cell([[B('SỞ GD&ĐT ……………………', { size: 22 })], [B('TRƯỜNG ……………………', { size: 22 })], [new D.TextRun({ text: `(Đề có ${v.ids.length} câu)`, italics: true, size: 22 })]], 34, D.AlignmentType.LEFT),
-      cell([[B(d.TieuDe, { size: 24 })], [B('MÔN: CÔNG NGHỆ ' + d.Khoi, { size: 24 })], [new D.TextRun({ text: `Thời gian làm bài: ${d.ThoiGian} phút, không kể thời gian phát đề`, italics: true })]], 44, C),
-      cell([[qrRun(80)], [B('Mã đề: ' + v.ma)]], 22, D.AlignmentType.RIGHT)] })] }));
-    out.push(P([new D.TextRun('Họ và tên: ……………………………………… Lớp: ………… Số báo danh: …………')], { spacing: { before: 120, after: 80 } }));
-    if (mc.length) { out.push(P([B('PHẦN I. Câu trắc nghiệm nhiều phương án lựa chọn. Mỗi câu chỉ chọn một phương án.')], { spacing: { before: 120, after: 60 } }));
+      cell([[R('SỞ GD&ĐT THÀNH PHỐ HUẾ', { size: 24 })], [B('TRƯỜNG THPT ..................', { size: 24 })], [R('—————', { size: 20 })], [I('(Đề thi có ... trang)', { size: 24 })]], 42, C),
+      cell([[B(exTitle(d), { size: 24 })], [B('Môn: ' + exMon(d.Khoi), { size: 24 })], [I(`Thời gian làm bài: ${d.ThoiGian} phút, không kể thời gian phát đề`, { size: 24 })], [R('—————', { size: 20 })]], 58, C)] })] }));
+    const bx = { style: D.BorderStyle.SINGLE, size: 6, color: '000000' };
+    out.push(new D.Table({ width: { size: 100, type: D.WidthType.PERCENTAGE }, rows: [new D.TableRow({ children: [
+      new D.TableCell({ borders: nb, width: { size: 76, type: D.WidthType.PERCENTAGE }, children: [new D.Paragraph({ children: [R('Họ và tên thí sinh: …………………………………… Số báo danh: ………')] })] }),
+      new D.TableCell({ borders: { top: bx, bottom: bx, left: bx, right: bx }, width: { size: 24, type: D.WidthType.PERCENTAGE }, children: [new D.Paragraph({ alignment: C, children: [B('Mã đề: ' + v.ma)] })] })] })] }));
+    void qrRun;
+    if (mc.length) { out.push(P([B(`PHẦN I. Câu trắc nghiệm nhiều phương án lựa chọn (${exPt(pt.p1)} điểm). `), I(`Thí sinh trả lời từ câu 1 đến câu ${mc.length}. Mỗi câu hỏi thí sinh chỉ chọn một phương án.`)], { spacing: { before: 160, after: 60 } }));
       for (const [i, id] of mc.entries()) { const q = bank.byId[id], p = v.perm[id] || [0, 1, 2, 3]; await add(sanitize(q.s), [B(`Câu ${i + 1}. `)]); for (let j = 0; j < 4; j++) await add(sanitize(q.o[p[j]] || ''), [B(LETTERS[j] + '. ')], true); if (onProg) onProg(++done, total); } }
-    if (tf.length) { out.push(P([B('PHẦN II. Câu trắc nghiệm đúng sai. Trong mỗi ý a), b), c), d) ở mỗi câu, chọn đúng hoặc sai.')], { spacing: { before: 120, after: 60 } }));
+    if (tf.length) { out.push(P([B(`PHẦN II. Câu trắc nghiệm đúng sai (${exPt(pt.p2)} điểm). `), I(`Thí sinh trả lời từ câu 1 đến câu ${tf.length}. Trong mỗi ý a), b), c), d) ở mỗi câu, thí sinh chọn đúng hoặc sai.`)], { spacing: { before: 120, after: 60 } }));
       for (const [i, id] of tf.entries()) { const q = bank.byId[id]; await add(sanitize(q.s), [B(`Câu ${i + 1}. `)]); for (let k = 0; k < 4; k++) await add(sanitize(q.o[k] || ''), [B('abcd'[k] + ') ')], true); if (onProg) onProg(++done, total); } }
-    if (tl.length) { out.push(P([B(`PHẦN III. Tự luận (${fmt(Math.max(0, 10 - mc.length * 0.25 - tf.length))} điểm).`)], { spacing: { before: 120, after: 60 } }));
+    if (tl.length) { out.push(P([B(`PHẦN III. Tự luận (${exPt(pt.p3)} điểm).`)], { spacing: { before: 120, after: 60 } }));
       for (const [i, id] of tl.entries()) { const q = bank.byId[id]; await add(sanitize(q.s), [B(`Câu ${i + 1}. `), new D.TextRun({ text: `(${fmt(q.p || 1)} điểm) `, italics: true })]); if (onProg) onProg(++done, total); } }
     out.push(P([new D.TextRun('----- HẾT -----')], { alignment: C }));
   }
@@ -5697,10 +5719,10 @@ function examSwap(d, id) {
   d.versions.forEach(v => { const i = v.ids.indexOf(id); if (i < 0) return; v.ids[i] = n.id; delete v.perm[id]; if (n.t === 'M') v.perm[n.id] = n.nd ? [0, 1, 2, 3] : [0, 1, 2, 3].sort(() => Math.random() - .5); });
   return n;
 }
-route(/^\/gv\/dethi\/(D\w+)$/, async (params, maDT) => {
-  if (!needGV()) return;
+/* 05/12/2026: trình soạn đề dùng chung – trang riêng (#/gv/dethi/…) hoặc nhúng ngay dưới ma trận (H.embedded) */
+async function examEditor(maDT, H) {
   let d = store.get('exam_' + maDT, null);
-  if (!d || !d.TrangThai) { if (!d) setView('<div class="card empty">Đang tải…</div>'); try { d = await api('get_exam', { maDT }); store.set('exam_' + maDT, d); } catch (e) { if (!d) { errBox(V, e); return; } } }
+  if (!d || !d.TrangThai) { if (!d) H.put('<div class="card empty">Đang tải…</div>'); try { d = await api('get_exam', { maDT }); store.set('exam_' + maDT, d); } catch (e) { if (!d) { errBox(H.el || V, e); return; } } }
   if (d.versions.some(v => v.ids.some(id => !bank.byId[id]))) await syncBank(true);
   let qr = await qrSvg(chamAllLink(d), 4);
   let tab = 0, saving = false, editing = '';
@@ -5731,14 +5753,14 @@ route(/^\/gv\/dethi\/(D\w+)$/, async (params, maDT) => {
         <table class="tbl" style="margin-top:8px"><thead><tr><th>Bài học</th><th>Biết</th><th>Hiểu</th><th>Vận dụng</th><th>Đúng/Sai</th><th>Tự luận</th></tr></thead><tbody>
         ${ord.map(k => `<tr><td>${esc(k)}</td>${['B', 'H', 'V', 'T', 'L'].map(c => `<td style="text-align:center">${R[k][c] || ''}</td>`).join('')}</tr>`).join('')}
         <tr><td><b>Cộng</b></td>${['B', 'H', 'V', 'T', 'L'].map(c => `<td style="text-align:center"><b>${sum(c)}</b></td>`).join('')}</tr></tbody></table></details>`; })();
-    setView(`<a href="#/gv/matran">← Ma trận và đề kiểm tra định kỳ</a>
+    H.put(`${H.embedded ? '' : '<a href="#/gv/matran">← Ma trận và đề kiểm tra định kỳ</a>'}
       <div class="row" style="align-items:center"><h1 class="grow" style="margin:6px 0">${esc(d.TieuDe)}</h1>${pend ? '<span class="pill warn">✏️ Đang soạn đề</span>' : '<span class="pill ok">✅ Đã duyệt</span>'}</div>
       <p class="sub">Lớp ${esc(d.Khoi)} · ${d.ThoiGian} phút · ${onlyBase ? 'đề gốc' : codes.length + ' mã đề: ' + codes.join(', ')} · ${v.ids.length} câu/đề</p>
       ${d.thieu && d.thieu.length ? `<div class="err">Ngân hàng chưa đủ câu: ${esc(d.thieu.join('; '))}</div>` : ''}
       ${pend ? (rvMode ? `<div class="card dt-rv"><div class="grow"><b>Bước 2 – Xem đề trước khi xuất</b><div class="hint">Đề đã duyệt nội dung, trình bày đúng định dạng đề kiểm tra (tên Sở, trường để trống cho thầy/cô điền). Kéo xuống cuối để chọn số mã đề, mã đề rồi bấm <b>📤 Xuất đề</b>.</div></div>
           <button class="btn ghost" id="back">← Quay lại sửa</button></div>`
         : `<div class="card dt-rv"><div class="grow"><b>Bước 1 – Xem & chỉnh sửa đề</b><div class="hint">Đáp án đúng tô xanh. <b>✏️ Sửa câu</b>: đổi số liệu, nội dung, phương án, đáp án, chèn hình (chỉ cho đề này – ngân hàng giữ nguyên) · <b>🔁 Đổi câu</b>: câu khác cùng bài, cùng mức độ · <b>🎲 Đề mới</b>: bốc lại cả đề theo ma trận. Thấy ổn thì bấm <b>✅ Duyệt đề</b> ở cuối trang.</div></div>
-          <button class="btn" id="regen">🎲 Đề mới</button><a class="btn ghost" href="#/gv/matran?k=${esc(d.Khoi)}">← Ma trận</a></div>${mtx}`)
+          <button class="btn" id="regen">🎲 Đề mới</button>${H.embedded ? '' : `<a class="btn ghost" href="#/gv/matran?k=${esc(d.Khoi)}">← Ma trận</a>`}</div>${mtx}`)
         : `<div class="card dt-file"><div class="dt-fi">📄</div><div class="grow"><h3>File đề</h3><div class="hint">${codes.length} mã đề trong 1 file: ${codes.join(', ')}</div></div>
             <button class="btn" id="dl">⬇ Tải file đề</button><button class="btn ghost" id="pa">🖨️ In đề</button></div>
           <div class="card dt-ok"><div class="dt-qr">${qr}</div>
@@ -5758,7 +5780,7 @@ route(/^\/gv\/dethi\/(D\w+)$/, async (params, maDT) => {
           <div class="hint" id="xcodes" style="margin-top:6px"></div>
           <div class="hint">Xuất đề: tạo các mã đề từ đề đã duyệt (đảo thứ tự câu trong từng phần, đảo phương án), rồi có ngay file Word và PDF của đề và đáp án, Excel đáp án, mã QR nhập đáp án vào TNMaker.</div></div>`; })()
         : `<div class="card" style="text-align:center;border:2px solid var(--ok,#16a34a)"><button class="btn accent" id="duyet" style="font-size:17px;padding:12px 28px">✅ Duyệt đề</button><div class="hint" style="margin-top:6px">Duyệt nội dung đề → xem đề đúng định dạng đề kiểm tra → chọn số mã đề, mã đề → xuất file</div></div>`) : ''}
-      <div id="msg"></div>`);
+      <div id="dtmsg"></div>`);
     $$('[data-tab]').forEach(b => b.onclick = () => { tab = +b.dataset.tab; draw(); });
     if (pend) {
       $$('[data-sw]').forEach(b => b.onclick = async () => {
@@ -5774,8 +5796,8 @@ route(/^\/gv\/dethi\/(D\w+)$/, async (params, maDT) => {
         if (Array.isArray(r.versions) && r.versions.length === d.versions.length) d.versions = r.versions.map((v, i) => Object.assign({}, d.versions[i], { ids: v.ids, perm: v.perm || {} }));
         store.set('exam_' + maDT, d); toast('Đã lưu câu sửa cho đề này – câu gốc trong ngân hàng giữ nguyên'); const y = scrollY; draw(); scrollTo(0, y); };
       $$('[data-ex]').forEach(b => b.onclick = () => examEditModal(d, b.dataset.ex, afterVar));
-      if ($('#duyet')) $('#duyet').onclick = () => { store.set('duyet_' + maDT, true); draw(); scrollTo(0, 0); };
-      if ($('#back')) $('#back').onclick = () => { store.set('duyet_' + maDT, false); draw(); scrollTo(0, 0); };
+      if ($('#duyet')) $('#duyet').onclick = () => { store.set('duyet_' + maDT, true); draw(); H.top(); };
+      if ($('#back')) $('#back').onclick = () => { store.set('duyet_' + maDT, false); draw(); H.top(); };
       /* 05/12/2026: xáo đề – chọn số mã đề, mã đề đầu tiên */
       const xcodes = () => { const n = Math.max(1, Math.min(24, Math.round(+$('#xn').value || 1))), m = String($('#xm').value || '').trim();
         if (!/^\d{3,4}$/.test(m) || +m + n - 1 > (m.length === 4 ? 9999 : 999)) return null; return Array.from({ length: n }, (_, i) => String(+m + i).padStart(m.length, '0')); };
@@ -5792,7 +5814,7 @@ route(/^\/gv\/dethi\/(D\w+)$/, async (params, maDT) => {
           try { await api('approve_exam', { maDT }); } catch (e) { if (!/không hợp lệ/.test(e.message)) throw e; }
           d.TrangThai = 'mo'; store.set('exam_' + maDT, d); store.set('xn_' + maDT, c.length); store.set('xm_' + maDT, c[0]); store.del('duyet_' + maDT);
           try { qr = await qrSvg(chamAllLink(d), 4); } catch (e) {}
-          toast('Đã xuất ' + c.length + ' mã đề'); tab = 0; draw(); scrollTo(0, 0);
+          toast('Đã xuất ' + c.length + ' mã đề'); tab = 0; draw(); H.top();
         } catch (e) { toast(/không hợp lệ/.test(e.message) && /Thao tác|action/i.test(e.message) ? 'Máy chủ chưa cập nhật chức năng xuất đề' : e.message); } });
       if ($('#xao')) $('#xao').onclick = () => busy($('#xao'), async () => {
         const c = xcodes(); if (!c) { toast('Mã đề gồm 3–4 chữ số (ví dụ 6011)'); return; }
@@ -5801,7 +5823,7 @@ route(/^\/gv\/dethi\/(D\w+)$/, async (params, maDT) => {
         const tmp = { versions: nv }; examRemix(tmp);
         try { const r = await api('exam_set_versions', { maDT, versions: tmp.versions });
           d.versions = r.versions; codes.length = 0; d.versions.forEach(x => codes.push(x.ma));
-          store.set('exam_' + maDT, d); store.set('xao_' + maDT, true); store.set('xn_' + maDT, c.length); try { qr = await qrSvg(chamAllLink(d), 4); } catch (e) {} toast('Đã xáo đề: ' + c.length + ' mã đề'); tab = 0; draw(); scrollTo(0, 0); }
+          store.set('exam_' + maDT, d); store.set('xao_' + maDT, true); store.set('xn_' + maDT, c.length); try { qr = await qrSvg(chamAllLink(d), 4); } catch (e) {} toast('Đã xáo đề: ' + c.length + ' mã đề'); tab = 0; draw(); H.top(); }
         catch (e) { toast(/không hợp lệ/.test(e.message) && /Thao tác|action/i.test(e.message) ? 'Máy chủ chưa cập nhật chức năng xáo đề' : e.message); } });
       const fixAns = async (id, val) => {
         if (saving) return; saving = true; const q = bank.byId[id];
@@ -5811,13 +5833,13 @@ route(/^\/gv\/dethi\/(D\w+)$/, async (params, maDT) => {
       };
       $$('[data-setm]').forEach(el => el.onclick = () => fixAns(el.dataset.setm, LETTERS[+el.dataset.oi]));
       $$('[data-sett]').forEach(el => el.onclick = () => { const id = el.dataset.sett, a = normAns(bank.byId[id]).split(''); a[+el.dataset.k] = a[+el.dataset.k] === 'Đ' ? 'S' : 'Đ'; fixAns(id, a.join('')); });
-      if ($('#ok')) $('#ok').onclick = () => busy($('#ok'), async () => { try { try { await api('approve_exam', { maDT }); } catch (e) { if (!/không hợp lệ/.test(e.message)) throw e; } d.TrangThai = 'mo'; store.set('exam_' + maDT, d); toast('Đã duyệt đề'); draw(); scrollTo(0, 0); } catch (e) { errBox($('#msg'), e); } });
+      if ($('#ok')) $('#ok').onclick = () => busy($('#ok'), async () => { try { try { await api('approve_exam', { maDT }); } catch (e) { if (!/không hợp lệ/.test(e.message)) throw e; } d.TrangThai = 'mo'; store.set('exam_' + maDT, d); toast('Đã duyệt đề'); draw(); H.top(); } catch (e) { errBox($('#dtmsg'), e); } });
       if ($('#regen')) $('#regen').onclick = () => busy($('#regen'), async () => {
         const p = store.get('exgen_' + maDT, null);
         if (!p) { toast('Hãy bấm “Sinh đề” lại từ ma trận'); location.hash = '#/gv/matran'; return; }
         if (!confirm('Bỏ bộ đề này và sinh bộ đề mới?')) return;
         try { try { await api('discard_exam', { maDT }); } catch (e) { if (!/không hợp lệ/.test(e.message)) throw e; } const n = await api('generate_exam', p); n.TrangThai = n.TrangThai || 'cho';
-          store.set('exam_' + n.MaDT, n); store.set('exgen_' + n.MaDT, p); location.hash = '#/gv/dethi/' + n.MaDT; } catch (e) { errBox($('#msg'), e); }
+          store.set('exam_' + n.MaDT, n); store.set('exgen_' + n.MaDT, p); H.onNew(n.MaDT); } catch (e) { errBox($('#dtmsg'), e); }
       });
     } else {
       $('#dl').onclick = () => examFileModal(d, qr, 'exam');
@@ -5832,7 +5854,9 @@ route(/^\/gv\/dethi\/(D\w+)$/, async (params, maDT) => {
     }
   };
   draw();
-});
+}
+route(/^\/gv\/dethi\/(D\w+)$/, (params, maDT) => { if (!needGV()) return; examEditor(maDT, { put: setView, top: () => scrollTo(0, 0), embedded: false, onNew: id => { location.hash = '#/gv/dethi/' + id; } }); });
+
 /* HS quét QR chung của bộ đề → chọn mã đề của mình */
 try { if (localStorage.getItem('stc_debug')) window.STC_DEBUG = { examPdf, examDocx, qrSvg, chamAllLink, bank }; } catch (e) {}
 route(/^\/cham\/(D\w+)$/, (params, maDT) => {
