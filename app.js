@@ -1911,7 +1911,7 @@ route(/^\/ketquabai$/, params => {
     const failed = L.pendingTL.some(id => L.tl && L.tl[id] && L.tl[id].cho_cham);
     if (L.selfTL) return `<div class="card note">✍️ Bài có <b>${n} câu tự luận</b>. Chế độ này chưa có AI chấm: em hãy đối chiếu <b>đáp án mẫu</b> ở phần xem lại và bấm tự chấm để có điểm đầy đủ.</div>`;
     const why = (L.pendingTL.map(id => L.tl && L.tl[id] && L.tl[id].loi).find(Boolean)) || '';
-    if (failed && /nộp cùng lúc/.test(why)) return `<div class="card note">⏳ ${esc(why)} Điểm trên chưa gồm câu vẽ; điểm sẽ cập nhật khi thầy cô cho AI chấm.</div>`;
+    if (failed && /nộp cùng lúc/.test(why)) return `<div class="card note">⏳ ${esc(why)} Điểm trên chưa gồm câu vẽ. AI sẽ <b>tự chấm trong vài phút</b> – em để trang này mở, điểm tự cập nhật (đóng trang thì lần sau mở lại trang này AI chấm tiếp).</div>`;
     if (failed) return `<div class="card note">⚠️ AI chưa chấm được ${n} câu tự luận${why ? ' (' + esc(why) + ')' : ' (có thể máy chủ chưa cài khóa Gemini hoặc hết lượt)'}. Điểm trên chưa gồm các câu này${L.loai === 'baigiao' ? '; thầy cô sẽ xem lại bài' : ' – em có thể tự chấm theo đáp án mẫu bên dưới'}.</div>`;
     return `<div class="card note">${navigator.onLine ? `🤖 AI đang chấm <b>${n} câu tự luận</b> (khoảng 10–40 giây)…` : `📴 Đang ngoại tuyến – ${n} câu tự luận sẽ được AI chấm khi có mạng.`} Điểm hiện tại mới tính phần trắc nghiệm.</div>`;
   };
@@ -1988,6 +1988,20 @@ route(/^\/ketquabai$/, params => {
   cleanup = () => document.removeEventListener('synced', onSync);
   draw();
   if (locked() && navigator.onLine && (L.synced || !isLast)) checkRelease();
+  /* 05/12/2026: câu vẽ "chờ chấm" (cả lớp nộp cùng lúc) → máy em tự nhờ máy chủ chấm, khoảng 1 phút một lần, không cần thầy cô bấm */
+  const myHash = location.hash; let veN = 0;
+  const veAuto = async () => {
+    if (location.hash !== myHash || DEMO || !session || session.role !== 'hs' || L.loai !== 'baigiao' || !L.key || !L.pendingTL || unsent()) return;
+    if (!L.pendingTL.some(id => L.tl && L.tl[id] && L.tl[id].cho_cham) || ++veN > 30) return;
+    if (navigator.onLine) try {
+      const r = await api('hs_ve_cho', { key: L.key, attemptId: L.attemptId });
+      if (r && r.chua) return;
+      if (r && r.tl) { const g = {}; L.pendingTL.forEach(id => { if (r.tl[id] && !r.tl[id].cho_cham) g[id] = r.tl[id]; });
+        if (Object.keys(g).length) { applyTL(L, g); if (isLast) saveLast(L); else saveRv(L); if (location.hash === myHash) draw(); toast('🤖 AI đã chấm xong câu vẽ – điểm đã cập nhật', 5000); } }
+    } catch (e) {}
+    setTimeout(veAuto, 60000);
+  };
+  setTimeout(veAuto, 15000);
 });
 
 route(/^\/bxh$/, async params => {

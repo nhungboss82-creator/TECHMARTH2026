@@ -1847,6 +1847,9 @@ function cn0312ChamVe_() {
     '7) CÙNG MỘT BÀI PHẢI CÙNG ĐIỂM: chấm lần lượt từng tiêu chí, mỗi tiêu chí cho điểm theo bậc 0,25, không cảm tính; hai ảnh chụp của cùng một bài vẽ phải cho cùng kết quả.',
     '9) SO TỪNG NÉT VỚI HÌNH CHIẾU ĐÚNG (04/12/2026): trước khi cho điểm, tự dựng đầy đủ ba hình chiếu ĐÚNG của vật thể theo hướng chiếu ở quy tắc 1 (mỗi hình: đường bao, mọi cạnh thấy, mọi cạnh khuất, đường tâm của lỗ/trụ) – nếu có ảnh đáp án mẫu thì lấy đáp án mẫu làm chuẩn – ghi ngắn vào "dap_an_tu_dung". Sau đó đối chiếu TỪNG NÉT: mỗi cạnh thấy bị thiếu, mỗi nét khuất bị thiếu hoặc vẽ thừa, nét vẽ sai loại (khuất mà vẽ liền, thấy mà vẽ đứt), lỗ thiếu đường tâm, hình dạng sai đều là LỖI – phải ghi vào "loi_ve" và trừ điểm ở tiêu chí tương ứng. Không bỏ qua lỗi với lí do "có thể hiểu là đúng".',
     '10) KHÔNG CHO ĐIỂM TỐI ĐA khi "loi_ve" (hoặc "loi") còn lỗi. Chỉ hạ xuống không quá 5 điểm khi CHẮC CHẮN bài đặt sai vị trí hình chiếu theo phương pháp chiếu, thiếu hẳn một hình chiếu, hoặc vẽ sai hướng chiếu đứng đã xác định ở quy tắc 1 (cả ba hình đều không khớp hướng đó). Không chắc chắn thì KHÔNG hạ điểm kiểu này, chỉ trừ theo từng lỗi cụ thể và ghi rõ trong nhận xét để giáo viên kiểm tra.',
+    '11) KHÔNG CÓ ẢNH ĐÁP ÁN MẪU (bình thường với bài vẽ khối 10 – giáo viên không tải đáp án): BẮT BUỘC tự dựng hình đúng theo quy tắc 9 từ ảnh/chữ của đề và hướng chiếu ở quy tắc 1, ghi vào "dap_an_tu_dung", RỒI MỚI so từng nét. Không vì thiếu đáp án mà cho điểm cao "cho chắc", cũng không trừ "cho chắc".',
+    '12) BẢNG TRỪ ĐIỂM CỐ ĐỊNH (thang 10 – quy đổi theo tỉ lệ nếu bảng chấm khác thang; trừ trong đúng tiêu chí có lỗi, không trừ quá điểm tối đa của tiêu chí): thiếu hẳn một hình chiếu → mất cả điểm tiêu chí hình đó; một hình chiếu sai hình dạng so với vật thể → trừ 1,5; thiếu hoặc thừa một cạnh thấy → trừ 0,5 mỗi cạnh; thiếu nét khuất ở chỗ bị che (lỗ, rãnh) hoặc vẽ cạnh khuất bằng nét liền → trừ 0,5 mỗi chỗ; thiếu đường tâm / trục đối xứng → trừ 0,25 mỗi chỗ; đặt sai vị trí hình chiếu bằng hoặc cạnh theo phương pháp chiếu → trừ 1 ở tiêu chí bố trí; không dóng thẳng hoặc lệch kích thước rõ rệt (quá 15%) → trừ 0,5; không phân biệt nét đậm / nét mảnh / nét đứt → trừ 0,5; bản vẽ bẩn, tẩy xoá nhiều → trừ 0,25. Bài hình cắt, trục đo, phối cảnh trừ theo cùng mức: sai hình dạng / sai loại hình 1–1,5; thiếu hoặc thừa một cạnh, một vùng gạch 0,5; sai loại nét 0,25–0,5. Cùng một lỗi lặp lại ở nhiều hình: trừ đủ ở hình đầu, mỗi hình sau 0,25. Mỗi lỗi ghi đúng mức trừ vào "tru_diem"; "dat" của tiêu chí = điểm tối đa − tổng "tru_diem" của tiêu chí đó (không âm); "diem" = tổng "dat".',
+    '13) KẾT QUẢ ỔN ĐỊNH: chỉ trừ lỗi CHẮC CHẮN nhìn thấy trên ảnh; chỗ nghi ngờ (mờ, khuất sáng) ghi "có thể…" trong nhận xét và KHÔNG trừ. Không trừ điểm vì những thứ đề không yêu cầu.',
     '8) THÔNG TIN CÁ NHÂN: trên ảnh có họ tên, số điện thoại, địa chỉ, ảnh mặt người… thì ghi "thong_tin_ca_nhan": true và "thong_tin_mo_ta" (ví dụ "họ tên và số điện thoại ở góc dưới bên phải") nhưng KHÔNG chép lại nội dung đó; không có thì false. Không trừ điểm vì việc này.'
   ].join('\n');
   const JSON_THEM = 'Trong đối tượng JSON trả về, ĐẶT TRƯỚC mọi trường điểm: "doi_chieu": {"hinh_chieu_dung": "vị trí + mô tả", "hinh_chieu_canh": "…", "hinh_chieu_bang": "…", "em_nhin_tu": "…", "khop_huong_em_chon": true} (với bài hình chiếu vuông góc), và thêm: "huong_chieu_dung": "…", "net_dong_deu": true, "net_nhan_xet": "…", "thong_tin_ca_nhan": false, "thong_tin_mo_ta": "".';
@@ -1947,14 +1950,11 @@ function cn0312ChamVe_() {
   };
 
   /* ---------- 3. Hai ảnh có phải cùng một bài vẽ (chụp lại, chưa sửa)? ---------- */
+  /* 05/12/2026: bỏ lệnh gọi AI so hai ảnh (mỗi lần nộp lại tốn thêm 1 lượt Gemini). Chỉ coi là "cùng bài" khi gửi lại ĐÚNG tệp ảnh cũ. */
   const sameDrawing_ = (a, b) => {
-    if (!a || !b) return false;
-    CUR_VE_HUONG_ = null;
-    try {
-      const r = geminiCall_([{ text: 'Hai ảnh dưới đây là ảnh chụp bài vẽ tay của cùng một học sinh ở hai lần nộp. Cho biết đây có phải CÙNG MỘT bài vẽ, chỉ chụp lại (khác góc chụp, ánh sáng, ảnh ngang/dọc, cắt khung) mà KHÔNG sửa, thêm hay xoá nét nào. Bài đã được sửa hoặc vẽ lại (thêm/bớt nét, đổi hình, đổi vị trí hình) là KHÁC. Trả lời DUY NHẤT JSON: {"cung_bai": true, "khac_biet": "…"}' },
-        { text: 'ẢNH LẦN TRƯỚC:' }, a, { text: 'ẢNH LẦN NÀY:' }, b]);
-      return !!r && r.cung_bai === true;
-    } catch (e) { return false; }
+    const d = x => x && (x.inline_data || x.inlineData) ? String((x.inline_data || x.inlineData).data || '') : '';
+    const da = d(a), db = d(b);
+    return !!da && da.length > 200 && da === db;
   };
 
   /* ---------- 4. Bảng tiêu chí câu vẽ (thang 10, quy về điểm GV đặt) ---------- */
@@ -2212,8 +2212,9 @@ function cn0312ChamVe_() {
   };
 
   /* ---------- 7. GV chấm lại câu vẽ của một bài giao ---------- */
+  let AUTO_HS_ = null;   /* 05/12/2026: máy HS tự gọi hs_ve_cho → chấm câu vẽ đang chờ của CHÍNH em đó */
   API.gv_regrade_essays = req => {
-    const t = auth_(req, 'gv'), g = teacher_(t);
+    const t = AUTO_HS_ ? { r: 'admin', u: AUTO_HS_ } : auth_(req, 'gv'), g = AUTO_HS_ ? {} : teacher_(t);
     const b = rows_('BaiGiao').find(r => r.MaBai === String(req.maBai || ''));
     if (!b) throw new Error('Không tìm thấy bài');
     if (t.r !== 'admin' && b.MaGV !== g.MaGV) throw new Error('Chỉ thầy/cô giao bài mới chấm lại được');
@@ -2229,7 +2230,7 @@ function cn0312ChamVe_() {
     todo.forEach(r => {
       const o = parse_(sh.getRange(r._r, ci).getValue()); if (!o) return;
       const tl = o._tl || {};
-      const ve = ids.filter(id => imgs_(o[id]).length && (tl[id] || ansMap[id] === '#L' || cau[id]) && !(tl[id] && (tl[id].ver === VER_ + dvKey_(id) || tl[id].gv) && !req.lai));
+      const ve = ids.filter(id => imgs_(o[id]).length && (tl[id] || ansMap[id] === '#L' || cau[id]) && !(tl[id] && (tl[id].ver === VER_ + dvKey_(id) || tl[id].gv) && !req.lai) && !(AUTO_HS_ && !(tl[id] && tl[id].cho_cham)));
       if (!ve.length) return;
       if (Date.now() - start > 240000) { con++; return; }
       CUR_PTS_ = P;
@@ -2252,6 +2253,26 @@ function cn0312ChamVe_() {
     });
     try { CacheService.getScriptCache().removeAll(['lb_' + b.MaBai]); } catch (e) {}
     return { xong: done.length, con: con, ds: done };
+  };
+
+  /* 7b. 05/12/2026: câu vẽ "chờ chấm" (nộp đông, AI quá tải) được chấm TỰ ĐỘNG: trang kết quả của HS cứ ~1 phút gọi một lần,
+     mỗi lần chấm bài của chính em đó nếu còn chỗ (VE_SLOTS) – GV không phải bấm "AI chấm lại câu vẽ". */
+  API.hs_ve_cho = req => {
+    const t = auth_(req, 'hs'), key = String(req.key || '');
+    const rs = rows_('KetQua').filter(r => r.MaBai === key && r.MaHS === t.u);
+    if (!rs.length) return { chua: true };
+    const r = (req.attemptId && rs.find(x => String(x.MaLuot) === String(req.attemptId))) || rs.sort((a, b) => b._r - a._r)[0];
+    const tl0 = (parse_(r.ChiTiet) || {})._tl || {};
+    if (!Object.keys(tl0).some(id => tl0[id] && tl0[id].cho_cham)) return { xong: true, tl: tl0, diem: r.Diem };
+    const c = CacheService.getScriptCache(), k = 'HSVE_' + r._r;
+    if (c.get('AIQ_WAIT') || c.get(k)) return { wait: true };
+    const slot = veSlot_(); if (!slot) return { wait: true };
+    c.put(k, '1', 300);
+    try { AUTO_HS_ = t.u; API.gv_regrade_essays({ maBai: key, maHS: t.u, maLuot: r.MaLuot }); }
+    catch (e) { console.error('hs_ve_cho: ' + e); }
+    finally { AUTO_HS_ = null; veSlotFree_(slot); c.remove(k); }
+    const r2 = rows_('KetQua').find(x => x._r === r._r) || r, tl2 = (parse_(r2.ChiTiet) || {})._tl || {};
+    return { tl: tl2, diem: r2.Diem, xong: !Object.keys(tl2).some(id => tl2[id] && tl2[id].cho_cham) };
   };
 
   /* ---------- 7a. Đáp án hình vẽ cho câu vẽ của bài giao (mỗi hướng chiếu đứng một ảnh, tối đa 4) ---------- */
