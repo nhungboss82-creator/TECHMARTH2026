@@ -5598,9 +5598,9 @@ async function examDocx(d, qr, onProg, kind) {
       cell([[R('SỞ GD&ĐT THÀNH PHỐ HUẾ', { size: 24 })], [B('TRƯỜNG THPT ..................', { size: 24 })], [R('—————', { size: 20 })], [I('(Đề thi có ... trang)', { size: 24 })]], 42, C),
       cell([[B(exTitle(d), { size: 24 })], [B('Môn: ' + exMon(d.Khoi), { size: 24 })], [I(`Thời gian làm bài: ${d.ThoiGian} phút, không kể thời gian phát đề`, { size: 24 })], [R('—————', { size: 20 })]], 58, C)] })] }));
     const bx = { style: D.BorderStyle.SINGLE, size: 6, color: '000000' };
-    out.push(new D.Table({ width: { size: PW, type: D.WidthType.DXA }, columnWidths: [dx(78), dx(22)], layout: D.TableLayoutType.FIXED, borders: tb, rows: [new D.TableRow({ children: [
-      new D.TableCell({ borders: nb, width: { size: dx(78), type: D.WidthType.DXA }, children: [new D.Paragraph({ children: [R('Họ và tên thí sinh: …………………………… Số báo danh: ………')] })] }),
-      new D.TableCell({ borders: { top: bx, bottom: bx, left: bx, right: bx }, width: { size: dx(22), type: D.WidthType.DXA }, verticalAlign: D.VerticalAlign.CENTER, children: [new D.Paragraph({ alignment: C, children: [B('Mã đề: ' + v.ma)] })] })] })] }));
+    out.push(new D.Table({ width: { size: PW, type: D.WidthType.DXA }, columnWidths: [dx(80), dx(20)], layout: D.TableLayoutType.FIXED, borders: tb, rows: [new D.TableRow({ children: [
+      new D.TableCell({ borders: nb, width: { size: dx(80), type: D.WidthType.DXA }, children: [new D.Paragraph({ children: [R('Họ và tên thí sinh: ………………………… Số báo danh: …………', { size: 24 })] })] }),
+      new D.TableCell({ borders: { top: bx, bottom: bx, left: bx, right: bx }, width: { size: dx(20), type: D.WidthType.DXA }, verticalAlign: D.VerticalAlign.CENTER, children: [new D.Paragraph({ alignment: C, children: [B('Mã đề: ' + v.ma)] })] })] })] }));
     void qrRun;
     if (mc.length) { out.push(P([B(`PHẦN I. Câu trắc nghiệm nhiều phương án lựa chọn (${exPt(pt.p1)} điểm). `), I(`Thí sinh trả lời từ câu 1 đến câu ${mc.length}. Mỗi câu hỏi thí sinh chỉ chọn một phương án.`)], { spacing: { before: 160, after: 60 } }));
       for (const [i, id] of mc.entries()) { const q = bank.byId[id], p = v.perm[id] || [0, 1, 2, 3]; await add(sanitize(q.s), [B(`Câu ${i + 1}. `)]); for (let j = 0; j < 4; j++) await add(sanitize(q.o[p[j]] || ''), [B(LETTERS[j] + '. ')], true); if (onProg) onProg(++done, total); } }
