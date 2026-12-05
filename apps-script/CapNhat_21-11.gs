@@ -859,6 +859,24 @@ function cn2811Keys_() {
   };
   /* GV/Admin xem đang có mấy khóa AI (không lộ khóa) */
   if (typeof API !== 'undefined') API.ai_keys = req => { auth_(req, 'gv'); const c = CacheService.getScriptCache(); return keys_().map(k => ({ ten: k.n, cuoi: k.v.slice(-4), nghi: !!c.get('GK_COOL_' + k.n) })); };
+  /* 05/12/2026: Admin thử TỪNG khóa (mỗi khóa 1 lượt gọi rất ngắn) – chỉ trả mã kết quả, không trả giá trị khóa */
+  if (typeof API !== 'undefined') API.ai_key_test = req => {
+    auth_(req, 'admin');
+    const models = [geminiModel_()].concat(GEMINI_FALLBACK.filter(x => x !== geminiModel_()));
+    const payload = JSON.stringify({ contents: [{ role: 'user', parts: [{ text: 'Trả lời đúng JSON {"ok": true}' }] }], generationConfig: { temperature: 0, responseMimeType: 'application/json' } });
+    return keys_().map(k => {
+      const out = { ten: k.n, dai: k.v.length, dau: k.v.slice(0, 4) };
+      for (let mi = 0; mi < models.length; mi++) {
+        let code = 0, msg = '';
+        try { const res = UrlFetchApp.fetch('https://generativelanguage.googleapis.com/v1beta/models/' + encodeURIComponent(models[mi]) + ':generateContent', { method: 'post', contentType: 'application/json', muteHttpExceptions: true, headers: { 'x-goog-api-key': k.v }, payload: payload });
+          code = res.getResponseCode(); msg = res.getContentText().slice(0, 300); try { msg = JSON.parse(msg).error.message; } catch (e) {} }
+        catch (e) { msg = String(e.message || e).slice(0, 200); }
+        out.ket_qua = (out.ket_qua || []).concat([{ mo_hinh: models[mi], ma: code, loi: code === 200 ? '' : String(msg).replace(k.v, '***').slice(0, 160) }]);
+        if (code === 200 || (code !== 404)) break;   /* 404 = mô hình không có → thử mô hình dự phòng */
+      }
+      return out;
+    });
+  };
 }
 try { cn2811Keys_(); } catch (e) { console.error('CapNhat_28_11 Keys: ' + e); }
 
